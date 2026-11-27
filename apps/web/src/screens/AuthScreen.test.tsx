@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import { AuthScreen } from './AuthScreen'
 import { renderWithAuth, server } from '../test/test-utils'
+import { mockUser } from '../mocks/handlers'
 import { http, HttpResponse } from 'msw'
 
 function renderWithRouter(ui: React.ReactElement, route = '/login') {
@@ -12,6 +13,37 @@ function renderWithRouter(ui: React.ReactElement, route = '/login') {
 
 function getCodeInputs() {
   return screen.getAllByLabelText(/dígito \d do código de verificação/i)
+}
+
+function createMockPublicKeyCredential() {
+  return {
+    id: 'cred-1',
+    rawId: new Uint8Array([1, 2, 3]),
+    type: 'public-key',
+    getClientExtensionResults: () => ({}),
+    response: {
+      clientDataJSON: new Uint8Array([1, 2, 3]).buffer,
+      authenticatorData: new Uint8Array([4, 5, 6]).buffer,
+      signature: new Uint8Array([7, 8, 9]).buffer,
+      userHandle: new Uint8Array([10, 11, 12]).buffer,
+    },
+  }
+}
+
+function mockNavigatorCredentials(getResult?: unknown, getRejects = false) {
+  Object.defineProperty(window, 'navigator', {
+    value: {
+      ...window.navigator,
+      credentials: {
+        create: vi.fn().mockResolvedValue(undefined),
+        get: getRejects
+          ? vi.fn().mockRejectedValue(getResult)
+          : vi.fn().mockResolvedValue(getResult),
+      },
+    },
+    writable: true,
+    configurable: true,
+  })
 }
 
 describe('AuthScreen', () => {
@@ -445,5 +477,104 @@ describe('AuthScreen', () => {
     expect(screen.getByRole('button', { name: /reenviar código$/i })).not.toBeDisabled()
 
     vi.useRealTimers()
+  })
+
+  it('shows Passkey login button on welcome step', async () => {
+    renderWithRouter(<AuthScreen />)
+    expect(screen.getByRole('button', { name: /entrar com passkey/i })).toBeInTheDocument()
+  })
+
+  it('logs in with Passkey and navigates to home', async () => {
+    mockNavigatorCredentials(createMockPublicKeyCredential())
+    const user = userEvent.setup()
+    let verifyCount = 0
+    server.use(
+      http.post('/auth/passkey/login/verify', () => {
+        verifyCount++
+        return HttpResponse.json({ user: mockUser })
+      }),
+    )
+
+    renderWithRouter(<AuthScreen />)
+
+    await user.click(screen.getByRole('button', { name: /entrar com passkey/i }))
+
+    await waitFor(() => {
+      expect(verifyCount).toBe(1)
+    })
+  })
+
+  it('shows accessible error when Passkey login is cancelled', async () => {
+    const abortError = new Error('AbortError')
+    abortError.name = 'AbortError'
+    mockNavigatorCredentials(abortError, true)
+    const user = userEvent.setup()
+
+    renderWithRouter(<AuthScreen />)
+
+    await user.click(screen.getByRole('button', { name: /entrar com passkey/i }))
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(/passkey cancelada/i)
+    })
+  })
+
+  it('shows Google login error from query params', async () => {
+    renderWithRouter(<AuthScreen />, '/login?login=erro&motivo=access_denied')
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        /você cancelou o login com google/i,
+      )
+    })
+  })
+
+  it('completes Google onboarding flow without email code step', async () => {
+    const user = userEvent.setup()
+    let completeCount = 0
+    server.use(
+      http.post('/auth/google/complete', async ({ request }) => {
+        const body = (await request.json()) as { role: 'jogador' | 'staff'; positions?: string[] }
+        completeCount++
+        expect(body.role).toBe('jogador')
+        expect(body.positions).toContain('WR')
+        return HttpResponse.json({
+          user: {
+            ...mockUser,
+            email: 'google@navigators.fa',
+            name: 'Usuário Google',
+          },
+        })
+      }),
+    )
+
+    renderWithRouter(<AuthScreen />, '/login?onboarding=google')
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /complete seu cadastro/i })).toBeInTheDocument()
+    })
+
+    expect(screen.getByLabelText(/e-mail confirmado:/i)).toHaveTextContent('google@navigators.fa')
+    expect(screen.getByLabelText(/nome completo/i)).toHaveValue('Usuário Google')
+
+    await user.type(screen.getByLabelText(/telefone \(opcional\)/i), '+351 912 345 678')
+    await user.click(screen.getByRole('button', { name: /continuar/i }))
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /como você participa do time/i })).toBeInTheDocument()
+    })
+
+    await user.click(screen.getByRole('button', { name: /^jogador/i }))
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /suas posições/i })).toBeInTheDocument()
+    })
+
+    await user.click(screen.getByRole('button', { name: /^wr$/i }))
+    await user.click(screen.getByRole('button', { name: /criar conta/i }))
+
+    await waitFor(() => {
+      expect(completeCount).toBe(1)
+    })
   })
 })
