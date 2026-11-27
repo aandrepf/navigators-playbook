@@ -4,9 +4,9 @@ info:
   version: 0.1.0
   description: |
     Contrato da fundação do backend do Playbook do Time (Fastify + Postgres).
-    Cobre autenticação por código de e-mail e por Google, sessão por cookie,
-    cadastro com papel e posições e a leitura da fila de cadastros de staff
-    pendentes.
+    Cobre autenticação por código de e-mail, por Google (onboarding + vínculo
+    de conta) e por Passkey/WebAuthn, sessão por cookie, cadastro com papel e
+    posições e a leitura da fila de cadastros de staff pendentes.
 
     **Regras de autorização** (decididas no servidor, nunca confiadas do cliente):
     - `jogador` entra com estado `ativo` após confirmar o e-mail, mesmo sem
@@ -197,9 +197,18 @@ paths:
       tags: [Auth]
       summary: Callback do OAuth do Google
       description: |
-        Troca o código por um perfil verificado e abre sessão. No primeiro
-        acesso cria o usuário como `jogador` `ativo`. Redireciona para
-        `FRONTEND_URL`.
+        Troca o código por um perfil verificado e decide o fluxo:
+
+        - **Conta existente** (por `google_id` ou e-mail): vincula o `google_id`,
+          preserva papel, subpapéis, posições e estado de aprovação, abre a
+          sessão e redireciona para `FRONTEND_URL`.
+        - **Primeiro acesso**: não cria o usuário; grava um onboarding (TTL
+          15 min) em cookie `httpOnly` e redireciona para
+          `FRONTEND_URL/login?onboarding=google`.
+
+        Qualquer falha (`error`, `state` inválido/ausente, `code` ausente ou
+        troca de código) redireciona para
+        `FRONTEND_URL/login?login=erro&motivo=<motivo>` **sem criar sessão**.
       operationId: googleCallback
       parameters:
         - name: code
@@ -213,9 +222,256 @@ paths:
           schema: { type: string }
       responses:
         '302':
-          description: Redirecionamento para o frontend (com sessão ou erro)
+          description: Redirecionamento para o frontend (sessão, onboarding ou erro)
+        '503':
+          description: Login Google não configurado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /auth/google/pending:
+    get:
+      tags: [Auth]
+      summary: Dados do onboarding Google pendente
+      description: |
+        Lê o cookie `playbook_google_onboarding` e devolve os dados para o
+        frontend pré-preencher o formulário de papel/posições. `401` se o
+        cookie não existir ou tiver expirado.
+      operationId: googleOnboardingPending
+      responses:
+        '200':
+          description: Onboarding pendente válido
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [pending]
+                properties:
+                  pending:
+                    type: object
+                    required: [email, name, teamCode, teamName]
+                    properties:
+                      email: { type: string, format: email }
+                      name: { type: [string, 'null'] }
+                      teamCode: { type: string }
+                      teamName: { type: string }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /auth/google/complete:
+    post:
+      tags: [Auth]
+      summary: Conclui o onboarding Google e abre a sessão
+      description: |
+        Valida o cookie `playbook_google_onboarding` e o `teamCode` (mesma
+        regra de `/auth/email/verify`), cria ou vincula o usuário ao
+        `google_id`, apaga o onboarding, limpa o cookie e define o cookie de
+        sessão.
+      operationId: googleOnboardingComplete
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [teamCode, role]
+              properties:
+                teamCode: { type: string }
+                name: { type: string }
+                phone:
+                  type: [string, 'null']
+                role: { type: string, enum: [jogador, staff] }
+                positions:
+                  type: array
+                  description: Opcional para jogador; proibido para staff. Apenas posições de ofensiva e defesa.
+                  items:
+                    type: string
+                    enum: [QB, RB, FB, WR, TE, OL, DL, LB, CB, S]
+      responses:
+        '200':
+          description: Onboarding concluído; cookie de sessão definido
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user]
+                properties:
+                  user: { $ref: '#/components/schemas/User' }
         '400':
-          description: Estado OAuth inválido ou código ausente
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: Onboarding Google inválido ou expirado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: Time desabilitado para cadastro
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /auth/passkey:
+    get:
+      tags: [Auth]
+      summary: Lista as passkeys do usuário autenticado
+      operationId: listPasskeys
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Passkeys do usuário
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [passkeys]
+                properties:
+                  passkeys:
+                    type: array
+                    items: { $ref: '#/components/schemas/Passkey' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /auth/passkey/register/options:
+    post:
+      tags: [Auth]
+      summary: Gera as opções de criação de passkey (registro)
+      description: |
+        Usa `@simplewebauthn/server` com `rpID` derivado da origem/frontend.
+        Grava o challenge (TTL 5 min) e define o cookie `httpOnly`
+        `playbook_passkey_challenge`.
+      operationId: passkeyRegisterOptions
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                deviceName: { type: string }
+      responses:
+        '200':
+          description: Opções `PublicKeyCredentialCreationOptionsJSON`
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [options]
+                properties:
+                  options: { type: object }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /auth/passkey/register/verify:
+    post:
+      tags: [Auth]
+      summary: Verifica e persiste uma passkey recém-registrada
+      description: |
+        Consome o challenge e verifica a `RegistrationResponseJSON`. Persiste
+        a credencial e devolve a passkey criada.
+      operationId: passkeyRegisterVerify
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [credential]
+              properties:
+                credential: { type: object }
+                deviceName: { type: string }
+      responses:
+        '201':
+          description: Passkey registrada
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [passkey]
+                properties:
+                  passkey: { $ref: '#/components/schemas/Passkey' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /auth/passkey/login/options:
+    post:
+      tags: [Auth]
+      summary: Gera as opções de autenticação por passkey (login)
+      description: Público. Grava o challenge (TTL 5 min) e define o cookie `playbook_passkey_challenge`.
+      operationId: passkeyLoginOptions
+      responses:
+        '200':
+          description: Opções `PublicKeyCredentialRequestOptionsJSON`
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [options]
+                properties:
+                  options: { type: object }
+
+  /auth/passkey/login/verify:
+    post:
+      tags: [Auth]
+      summary: Autentica com a passkey e abre a sessão
+      description: |
+        Público. Verifica a `AuthenticationResponseJSON`, atualiza o contador
+        e abre a sessão do dono da credencial.
+      operationId: passkeyLoginVerify
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [credential]
+              properties:
+                credential: { type: object }
+      responses:
+        '200':
+          description: Autenticado; cookie de sessão definido
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user]
+                properties:
+                  user: { $ref: '#/components/schemas/User' }
+        '401':
+          description: Passkey não reconhecida ou falha na verificação
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /auth/passkey/{id}:
+    delete:
+      tags: [Auth]
+      summary: Remove uma passkey do usuário autenticado
+      operationId: deletePasskey
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '204':
+          description: Passkey removida
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Passkey não encontrada
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -300,6 +556,15 @@ components:
         email: { type: string, format: email }
         name: { type: [string, 'null'] }
         createdAt: { type: string, format: date-time }
+
+    Passkey:
+      type: object
+      required: [id, deviceName, createdAt, lastUsedAt]
+      properties:
+        id: { type: string }
+        deviceName: { type: [string, 'null'] }
+        createdAt: { type: string, format: date-time }
+        lastUsedAt: { type: [string, 'null'], format: date-time }
 
     Error:
       type: object
