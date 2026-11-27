@@ -73,7 +73,7 @@ E2E_DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5432/playbook_e2e node e
 npx vite --config e2e/vite.config.ts
 ```
 
-Abra `http://127.0.0.1:5173/login`. Para ver o código de acesso, leia o final de
+Abra `http://localhost:5173/login` (o WebAuthn exige hostname, não IP). Para ver o código de acesso, leia o final de
 `e2e/.runtime/api.log`.
 
 ## Estrutura
@@ -85,7 +85,7 @@ e2e/
   vite.config.ts              web de testes (proxy /auth e /staff)
   scripts/start-api.mjs       API de testes (zera o banco, grava o log)
   specs/
-    auth.spec.ts              login por e-mail, Google, sessão e logout
+    auth.spec.ts              login por e-mail, Google (incl. onboarding), passkey, sessão e logout
     cadastro.spec.ts          jogador com/sem posições, staff sem subpapel, contrato
     cadastro-revisao-02-1.spec.ts  revisão UX 02.1: alvos 44px, estados, papel, erros, staff
     times.spec.ts             Navigators habilitado, códigos indisponíveis e desconhecidos
@@ -108,9 +108,13 @@ necessário. Dados vêm da API (`docs/api`), nunca de clique para semear estado.
 
 ## Status atual
 
-Última execução completa (2026-11-22, Postgres 17 em Podman, banco `playbook_e2e`, portas
-`E2E_API_PORT=3100`/`E2E_WEB_PORT=5273`): **144 verdes, 0 vermelhos, 30 `fixme`** (72 casos ativos ×
-2 projetos; 15 `fixme` × 2). Ver `e2e/RELATORIO-QA-07.md`, seção 0.
+Última execução completa (Card 03, `RELATORIO-QA-08.md`, Postgres 17 em Podman, banco
+`playbook_e2e` zerado, portas `E2E_API_PORT=3100`/`E2E_WEB_PORT=5273`): **156 verdes, 0 vermelhos,
+30 `fixme`** (78 casos ativos × 2 projetos; 15 `fixme` × 2). Anterior: `RELATORIO-QA-07.md`, seção 0.
+
+Passkey e WebAuthn rodam ponta a ponta contra a API real, com autenticador virtual do Chromium (CDP).
+A suíte usa `localhost` como host do web: WebAuthn não aceita IP como RP ID. Por isso os cookies
+da conta são gravados para o host do browser e reaplicados ao host da API nos contextos de API.
 
 `times.spec.ts` cobre o Navigators (`NAVS-2026`) habilitado e os códigos indisponíveis
 (`409`) e desconhecidos (`400`). `cadastro-revisao-02-1.spec.ts` cobre a revisão UX 02.1:
@@ -141,9 +145,10 @@ de fluxos de usuário.
 | Jogo, marcação e game plan | Sem rotas de jogo e game plan em `docs/api`. |
 | Coordenadores por unidade | Sem aprovação de staff nem atribuição de subpapel em `docs/api` (card 06). |
 
-Cadastro com Google (caminho 2 da matriz de cadastro) não tem cena própria:
-o callback exige credenciais externas. A suíte cobre o botão, o 503 e o erro
-de retorno; o onboarding Google é do card 03.
+Cadastro com Google (caminho 2 da matriz de cadastro): o callback real troca o código com o
+Google, o que exige credenciais externas. A suíte cobre o botão, o 503 e o erro de retorno. O
+onboarding (`/login?onboarding=google`) é coberto com `GET /auth/google/pending` e
+`POST /auth/google/complete` interceptados; a tela, o papel e as posições são reais.
 
 ### Achados de produto
 
