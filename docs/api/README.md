@@ -18,13 +18,23 @@ próximas fatias.
 - **Código de uso único por e-mail** (`POST /auth/email/request` +
   `POST /auth/email/verify`), sem senha. O código é gravado só como hash, tem
   TTL curto, uso único e intervalo anti-abuso de reenvio.
-- **Login com Google** (`GET /auth/google` + `GET /auth/google/callback`),
-  OAuth com `openid email profile`. Nesta fatia o primeiro acesso cria um
-  `jogador` `ativo`; o onboarding de posições no Google chega na próxima fatia.
-- **Cadastro com papel e posições** (card 02): o mesmo onboarding serve e-mail
-  e Google. `jogador` escolhe posições opcionais de ofensiva/defesa (ou pula) e
-  entra `ativo`; cada posição informada nasce `pendente`. `staff` não escolhe
-  subpapel e entra `pendente`. Telefone é opcional e só é armazenado.
+- **Login com Google** (`GET /auth/google` + `GET /auth/google/callback` +
+  `GET /auth/google/pending` + `POST /auth/google/complete`), OAuth com
+  `openid email profile`. No primeiro acesso, o callback não cria o usuário:
+  grava um onboarding (TTL 15 min) em cookie `httpOnly` e aponta o frontend
+  para `/login?onboarding=google`; `pending` pré-preenche o formulário e
+  `complete` valida o time e cria o usuário com papel/posições. Se a conta já
+  existe (por `google_id` ou e-mail), o callback vincula o `google_id` sem
+  criar duplicata e preserva papel, subpapéis, posições e estado de aprovação.
+- **Passkey / WebAuthn** (`GET /auth/passkey`, `POST /auth/passkey/register/options`,
+  `POST /auth/passkey/register/verify`, `DELETE /auth/passkey/{id}`,
+  `POST /auth/passkey/login/options`, `POST /auth/passkey/login/verify`),
+  com `@simplewebauthn/server` como implementação padrão (seam `PasskeyVerifier`
+  injetável) e `rpID`/origem derivados do `Origin` ou do `FRONTEND_URL`.
+- **Cadastro com papel e posições** (card 02): o mesmo onboarding serve e-mail,
+  Google e Passkey. `jogador` escolhe posições opcionais de ofensiva/defesa (ou
+  pula) e entra `ativo`; cada posição informada nasce `pendente`. `staff` não
+  escolhe subpapel e entra `pendente`. Telefone é opcional e só é armazenado.
 - **Sessão por cookie** `httpOnly`, `secure`, `sameSite=lax`, com expiração
   deslizante. O cookie guarda um token opaco; o servidor mantém a sessão no
   banco (nada de JWT no cliente). A sessão devolve papel, subpapéis, posições
@@ -50,12 +60,15 @@ multi-time no futuro (fase 3).
 | Tabela | Papel |
 | --- | --- |
 | `team` | O time, com o `code` usado no cadastro e a coluna `enabled` (apenas o habilitado aceita cadastro). |
-| `user` | Identidade, e-mail verificado, telefone opcional, papel (`jogador`/`staff`), permissão `is_admin` e estado de aprovação. |
+| `user` | Identidade, e-mail verificado, telefone opcional, `google_id` (vínculo OAuth, único por time), papel (`jogador`/`staff`), permissão `is_admin` e estado de aprovação. |
 | `player` | Vínculo do jogador com o elenco (status do elenco, observação, retorno). |
 | `player_position` | Posições do jogador (mais de uma), cada uma ligada a uma unidade e a um estado de validação (`pendente`/`aprovada`). |
 | `staff_role` | Subpapéis do staff (head coach e coordenadores; special teams aditivo). |
 | `session` | Sessões por cookie (token com hash, expiração deslizante). |
 | `email_code` | Códigos de acesso por e-mail (hash, TTL, uso único). |
+| `google_onboarding` | Primeiro acesso via Google antes de escolher papel/posições (hash do token, TTL 15 min). |
+| `passkey_credential` | Credenciais Passkey/WebAuthn do usuário (chave pública, contador, transports). |
+| `webauthn_challenge` | Challenges WebAuthn de registro/login, de uso único. |
 
 O catálogo autoritativo de posições vive no backend (`src/domain.ts`) e é
 espelhado pelo frontend: ofensiva `QB RB FB WR TE OL`, defesa `DL LB CB S` e
@@ -96,7 +109,10 @@ Postgres real em WASM, criado por suíte):
 - `test/auth.test.ts` — ciclo do código de e-mail (solicitar, código inválido,
   verificar, sessão por cookie, logout), jogador com posições e com skip,
   posição inválida/duplicada, staff com posições rejeitado e código de time
-  inválido.
+  inválido; onboarding Google (primeiro acesso sem criar usuário, pending,
+  complete, vínculo de conta existente por e-mail e head coach semeado,
+  cancelamento/falhas sem sessão) e Passkey (registro, listagem, login,
+  remoção e passkey desconhecida).
 - `test/authorization.test.ts` — matriz por papel: jogador 403 na fila, staff
   pendente lê o próprio estado e 403 na fila, staff ativo sem subpapel 403,
   head coach vê a fila, admin (semeado) administra a fila e a derivação de

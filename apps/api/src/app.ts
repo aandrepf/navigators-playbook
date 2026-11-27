@@ -2,6 +2,10 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import cors from '@fastify/cors';
 import cookie from '@fastify/cookie';
 import { RealGoogleClient, type GoogleClient } from './auth/google.js';
+import {
+  SimpleWebAuthnVerifier,
+  type PasskeyVerifier,
+} from './auth/passkey.js';
 import { authRoutes } from './auth/routes.js';
 import type { Config } from './config.js';
 import type { Database } from './db/types.js';
@@ -15,6 +19,7 @@ export interface BuildAppOptions {
   config: Config;
   mailer?: Mailer;
   google?: GoogleClient | null;
+  passkey?: PasskeyVerifier;
   logger?: boolean | { level: string };
 }
 
@@ -29,6 +34,7 @@ export async function buildApp(opts: BuildAppOptions): Promise<FastifyInstance> 
       : config.google.clientId
         ? new RealGoogleClient(config)
         : null;
+  const passkey = opts.passkey ?? new SimpleWebAuthnVerifier();
 
   app.setErrorHandler((err, req, reply) => {
     if (err instanceof HttpError) {
@@ -67,7 +73,7 @@ export async function buildApp(opts: BuildAppOptions): Promise<FastifyInstance> 
 
   app.get('/health', async () => ({ status: 'ok' }));
 
-  await app.register(authRoutes, { db, config, mailer, google });
+  await app.register(authRoutes, { db, config, mailer, google, passkey });
   await app.register(staffRoutes, { db, config });
 
   return app;
