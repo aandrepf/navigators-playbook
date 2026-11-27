@@ -98,4 +98,110 @@ export const handlers = [
       ],
     })
   }),
+
+  http.get('/auth/google/pending', () => {
+    return HttpResponse.json({
+      pending: {
+        email: 'google@navigators.fa',
+        name: 'Usuário Google',
+        teamCode: 'NAVS-2026',
+        teamName: 'Navigators',
+      },
+    })
+  }),
+
+  http.post('/auth/google/complete', async ({ request }) => {
+    const body = (await request.json()) as {
+      role: 'jogador' | 'staff'
+      positions?: string[]
+    }
+
+    const user: User =
+      body.role === 'staff'
+        ? {
+            id: 'usr-google-staff',
+            email: 'google@navigators.fa',
+            name: 'Usuário Google',
+            phone: null,
+            role: 'staff',
+            approvalState: 'pendente',
+            isAdmin: false,
+            subRoles: [],
+            positions: [],
+            units: [],
+          }
+        : {
+            id: 'usr-google-jogador',
+            email: 'google@navigators.fa',
+            name: 'Usuário Google',
+            phone: null,
+            role: 'jogador',
+            approvalState: 'ativo',
+            isAdmin: false,
+            subRoles: [],
+            positions:
+              body.positions?.map((position) => ({
+                unit: (['QB', 'RB', 'FB', 'WR', 'TE', 'OL'].includes(position)
+                  ? 'ofensiva'
+                  : 'defesa') as 'ofensiva' | 'defesa',
+                position,
+                approvalState: 'pendente' as const,
+              })) ?? [],
+            units: [],
+          }
+
+    return HttpResponse.json({ user })
+  }),
+
+  http.get('/auth/passkey', () => {
+    return HttpResponse.json({ passkeys: [] })
+  }),
+
+  http.post('/auth/passkey/register/options', () => {
+    return HttpResponse.json({
+      options: {
+        challenge: 'dGVzdC1jaGFsbGVuZ2U',
+        rp: { name: 'SnapIn', id: 'localhost' },
+        user: {
+          id: 'dXNlcjE',
+          name: 'jogador@navigators.fa',
+          displayName: 'Rafael Costa',
+        },
+        pubKeyCredParams: [{ alg: -7, type: 'public-key' }],
+        authenticatorSelection: { residentKey: 'preferred', userVerification: 'preferred' },
+        attestation: 'none',
+      },
+    })
+  }),
+
+  http.post('/auth/passkey/register/verify', async ({ request }) => {
+    const body = (await request.json()) as { deviceName?: string }
+    return HttpResponse.json({
+      passkey: {
+        id: 'passkey-1',
+        deviceName: body.deviceName || 'Passkey',
+        createdAt: new Date().toISOString(),
+        lastUsedAt: null,
+      },
+    })
+  }),
+
+  http.delete('/auth/passkey/:id', () => {
+    return new HttpResponse(null, { status: 204 })
+  }),
+
+  http.post('/auth/passkey/login/options', () => {
+    return HttpResponse.json({
+      options: {
+        challenge: 'dGVzdC1jaGFsbGVuZ2UtbG9naW4',
+        rpId: 'localhost',
+        allowCredentials: [],
+        userVerification: 'preferred',
+      },
+    })
+  }),
+
+  http.post('/auth/passkey/login/verify', () => {
+    return HttpResponse.json({ user: mockUser })
+  }),
 ]

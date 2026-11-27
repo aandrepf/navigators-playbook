@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { api, ApiClientError } from '../api/client'
 import { POSITIONS_BY_UNIT } from '../domain/positions'
+import { startPasskeyAuthentication } from '../lib/webauthn'
 import { AuthMain } from '../components/AuthMain'
 import {
   Button,
@@ -48,10 +49,33 @@ function GoogleIcon(props: React.SVGProps<SVGSVGElement>) {
   )
 }
 
+function PasskeyIcon(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      xmlns="http://www.w3.org/2000/svg"
+      {...props}
+    >
+      <circle cx="9" cy="12" r="4" />
+      <path d="M12 12h.01" />
+      <path d="M16 16v-4a4 4 0 0 0-4-4" />
+      <path d="M16 20h5v-2h-3v-2h3v-2h-5" />
+    </svg>
+  )
+}
+
 type Step =
   | 'welcome'
   | 'email'
   | 'code'
+  | 'google-profile'
   | 'role'
   | 'player-positions'
   | 'pending'
@@ -62,10 +86,11 @@ type ResendStatus =
   | null
 
 export function AuthScreen() {
-  const { requestEmailCode, loginWithEmail } = useAuth()
+  const { requestEmailCode, loginWithEmail, completeGoogleOnboarding, loginWithPasskey } = useAuth()
   const navigate = useNavigate()
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const googleErrorFlag = searchParams.get('forceError')
+  const isGoogleOnboarding = searchParams.get('onboarding') === 'google'
 
   const [step, setStep] = useState<Step>('welcome')
   const [email, setEmail] = useState('')
@@ -87,6 +112,53 @@ export function AuthScreen() {
     }, 1000)
     return () => clearInterval(timer)
   }, [resendCooldown])
+
+  useEffect(() => {
+    if (searchParams.get('login') === 'erro') {
+      const motivo = searchParams.get('motivo')
+      if (motivo === 'access_denied') {
+        setError('Você cancelou o login com Google. Tente novamente ou use o código por e-mail.')
+      } else if (motivo) {
+        setError(`Não foi possível entrar com Google (${motivo}). Tente o código por e-mail.`)
+      } else {
+        setError('Não foi possível fazer login. Tente novamente ou use o código por e-mail.')
+      }
+      const nextParams = new URLSearchParams(searchParams)
+      nextParams.delete('login')
+      nextParams.delete('motivo')
+      setSearchParams(nextParams, { replace: true })
+    }
+  }, [searchParams, setSearchParams])
+
+  useEffect(() => {
+    if (!isGoogleOnboarding) return
+
+    let cancelled = false
+    async function loadPending() {
+      try {
+        const { pending } = await api.auth.getGooglePending()
+        if (cancelled) return
+        setEmail(pending.email)
+        setName(pending.name ?? '')
+        setStep('google-profile')
+      } catch (err) {
+        if (cancelled) return
+        setError(
+          err instanceof ApiClientError && err.status === 401
+            ? 'Sua sessão do Google expirou. Tente entrar com o Google novamente.'
+            : err instanceof Error
+              ? err.message
+              : 'Não foi possível carregar os dados do Google.',
+        )
+        setStep('welcome')
+      }
+    }
+
+    void loadPending()
+    return () => {
+      cancelled = true
+    }
+  }, [isGoogleOnboarding])
 
   async function handleRequestCode(event: React.FormEvent) {
     event.preventDefault()
@@ -127,34 +199,43 @@ export function AuthScreen() {
     setLoading(true)
     setError(null)
 
-    const payload: Parameters<typeof loginWithEmail>[0] = {
-      email,
-      code,
+    const basePayload = {
       teamCode: DEFAULT_TEAM_CODE,
       name,
       phone: phone || null,
       role: nextRole,
     }
-    if (nextRole === 'jogador') {
-      payload.positions = nextPositions ?? positions
-    }
 
     try {
-      const user = await loginWithEmail(payload)
+      const user = isGoogleOnboarding
+        ? await completeGoogleOnboarding({
+            ...basePayload,
+            ...(nextRole === 'jogador' ? { positions: nextPositions ?? positions } : {}),
+          })
+        : await loginWithEmail({
+            email,
+            code,
+            ...basePayload,
+            ...(nextRole === 'jogador' ? { positions: nextPositions ?? positions } : {}),
+          })
       if (user.approvalState === 'pendente') {
         setStep('pending')
       } else {
         navigate('/')
       }
     } catch (err) {
-      if (err instanceof ApiClientError && err.status === 401) {
+      if (!isGoogleOnboarding && err instanceof ApiClientError && err.status === 401) {
         setError('Código inválido ou expirado. Solicite um novo código abaixo.')
         setStep('code')
       } else if (err instanceof ApiClientError && err.status === 400) {
         setError(err.message)
-        setStep('email')
+        if (isGoogleOnboarding) {
+          setStep('google-profile')
+        } else {
+          setStep('email')
+        }
       } else {
-        setError(err instanceof Error ? err.message : 'Erro ao verificar código.')
+        setError(err instanceof Error ? err.message : 'Erro ao confirmar cadastro.')
       }
     } finally {
       setLoading(false)
@@ -246,6 +327,33 @@ export function AuthScreen() {
     }
   }
 
+  async function handlePasskeyLogin() {
+    setLoading(true)
+    setError(null)
+    try {
+      const { options } = await api.auth.getPasskeyLoginOptions()
+      const credential = await startPasskeyAuthentication(options)
+      const user = await loginWithPasskey(credential)
+      if (user.approvalState === 'pendente') {
+        setStep('pending')
+      } else {
+        navigate('/')
+      }
+    } catch (err) {
+      if (err instanceof Error && (err.name === 'NotAllowedError' || err.name === 'AbortError')) {
+        setError('Autenticação com Passkey cancelada. Tente novamente ou use outro método.')
+      } else {
+        setError(
+          err instanceof ApiClientError
+            ? err.message
+            : 'Login com Passkey não está disponível no momento. Use outro método.',
+        )
+      }
+    } finally {
+      setLoading(false)
+    }
+  }
+
   if (step === 'welcome') {
     return (
       <AuthMain>
@@ -272,6 +380,17 @@ export function AuthScreen() {
           >
             <GoogleIcon aria-hidden="true" style={{ marginRight: 'var(--space-2)' }} />
             Entrar com o Google
+          </Button>
+
+          <Button
+            variant="secondary"
+            style={{ width: '100%', marginTop: 'var(--space-3)' }}
+            onClick={() => void handlePasskeyLogin()}
+            loading={loading}
+            loadingLabel="Autenticando..."
+          >
+            <PasskeyIcon aria-hidden="true" style={{ marginRight: 'var(--space-2)' }} />
+            Entrar com Passkey
           </Button>
 
           <div className="or-divider">ou</div>
@@ -363,6 +482,101 @@ export function AuthScreen() {
               variant="secondary"
               style={{ width: '100%', marginTop: 'var(--space-3)' }}
               onClick={() => setStep('welcome')}
+            >
+              Voltar
+            </Button>
+          </form>
+        </Card>
+      </AuthMain>
+    )
+  }
+
+  if (step === 'google-profile') {
+    return (
+      <AuthMain>
+        <Card className="auth-card">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              setStep('role')
+            }}
+          >
+            <CardHeader className="auth-card__header">
+              <h1 data-slot="card-title" className="auth-card__title ui-card__title">
+                Complete seu cadastro
+              </h1>
+              <CardDescription className="auth-card__subtitle">
+                Seu e-mail foi confirmado pelo Google. Confira seus dados para entrar no time.
+              </CardDescription>
+            </CardHeader>
+
+            <Field>
+              <FieldLabel htmlFor="team-name">Time:</FieldLabel>
+              <output
+                id="team-name"
+                className="auth-readonly-value"
+                aria-label="Time atual: Navigators"
+              >
+                Navigators
+              </output>
+            </Field>
+
+            <Field>
+              <FieldLabel htmlFor="google-email">E-mail confirmado:</FieldLabel>
+              <output
+                id="google-email"
+                className="auth-readonly-value"
+                aria-label={`E-mail confirmado: ${email}`}
+              >
+                {email}
+              </output>
+            </Field>
+
+            <Field>
+              <FieldLabel htmlFor="name">Nome completo:</FieldLabel>
+              <Input
+                id="name"
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+              />
+            </Field>
+
+            <Field>
+              <FieldLabel htmlFor="phone">Telefone (opcional):</FieldLabel>
+              <Input
+                id="phone"
+                type="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                autoComplete="tel"
+                placeholder="+351 912 345 678"
+              />
+            </Field>
+
+            {error && (
+              <FieldError style={{ marginBottom: 'var(--space-3)' }}>{error}</FieldError>
+            )}
+
+            <Button
+              type="submit"
+              variant="default"
+              style={{ width: '100%' }}
+              loading={loading}
+              loadingLabel="Verificando..."
+            >
+              Continuar
+            </Button>
+
+            <Button
+              type="button"
+              variant="secondary"
+              style={{ width: '100%', marginTop: 'var(--space-3)' }}
+              onClick={() => {
+                setSearchParams(new URLSearchParams(), { replace: true })
+                setStep('welcome')
+              }}
             >
               Voltar
             </Button>
@@ -547,7 +761,7 @@ export function AuthScreen() {
             variant="ghost"
             style={{ width: '100%', marginTop: 'var(--space-3)' }}
             disabled={loading}
-            onClick={() => setStep('code')}
+            onClick={() => setStep(isGoogleOnboarding ? 'google-profile' : 'code')}
           >
             Voltar
           </Button>

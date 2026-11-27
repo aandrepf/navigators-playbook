@@ -25,6 +25,14 @@ export type AuthContextValue = {
     role: 'jogador' | 'staff'
     positions?: string[]
   }) => Promise<User>
+  completeGoogleOnboarding: (payload: {
+    teamCode: string
+    name?: string
+    phone?: string | null
+    role: 'jogador' | 'staff'
+    positions?: string[]
+  }) => Promise<User>
+  loginWithPasskey: (credential: unknown) => Promise<User>
   requestEmailCode: (email: string) => Promise<void>
   logout: () => Promise<void>
 }
@@ -68,6 +76,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [],
   )
 
+  const completeGoogleOnboarding = useCallback(
+    async (payload: Parameters<AuthContextValue['completeGoogleOnboarding']>[0]) => {
+      const { user } = await api.auth.completeGoogleOnboarding(payload)
+      setState({ status: 'authenticated', user })
+      return user
+    },
+    [],
+  )
+
+  const loginWithPasskey = useCallback(
+    async (credential: unknown) => {
+      const { user } = await api.auth.verifyPasskeyLogin({ credential })
+      setState({ status: 'authenticated', user })
+      return user
+    },
+    [],
+  )
+
   const logout = useCallback(async () => {
     await api.auth.logout()
     setState({ status: 'unauthenticated' })
@@ -78,10 +104,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       state,
       refresh,
       loginWithEmail,
+      completeGoogleOnboarding,
+      loginWithPasskey,
       requestEmailCode,
       logout,
     }),
-    [state, refresh, loginWithEmail, requestEmailCode, logout],
+    [state, refresh, loginWithEmail, completeGoogleOnboarding, loginWithPasskey, requestEmailCode, logout],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
