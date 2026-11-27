@@ -124,3 +124,144 @@ test.describe('Sessão', () => {
     await expect(page).toHaveURL(/\/login$/)
   })
 })
+
+/**
+ * Onboarding de primeiro acesso com Google (Card 03). O callback real troca o
+ * código com o Google, o que exige credenciais externas. Por isso o `pending` e
+ * o `complete` são interceptados; o restante (tela, papel, posições) é real.
+ */
+const GOOGLE_PENDING = {
+  pending: { email: 'google.novo@e2e.playbook.test', name: 'Lucas Ferreira', teamCode: 'NAVS-2026', teamName: 'Navigators' },
+}
+
+async function mockGooglePending(page: import('@playwright/test').Page): Promise<void> {
+  await page.route('**/auth/google/pending', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(GOOGLE_PENDING) }),
+  )
+}
+
+test.describe('Onboarding Google (primeiro acesso)', () => {
+  test('mostra time, e-mail confirmado e nome do Google, sem pedir código', async ({ page }) => {
+    await mockGooglePending(page)
+    await page.goto('/login?onboarding=google')
+
+    await expect(page.getByRole('heading', { name: 'Complete seu cadastro' })).toBeVisible()
+    await expect(page.getByLabel('Time atual: Navigators')).toBeVisible()
+    await expect(page.getByLabel('E-mail confirmado: google.novo@e2e.playbook.test')).toBeVisible()
+    await expect(page.getByLabel(/nome completo/i)).toHaveValue('Lucas Ferreira')
+    await expect(page.getByLabel(/telefone \(opcional\)/i)).toHaveAttribute('placeholder', '+351 912 345 678')
+    await expect(page.getByLabel(/código de verificação/i)).toHaveCount(0)
+  })
+
+  test('Continuar pula o código e leva a Jogador/Staff', async ({ page }) => {
+    await mockGooglePending(page)
+    await page.goto('/login?onboarding=google')
+    await expect(page.getByRole('heading', { name: 'Complete seu cadastro' })).toBeVisible()
+
+    await page.getByRole('button', { name: 'Continuar' }).click()
+
+    await expect(page.getByRole('heading', { name: 'Como você participa do time?' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Verifique seu e-mail' })).toHaveCount(0)
+  })
+
+  test('Jogador conclui com posições via POST /auth/google/complete e vai à Home', async ({ page }) => {
+    await mockGooglePending(page)
+    const completed = page.waitForRequest((req) => req.url().endsWith('/auth/google/complete') && req.method() === 'POST')
+    await page.route('**/auth/google/complete', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          user: { id: 'u-google', email: GOOGLE_PENDING.pending.email, name: 'Lucas Ferreira', role: 'jogador', approvalState: 'ativo', subRoles: [], positions: [], units: [] },
+        }),
+      }),
+    )
+    await page.goto('/login?onboarding=google')
+    await page.getByRole('button', { name: 'Continuar' }).click()
+    await page.getByRole('button', { name: /^JOGADOR\b/i }).click()
+    await expect(page.getByRole('heading', { name: 'Suas posições' })).toBeVisible()
+    await page.getByRole('button', { name: 'QB', exact: true }).click()
+    await page.getByRole('button', { name: /^Criar conta$/ }).click()
+
+    const body = (await completed).postDataJSON()
+    expect(body).toMatchObject({ teamCode: 'NAVS-2026', role: 'jogador', positions: ['QB'] })
+    await expect(page).toHaveURL('/')
+  })
+
+  test('Staff conclui como pendente e vê a tela de cadastro pendente', async ({ page }) => {
+    await mockGooglePending(page)
+    await page.route('**/auth/google/complete', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          user: { id: 'u-staff', email: GOOGLE_PENDING.pending.email, name: 'Lucas Ferreira', role: 'staff', approvalState: 'pendente', subRoles: [], positions: [], units: [] },
+        }),
+      }),
+    )
+    await page.goto('/login?onboarding=google')
+    await page.getByRole('button', { name: 'Continuar' }).click()
+    // Staff envia direto pelo botão do papel: não há etapa de posições.
+    await page.getByRole('button', { name: /^STAFF\b/i }).click()
+
+    await expect(page.getByRole('heading', { name: 'Cadastro pendente' })).toBeVisible()
+  })
+
+  test('onboarding expirado (401) volta à entrada com alerta acessível', async ({ page }) => {
+    await page.route('**/auth/google/pending', (route) =>
+      route.fulfill({ status: 401, contentType: 'application/json', body: '{"error":"onboarding Google inválido ou expirado"}' }),
+    )
+    await page.goto('/login?onboarding=google')
+
+    await expect(page.getByRole('alert')).toContainText(/sua sessão do google expirou/i)
+    await expect(page.getByRole('button', { name: 'Entrar com código por e-mail' })).toBeVisible()
+  })
+})
+
+/**
+ * Passkey / WebAuthn ponta a ponta, sem mock de rede: o Chromium usa um
+ * autenticador virtual (CDP). A API real verifica a assinatura e persiste.
+ */
+async function enableVirtualAuthenticator(page: import('@playwright/test').Page) {
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('WebAuthn.enable')
+  await cdp.send('WebAuthn.addVirtualAuthenticator', {
+    options: {
+      protocol: 'ctap2',
+      transport: 'internal',
+      hasResidentKey: true,
+      hasUserVerification: true,
+      isUserVerified: true,
+      automaticPresenceSimulation: true,
+    },
+  })
+}
+
+test.describe('Passkey (WebAuthn)', () => {
+  test('ativa, entra com Passkey e remove a passkey pelo perfil', async ({ page, jogador }) => {
+    await enableVirtualAuthenticator(page)
+    await openAs(page, jogador, '/perfil')
+
+    await page.getByRole('button', { name: 'Ativar Passkey neste aparelho' }).click()
+    await expect(page.getByRole('status').filter({ hasText: 'Passkey ativada neste aparelho.' })).toBeVisible()
+    await expect(page.getByText('Passkey neste aparelho', { exact: true })).toBeVisible()
+
+    const userId = ((await (await page.request.get('/auth/session')).json()) as { user: { id: string } }).user.id
+
+    await page.getByRole('button', { name: 'Sair da conta' }).click()
+    await expect(page).toHaveURL(/\/login$/)
+    expect((await page.request.get('/auth/session')).status()).toBe(401)
+
+    await page.getByRole('button', { name: 'Entrar com Passkey' }).click()
+    await expect(page).toHaveURL('/')
+    await expect(page.getByRole('heading', { name: 'Próximos Eventos' })).toBeVisible()
+    const session = await page.request.get('/auth/session')
+    expect(session.status()).toBe(200)
+    expect(((await session.json()) as { user: { id: string } }).user.id).toBe(userId)
+
+    await page.goto('/perfil')
+    await page.getByRole('button', { name: 'Remover' }).click()
+    await expect(page.getByText('Passkey neste aparelho', { exact: true })).toHaveCount(0)
+    await expect(page.getByRole('status').filter({ hasText: 'Passkey removida.' })).toBeVisible()
+  })
+})

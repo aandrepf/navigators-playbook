@@ -14,7 +14,7 @@ export default defineConfig({
   root: fileURLToPath(new URL('../apps/web', import.meta.url)),
   plugins: [react()],
   server: {
-    host: '127.0.0.1',
+    host: 'localhost',
     port: WEB_PORT,
     strictPort: true,
     proxy: {
