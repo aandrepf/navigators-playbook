@@ -1,4 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes, useSearchParams } from 'react-router-dom'
+import { AppearanceProvider } from './hooks/AppearanceProvider'
 import { AuthProvider } from './hooks/AuthProvider'
 import { useAuth } from './hooks/useAuth'
 import { AppShell } from './components/AppShell'
@@ -70,10 +71,12 @@ function Router() {
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <AuthProvider>
-        <Router />
-      </AuthProvider>
-    </BrowserRouter>
+    <AppearanceProvider>
+      <BrowserRouter>
+        <AuthProvider>
+          <Router />
+        </AuthProvider>
+      </BrowserRouter>
+    </AppearanceProvider>
   )
 }

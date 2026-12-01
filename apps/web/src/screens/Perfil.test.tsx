@@ -1,9 +1,11 @@
-import { screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Perfil } from './Perfil'
 import { renderWithAuth, server } from '../test/test-utils'
 import { http, HttpResponse } from 'msw'
+import { mockUser } from '../mocks/handlers'
+import { APPEARANCE_STORAGE_KEY } from '../hooks/useAppearance'
 
 function createMockPublicKeyCredential() {
   return {
@@ -34,6 +36,17 @@ function mockNavigatorCredentials(createResult?: unknown) {
 }
 
 describe('Perfil', () => {
+  beforeEach(() => {
+    window.localStorage.removeItem(APPEARANCE_STORAGE_KEY)
+    document.documentElement.removeAttribute('data-theme')
+    document.documentElement.style.removeProperty('--club-primary')
+    document.documentElement.style.removeProperty('--club-secondary')
+  })
+
+  afterEach(() => {
+    window.localStorage.removeItem(APPEARANCE_STORAGE_KEY)
+  })
+
   it('renders profile information and logout button', async () => {
     renderWithAuth(<Perfil />, { route: '/perfil' })
 
@@ -44,6 +57,7 @@ describe('Perfil', () => {
     expect(screen.getByText(/rafael costa/i)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /sair da conta/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /apagar minha conta/i })).toBeInTheDocument()
+    expect(screen.queryByText(/companheiros do elenco/i)).not.toBeInTheDocument()
   })
 
   it('logs out when logout button is clicked', async () => {
@@ -55,7 +69,6 @@ describe('Perfil', () => {
     })
 
     await user.click(screen.getByRole('button', { name: /sair da conta/i }))
-    // logout é assíncrono; o teste verifica que não houve erro ao clicar
     expect(screen.getByRole('button', { name: /sair da conta/i })).toBeInTheDocument()
   })
 
@@ -66,7 +79,9 @@ describe('Perfil', () => {
     renderWithAuth(<Perfil />, { route: '/perfil' })
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /ativar passkey neste aparelho/i })).toBeInTheDocument()
+      expect(
+        screen.getByRole('button', { name: /ativar passkey neste aparelho/i }),
+      ).toBeInTheDocument()
     })
 
     await user.click(screen.getByRole('button', { name: /ativar passkey neste aparelho/i }))
@@ -76,7 +91,9 @@ describe('Perfil', () => {
     })
 
     const listItems = screen.getAllByRole('listitem')
-    expect(listItems.some((item) => item.textContent?.includes('Passkey neste aparelho'))).toBe(true)
+    expect(listItems.some((item) => item.textContent?.includes('Passkey neste aparelho'))).toBe(
+      true,
+    )
   })
 
   it('removes a registered Passkey', async () => {
@@ -111,5 +128,199 @@ describe('Perfil', () => {
     })
 
     expect(screen.getByRole('status')).toHaveTextContent(/passkey removida/i)
+  })
+
+  it('displays real readonly roster status with return date and note without edit controls', async () => {
+    server.use(
+      http.get('/auth/session', () => {
+        return HttpResponse.json({
+          user: {
+            ...mockUser,
+            rosterStatus: 'lesionado',
+            rosterNote: 'Fisioterapia no joelho direito',
+            expectedReturnAt: '2026-12-20T00:00:00.000Z',
+          },
+        })
+      }),
+    )
+
+    renderWithAuth(<Perfil />, { route: '/perfil' })
+
+    await waitFor(() => {
+      expect(screen.getByText(/lesionado/i)).toBeInTheDocument()
+    })
+
+    expect(screen.getByText(/20\/12\/2026/i)).toBeInTheDocument()
+    expect(screen.getByText(/fisioterapia no joelho direito/i)).toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: /status do elenco/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /alterar status/i })).not.toBeInTheDocument()
+  })
+
+  it('shows orientation callout when player has no positions registered', async () => {
+    server.use(
+      http.get('/auth/session', () => {
+        return HttpResponse.json({
+          user: {
+            ...mockUser,
+            positions: [],
+            units: [],
+          },
+        })
+      }),
+    )
+
+    renderWithAuth(<Perfil />, { route: '/perfil' })
+
+    await waitFor(() => {
+      expect(screen.getByText(/complete suas posições em campo/i)).toBeInTheDocument()
+    })
+
+    expect(
+      screen.getByText(/você ainda não tem posições cadastradas/i),
+    ).toBeInTheDocument()
+  })
+
+  it('allows selecting positions and saving via external Guardar button to PUT /me/positions', async () => {
+    const user = userEvent.setup()
+    let capturedBody: { positions?: string[] } | null = null
+
+    server.use(
+      http.put('/me/positions', async ({ request }) => {
+        capturedBody = (await request.json()) as { positions?: string[] }
+        return HttpResponse.json({
+          user: {
+            ...mockUser,
+            positions: [
+              { unit: 'ofensiva', position: 'WR', approvalState: 'aprovada' },
+              { unit: 'defesa', position: 'CB', approvalState: 'pendente' },
+            ],
+            units: ['ofensiva', 'defesa'],
+          },
+        })
+      }),
+    )
+
+    renderWithAuth(<Perfil />, { route: '/perfil' })
+
+    await waitFor(() => {
+      expect(screen.getByText(/WR — Aprovada/i)).toBeInTheDocument()
+    })
+
+    // Verifica que ProfileExternalSaveRow está fora do ProfileMainContainer
+    const mainCard = screen.getByTestId('profile-main-container')
+    const saveButton = screen.getByRole('button', { name: /^guardar$/i })
+    expect(mainCard.contains(saveButton)).toBe(false)
+
+    const cbToggle = screen.getByRole('button', { name: 'CB' })
+    expect(cbToggle).toHaveAttribute('aria-pressed', 'false')
+
+    await user.click(cbToggle)
+    expect(cbToggle).toHaveAttribute('aria-pressed', 'true')
+
+    await user.click(saveButton)
+
+    await waitFor(() => {
+      expect(screen.getByRole('status')).toHaveTextContent(/suas posições foram atualizadas/i)
+    })
+
+    expect(capturedBody).toEqual({ positions: ['WR', 'CB'] })
+    expect(screen.getByText(/CB — Aguardando validação/i)).toBeInTheDocument()
+    expect(screen.getByText('DEFESA')).toBeInTheDocument()
+  })
+
+  it('shows alert if player tries to save with no positions selected', async () => {
+    const user = userEvent.setup()
+    renderWithAuth(<Perfil />, { route: '/perfil' })
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'WR' })).toHaveAttribute('aria-pressed', 'true')
+    })
+
+    // Desmarca a única posição selecionada (WR)
+    await user.click(screen.getByRole('button', { name: 'WR' }))
+    expect(screen.getByRole('button', { name: 'WR' })).toHaveAttribute('aria-pressed', 'false')
+
+    await user.click(screen.getByRole('button', { name: /^guardar$/i }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /escolha ao menos uma posição antes de salvar/i,
+    )
+  })
+
+  it('allows switching to Aparência, toggling theme, changing club colors, validating HEX, saving and resetting', async () => {
+    const user = userEvent.setup()
+    renderWithAuth(<Perfil />, { route: '/perfil' })
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /meu perfil/i })).toBeInTheDocument()
+    })
+
+    // Abre a subvisão Aparência
+    await user.click(screen.getByRole('tab', { name: /aparência/i }))
+
+    expect(screen.getByRole('heading', { name: /aparência/i })).toBeInTheDocument()
+    const radioGroup = screen.getByRole('radiogroup', { name: /modo de cor/i })
+    expect(radioGroup).toBeInTheDocument()
+
+    const lightRadio = screen.getByRole('radio', { name: 'Light' })
+    const systemRadio = screen.getByRole('radio', { name: 'Sistema' })
+    const darkRadio = screen.getByRole('radio', { name: 'Dark' })
+    expect(systemRadio).toHaveAttribute('aria-checked', 'true')
+
+    // Seleciona Dark
+    await user.click(darkRadio)
+    expect(darkRadio).toHaveAttribute('aria-checked', 'true')
+    expect(lightRadio).toHaveAttribute('aria-checked', 'false')
+
+    // Valida HEX inválido
+    const primaryHex = screen.getByLabelText(/cor primária hex/i)
+    await user.clear(primaryHex)
+    await user.type(primaryHex, '#ZZZZZZ')
+    await user.click(screen.getByRole('button', { name: /^guardar$/i }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /cor hexadecimal válida/i,
+    )
+
+    // Corrige via color picker / HEX válido e salva
+    const primaryPicker = screen.getByLabelText(/selecionar cor primária/i)
+    const secondaryPicker = screen.getByLabelText(/selecionar cor secundária/i)
+    fireEvent.change(primaryPicker, { target: { value: '#123456' } })
+    fireEvent.change(secondaryPicker, { target: { value: '#f59e0b' } })
+
+    expect(primaryHex).toHaveValue('#123456')
+    expect(screen.getByLabelText(/cor secundária hex/i)).toHaveValue('#F59E0B')
+
+    await user.click(screen.getByRole('button', { name: /^guardar$/i }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      /preferências de aparência salvas/i,
+    )
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
+    expect(document.documentElement.style.getPropertyValue('--club-primary')).toBe('#123456')
+    expect(document.documentElement.style.getPropertyValue('--club-secondary')).toBe('#F59E0B')
+
+    const stored = JSON.parse(window.localStorage.getItem(APPEARANCE_STORAGE_KEY) || '{}')
+    expect(stored).toEqual({
+      themeMode: 'dark',
+      clubPrimary: '#123456',
+      clubSecondary: '#F59E0B',
+    })
+
+    // Restaurar padrão
+    await user.click(screen.getByRole('button', { name: /restaurar padrão/i }))
+
+    expect(systemRadio).toHaveAttribute('aria-checked', 'true')
+    expect(primaryHex).toHaveValue('#0F2D52')
+    expect(screen.getByLabelText(/cor secundária hex/i)).toHaveValue('#EAB308')
+    expect(document.documentElement.style.getPropertyValue('--club-primary')).toBe('#0F2D52')
+    expect(document.documentElement.style.getPropertyValue('--club-secondary')).toBe('#EAB308')
+
+    const restored = JSON.parse(window.localStorage.getItem(APPEARANCE_STORAGE_KEY) || '{}')
+    expect(restored).toEqual({
+      themeMode: 'system',
+      clubPrimary: '#0F2D52',
+      clubSecondary: '#EAB308',
+    })
   })
 })
