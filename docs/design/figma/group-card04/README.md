@@ -14,11 +14,30 @@ por leitura independente do canvas:
 | SECTION | Node | Filhos | Bounds absolutos |
 | :--- | :--- | :--- | :--- |
 | **Login** | `19:3` | 6 | `(-4580, -80)` 4610 × 2044 |
-| **Painel do Usuário** | `19:4` | 9 | `(-80, -80)` 4600 × 2044 |
+| **Painéis** (antes “Painel do Usuário”) | `19:4` | 2 sub-sections | `(-80, -80)` 4600 × 2044 |
+
+Sub-sections dentro de **Painéis** (aninhamento suportado pela API):
+
+| Sub-section | Node | Membros | Bounds absolutos |
+| :--- | :--- | :--- | :--- |
+| **Painel do Usuário — Meu Perfil** | `19:11` | `D2`, `D3`, `M1`, `M2`, `M2-Menu` | `(-40, -40)` 4520 × 1964 |
+| **Painel do Usuário — Elenco** | `19:12` | `D1`, `M3`, `M4`, `M5` | `(-40, -40)` 2670 × 1964 |
 
 Todos os 15 frames ficaram dentro de uma `SECTION`, nenhum permaneceu solto no
 primeiro nível, e cada frame manteve exatamente sua posição original
 (`D0-A` em `-4500,0` … `M5` em `2200,1040`; desvio `0,0` em todos).
+
+### Sobreposição das sub-sections (limitação geométrica)
+
+As duas sub-sections **se sobrepõem**: o bounding box dos frames de Elenco
+(`0..2590 × 0..1884`) está inteiramente contido no de Meu Perfil
+(`0..4440 × 0..1884`), porque na fileira mobile `M1/M2/M2-Menu` (Meu Perfil)
+ficam à esquerda de `M3/M4/M5` (Elenco), enquanto na fileira desktop `D1`
+(Elenco) fica à esquerda de `D2/D3` (Meu Perfil). Com posições preservadas é
+impossível haver dois retângulos disjuntos. Se o canvas precisar ficar sem
+retângulos sobrepostos, a alternativa é trocar as duas sub-sections por
+`GROUP` de mesmo nome dentro de **Painéis** (grupos não desenham borda nem
+rótulo, então não há sobreposição visual).
 
 Este README e o `code.js` continuam válidos como versão reexecutável do mesmo
 agrupamento em outra página/arquivo.
