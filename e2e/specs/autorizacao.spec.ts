@@ -1,4 +1,4 @@
-import { apiAs } from '../support/accounts'
+import { apiAs, createAccount } from '../support/accounts'
 import { expect, openAs, test } from '../support/fixtures'
 import { navLink } from '../support/shell'
 
@@ -128,6 +128,149 @@ test.describe('Fila de staff sem sessão ou com papel errado', () => {
     const api = await apiAs(jogador)
     try {
       expect((await api.get('/staff/pending')).status()).toBe(403)
+    } finally {
+      await api.dispose()
+    }
+  })
+})
+
+test.describe('Elenco (GET /roster)', () => {
+  test('sem sessão responde 401', async () => {
+    const api = await apiAs()
+    try {
+      expect((await api.get('/roster')).status()).toBe(401)
+    } finally {
+      await api.dispose()
+    }
+  })
+
+  test('jogador ativo responde 403', async ({ jogador }) => {
+    const api = await apiAs(jogador)
+    try {
+      expect((await api.get('/roster')).status()).toBe(403)
+    } finally {
+      await api.dispose()
+    }
+  })
+
+  test('staff pendente responde 403', async ({ staffPendente }) => {
+    const api = await apiAs(staffPendente)
+    try {
+      expect((await api.get('/roster')).status()).toBe(403)
+    } finally {
+      await api.dispose()
+    }
+  })
+
+  test('head coach ativo responde 200 com jogadores reais do elenco', async ({ headCoach }) => {
+    const player = await createAccount({
+      role: 'jogador',
+      name: 'Jogador Auth Roster',
+      positions: ['WR'],
+    })
+    const api = await apiAs(headCoach)
+    try {
+      const response = await api.get('/roster')
+      expect(response.status()).toBe(200)
+      const body = (await response.json()) as {
+        players: Array<{
+          id: string
+          userId: string
+          name: string | null
+          email: string
+          rosterStatus: string
+          note: string | null
+          expectedReturnAt: string | null
+          positions: Array<{ unit: string; position: string; approvalState: string }>
+          units: string[]
+        }>
+      }
+      const found = body.players.find((item) => item.userId === player.user.id)
+      expect(found, 'jogador criado aparece no elenco real').toBeDefined()
+      expect(found).toMatchObject({
+        userId: player.user.id,
+        name: 'Jogador Auth Roster',
+        email: player.email,
+        rosterStatus: 'disponivel',
+        positions: [{ unit: 'ofensiva', position: 'WR', approvalState: 'pendente' }],
+        units: [],
+      })
+    } finally {
+      await api.dispose()
+    }
+  })
+})
+
+test.describe('Posições próprias (PUT /me/positions)', () => {
+  test('sem sessão responde 401', async () => {
+    const api = await apiAs()
+    try {
+      const response = await api.put('/me/positions', { data: { positions: ['WR'] } })
+      expect(response.status()).toBe(401)
+    } finally {
+      await api.dispose()
+    }
+  })
+
+  test('staff ativo e staff pendente respondem 403', async ({ headCoach, staffPendente }) => {
+    const coachApi = await apiAs(headCoach)
+    const pendingApi = await apiAs(staffPendente)
+    try {
+      expect((await coachApi.put('/me/positions', { data: { positions: ['QB'] } })).status()).toBe(
+        403,
+      )
+      expect(
+        (await pendingApi.put('/me/positions', { data: { positions: ['QB'] } })).status(),
+      ).toBe(403)
+    } finally {
+      await coachApi.dispose()
+      await pendingApi.dispose()
+    }
+  })
+
+  test('payload vazio, inválido ou de special_teams responde 400', async ({ jogador }) => {
+    const api = await apiAs(jogador)
+    try {
+      expect((await api.put('/me/positions', { data: { positions: [] } })).status()).toBe(400)
+      expect((await api.put('/me/positions', { data: { positions: ['XYZ'] } })).status()).toBe(400)
+      expect((await api.put('/me/positions', { data: { positions: ['K'] } })).status()).toBe(400)
+      expect((await api.put('/me/positions', { data: { positions: ['QB', 'QB'] } })).status()).toBe(
+        400,
+      )
+    } finally {
+      await api.dispose()
+    }
+  })
+
+  test('jogador ativo atualiza posições com 200 e persiste na sessão', async ({ jogador }) => {
+    const api = await apiAs(jogador)
+    try {
+      const response = await api.put('/me/positions', { data: { positions: ['WR', 'CB'] } })
+      expect(response.status()).toBe(200)
+      const { user } = (await response.json()) as {
+        user: {
+          id: string
+          role: string
+          positions: Array<{ unit: string; position: string; approvalState: string }>
+        }
+      }
+      expect(user).toMatchObject({
+        id: jogador.user.id,
+        role: 'jogador',
+        positions: [
+          { unit: 'ofensiva', position: 'WR', approvalState: 'pendente' },
+          { unit: 'defesa', position: 'CB', approvalState: 'pendente' },
+        ],
+      })
+
+      const session = await api.get('/auth/session')
+      expect(session.status()).toBe(200)
+      expect(((await session.json()) as { user: unknown }).user).toMatchObject({
+        positions: [
+          { unit: 'ofensiva', position: 'WR', approvalState: 'pendente' },
+          { unit: 'defesa', position: 'CB', approvalState: 'pendente' },
+        ],
+      })
     } finally {
       await api.dispose()
     }

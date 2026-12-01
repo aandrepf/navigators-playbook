@@ -12,12 +12,16 @@ export type PublicUser = {
   id: string
   email: string
   name: string | null
+  phone: string | null
   role: 'jogador' | 'staff'
   approvalState: 'ativo' | 'pendente' | 'recusado'
   subRoles: string[]
   positions: Array<{ unit: string; position: string; approvalState: 'pendente' | 'aprovada' }>
   units: string[]
   isAdmin: boolean
+  rosterStatus: 'disponivel' | 'indisponivel' | 'lesionado' | 'reformado' | null
+  rosterNote: string | null
+  expectedReturnAt: string | null
 }
 
 export type Account = {

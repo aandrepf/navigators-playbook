@@ -77,7 +77,7 @@ test.describe('Landmarks e títulos', () => {
     await expect(page.getByRole('banner')).toBeVisible()
     await expect(page.getByRole('main')).toBeVisible()
     await expect(page.getByRole('navigation', { name: /Navegação principal/ })).toBeVisible()
-    await expect(page.getByRole('heading', { level: 1, name: 'SnapIn' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Navigators' })).toBeVisible()
     await expect(page.getByRole('heading', { level: 2, name: 'Playbook' })).toBeVisible()
   })
 

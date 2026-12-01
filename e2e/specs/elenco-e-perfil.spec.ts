@@ -1,0 +1,450 @@
+import type { Page } from '@playwright/test'
+import { createAccount } from '../support/accounts'
+import { expect, openAs, test } from '../support/fixtures'
+
+let tagCounter = 0
+
+function uniqueTag(): string {
+  tagCounter += 1
+  return `T${Date.now().toString(36)}${tagCounter}${Math.random().toString(36).slice(2, 6)}`
+}
+
+async function openAppearanceSection(page: Page): Promise<void> {
+  const viewport = page.viewportSize()
+  if (viewport && viewport.width >= 1024) {
+    const subSidebar = page.getByRole('complementary', { name: 'Sub-navegação de conta' })
+    await expect(subSidebar).toBeVisible()
+    await subSidebar.getByRole('button', { name: 'Aparência', exact: true }).click()
+  } else {
+    const mobileTabs = page.getByRole('tablist', { name: 'Seções do Perfil' })
+    await expect(mobileTabs).toBeVisible()
+    await mobileTabs.getByRole('tab', { name: 'Aparência', exact: true }).click()
+  }
+  await expect(page.getByRole('heading', { name: 'Aparência', exact: true })).toBeVisible()
+}
+
+test.describe('Tela Elenco para Staff', () => {
+  test('head coach vê jogadores reais com nome, posições, unidades e status do elenco', async ({
+    page,
+    headCoach,
+  }) => {
+    const tag = uniqueTag()
+    const withPositions = await createAccount({
+      role: 'jogador',
+      name: `Lucas Ataque ${tag}`,
+      positions: ['QB', 'WR'],
+    })
+    const withoutPositions = await createAccount({
+      role: 'jogador',
+      name: `Mateus SemPos ${tag}`,
+    })
+
+    await openAs(page, headCoach, '/elenco')
+    await expect(page.getByRole('heading', { name: 'Elenco', exact: true })).toBeVisible()
+    await expect(page.getByText('Disponíveis', { exact: true })).toBeVisible()
+    await expect(page.getByText('Indisponíveis', { exact: true })).toBeVisible()
+    await expect(page.getByText('Lesionados', { exact: true })).toBeVisible()
+    await expect(page.getByText('Reformados', { exact: true })).toBeVisible()
+
+    await page.getByLabel('Buscar jogador').fill(tag)
+
+    const rowWithPositions = page.locator('article.roster-row').filter({
+      hasText: `Lucas Ataque ${tag}`,
+    })
+    await expect(rowWithPositions).toBeVisible()
+    await expect(rowWithPositions).toContainText(withPositions.email)
+    await expect(rowWithPositions.getByText('QB', { exact: true })).toBeVisible()
+    await expect(rowWithPositions.getByText('WR', { exact: true })).toBeVisible()
+    await expect(rowWithPositions.getByText('Sem unidade', { exact: true })).toBeVisible()
+    await expect(rowWithPositions.getByText('Disponível', { exact: true })).toBeVisible()
+
+    const rowWithoutPositions = page.locator('article.roster-row').filter({
+      hasText: `Mateus SemPos ${tag}`,
+    })
+    await expect(rowWithoutPositions).toBeVisible()
+    await expect(rowWithoutPositions).toContainText(withoutPositions.email)
+    await expect(rowWithoutPositions.getByText('Sem posição', { exact: true })).toBeVisible()
+    await expect(rowWithoutPositions.getByText('Sem unidade', { exact: true })).toBeVisible()
+    await expect(rowWithoutPositions.getByText('Disponível', { exact: true })).toBeVisible()
+  })
+
+  test('busca por nome ou posição, combina filtros de Unidade e Status e limpa no estado vazio', async ({
+    page,
+    headCoach,
+  }) => {
+    const tag = uniqueTag()
+    const offenseName = `Pedro Ofensiva ${tag}`
+    const defenseName = `Tiago Defesa ${tag}`
+
+    await createAccount({ role: 'jogador', name: offenseName, positions: ['WR'] })
+    await createAccount({ role: 'jogador', name: defenseName, positions: ['CB'] })
+
+    await openAs(page, headCoach, '/elenco')
+    await expect(page.getByRole('heading', { name: 'Elenco', exact: true })).toBeVisible()
+
+    const searchInput = page.getByLabel('Buscar jogador')
+    const unitSelect = page.getByLabel('Unidade')
+    const statusSelect = page.getByLabel('Status do elenco')
+
+    // Busca por nome
+    await searchInput.fill(offenseName)
+    await expect(page.locator('article.roster-row').filter({ hasText: offenseName })).toBeVisible()
+    await expect(page.locator('article.roster-row').filter({ hasText: defenseName })).toHaveCount(0)
+
+    // Busca por posição
+    await searchInput.fill('CB')
+    await expect(page.locator('article.roster-row').filter({ hasText: defenseName })).toBeVisible()
+    await expect(page.locator('article.roster-row').filter({ hasText: offenseName })).toHaveCount(0)
+
+    // Filtros combinados: busca + Unidade (Ofensiva) + Status (Disponível)
+    await searchInput.fill(tag)
+    await unitSelect.selectOption('ofensiva')
+    await statusSelect.selectOption('disponivel')
+    await expect(page.locator('article.roster-row').filter({ hasText: offenseName })).toBeVisible()
+    await expect(page.locator('article.roster-row').filter({ hasText: defenseName })).toHaveCount(0)
+
+    // Troca Unidade para Defesa mantendo busca + Status
+    await unitSelect.selectOption('defesa')
+    await expect(page.locator('article.roster-row').filter({ hasText: defenseName })).toBeVisible()
+    await expect(page.locator('article.roster-row').filter({ hasText: offenseName })).toHaveCount(0)
+
+    // Combinação sem resultados mostra estado vazio + botão Limpar filtros
+    await statusSelect.selectOption('lesionado')
+    await expect(page.getByRole('heading', { name: 'Nenhum jogador encontrado' })).toBeVisible()
+    await expect(page.getByText('Nenhum jogador corresponde aos filtros aplicados.')).toBeVisible()
+
+    const clearButton = page.getByRole('button', { name: 'Limpar filtros' })
+    await expect(clearButton).toBeVisible()
+    await clearButton.click()
+
+    await expect(searchInput).toHaveValue('')
+    await expect(unitSelect).toHaveValue('')
+    await expect(statusSelect).toHaveValue('')
+    await expect(page.locator('article.roster-row').filter({ hasText: offenseName })).toBeVisible()
+    await expect(page.locator('article.roster-row').filter({ hasText: defenseName })).toBeVisible()
+  })
+})
+
+test.describe('Visibilidade por papel (Desktop 1440×960 e Mobile 390×844)', () => {
+  test('jogador não vê Elenco na sidebar desktop nem no footer mobile (somente ícone)', async ({
+    page,
+    jogador,
+  }) => {
+    // Desktop 1440×960
+    await page.setViewportSize({ width: 1440, height: 960 })
+    await openAs(page, jogador, '/')
+    await expect(page.getByRole('heading', { name: 'Próximos Eventos' })).toBeVisible()
+
+    const desktopSidebar = page.getByRole('navigation', { name: 'Navegação principal desktop' })
+    const mobileFooter = page.getByRole('navigation', { name: 'Navegação principal mobile' })
+    await expect(desktopSidebar).toBeVisible()
+    await expect(mobileFooter).toBeHidden()
+    await expect(desktopSidebar.getByRole('link', { name: 'Elenco', exact: true })).toHaveCount(0)
+    await expect(desktopSidebar.getByText('TIME', { exact: true })).toHaveCount(0)
+    await expect(desktopSidebar.getByRole('link', { name: 'Playbook', exact: true })).toBeVisible()
+    await expect(desktopSidebar.getByRole('link', { name: 'Perfil', exact: true })).toBeVisible()
+
+    // Mobile 390×844
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect(mobileFooter).toBeVisible()
+    await expect(desktopSidebar).toBeHidden()
+    await expect(mobileFooter.getByRole('link', { name: 'Elenco', exact: true })).toHaveCount(0)
+
+    const mobileLinks = mobileFooter.getByRole('link')
+    await expect(mobileLinks).toHaveCount(5)
+    for (const label of ['Home', 'Evento', 'Playbook', 'Jogo', 'Perfil']) {
+      const link = mobileFooter.getByRole('link', { name: label, exact: true })
+      await expect(link).toBeVisible()
+      await expect(link).toHaveAttribute('aria-label', label)
+      await expect(link.locator('svg[aria-hidden="true"]')).toHaveCount(1)
+      await expect(link.locator('.sr-only')).toHaveText(label)
+    }
+  })
+
+  test('staff vê Elenco na sidebar desktop (1440×960) e no footer mobile (390×844)', async ({
+    page,
+    headCoach,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 960 })
+    await openAs(page, headCoach, '/')
+    await expect(page.getByRole('heading', { name: 'Próximos Eventos' })).toBeVisible()
+
+    const desktopSidebar = page.getByRole('navigation', { name: 'Navegação principal desktop' })
+    const mobileFooter = page.getByRole('navigation', { name: 'Navegação principal mobile' })
+    await expect(desktopSidebar).toBeVisible()
+    await expect(desktopSidebar.getByText('TIME', { exact: true })).toBeVisible()
+    await expect(desktopSidebar.getByRole('link', { name: 'Elenco', exact: true })).toBeVisible()
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect(mobileFooter).toBeVisible()
+    const elencoMobileLink = mobileFooter.getByRole('link', { name: 'Elenco', exact: true })
+    await expect(elencoMobileLink).toBeVisible()
+    await expect(elencoMobileLink).toHaveAttribute('aria-label', 'Elenco')
+    await expect(mobileFooter.getByRole('link')).toHaveCount(6)
+  })
+
+  test('acessar /elenco diretamente como jogador exibe Acesso restrito sem expor jogadores', async ({
+    page,
+    jogador,
+  }) => {
+    const tag = uniqueTag()
+    const teammate = await createAccount({
+      role: 'jogador',
+      name: `Companheiro Restrito ${tag}`,
+      positions: ['QB'],
+    })
+
+    await openAs(page, jogador, '/elenco')
+    await expect(page.getByRole('heading', { name: 'Acesso restrito' })).toBeVisible()
+    await expect(page.getByText('A tela Elenco é exclusiva do staff.')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Elenco', exact: true })).toHaveCount(0)
+    await expect(page.locator('article.roster-row')).toHaveCount(0)
+    await expect(page.getByText(teammate.user.name!)).toHaveCount(0)
+    await expect(page.getByText(teammate.email)).toHaveCount(0)
+    await expect(page.getByText(/companheiros do elenco/i)).toHaveCount(0)
+  })
+})
+
+test.describe('Perfil próprio do jogador', () => {
+  test('jogador com posições vê posições, unidades e status em modo somente leitura', async ({
+    page,
+  }) => {
+    const tag = uniqueTag()
+    const player = await createAccount({
+      role: 'jogador',
+      name: `Gabriel Perfil ${tag}`,
+      positions: ['QB', 'LB'],
+    })
+
+    await openAs(page, player, '/perfil')
+    await expect(page.getByRole('heading', { name: 'Meu Perfil', exact: true })).toBeVisible()
+
+    const mainCard = page.getByTestId('profile-main-container')
+    await expect(mainCard).toContainText(`Gabriel Perfil ${tag}`)
+    await expect(mainCard).toContainText(player.email)
+    await expect(mainCard.getByText('Confirmado', { exact: true })).toBeVisible()
+    await expect(mainCard.getByText('Disponível', { exact: true })).toBeVisible()
+    await expect(
+      mainCard.getByText(
+        'Seu status do elenco é atualizado pelo staff e exibido em modo somente leitura.',
+      ),
+    ).toBeVisible()
+    await expect(mainCard.getByText('Nenhuma unidade liberada ainda.')).toBeVisible()
+
+    // Posições cadastradas (nascem pendentes até validação do staff)
+    await expect(mainCard.getByText('QB — Aguardando validação')).toBeVisible()
+    await expect(mainCard.getByText('LB — Aguardando validação')).toBeVisible()
+    await expect(mainCard.getByRole('button', { name: 'QB', exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await expect(mainCard.getByRole('button', { name: 'LB', exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+
+    // Sem controles de edição de status e sem modal/botão de Companheiros do elenco
+    await expect(page.getByRole('combobox', { name: /status/i })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /alterar status/i })).toHaveCount(0)
+    await expect(page.locator('select')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /companheiros/i })).toHaveCount(0)
+    await expect(page.getByText(/companheiros do elenco/i)).toHaveCount(0)
+  })
+
+  test('jogador sem posição vê orientação, seleciona WR e CB, guarda no botão externo e persiste após reload', async ({
+    page,
+  }) => {
+    const tag = uniqueTag()
+    const player = await createAccount({
+      role: 'jogador',
+      name: `Daniel Novo ${tag}`,
+    })
+
+    await openAs(page, player, '/perfil')
+    await expect(page.getByRole('heading', { name: 'Meu Perfil', exact: true })).toBeVisible()
+
+    const callout = page.getByRole('note')
+    await expect(callout).toBeVisible()
+    await expect(callout).toContainText('Complete suas posições em campo')
+    await expect(callout).toContainText('Você ainda não tem posições cadastradas.')
+
+    const mainCard = page.getByTestId('profile-main-container')
+    const wrButton = mainCard.getByRole('button', { name: 'WR', exact: true })
+    const cbButton = mainCard.getByRole('button', { name: 'CB', exact: true })
+    await expect(wrButton).toHaveAttribute('aria-pressed', 'false')
+    await expect(cbButton).toHaveAttribute('aria-pressed', 'false')
+
+    await wrButton.click()
+    await cbButton.click()
+    await expect(wrButton).toHaveAttribute('aria-pressed', 'true')
+    await expect(cbButton).toHaveAttribute('aria-pressed', 'true')
+
+    // Botão Guardar externo ao card principal
+    await expect(mainCard.getByRole('button', { name: 'Guardar', exact: true })).toHaveCount(0)
+    const externalSaveRow = page.locator('[data-slot="profile-external-save-row"]')
+    const saveButton = externalSaveRow.getByRole('button', { name: 'Guardar', exact: true })
+    await expect(saveButton).toBeVisible()
+    await saveButton.click()
+
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Suas posições foram atualizadas.' }),
+    ).toBeVisible()
+    await expect(page.getByRole('note')).toHaveCount(0)
+    await expect(mainCard.getByText('WR — Aguardando validação')).toBeVisible()
+    await expect(mainCard.getByText('CB — Aguardando validação')).toBeVisible()
+
+    // Persistência após reload
+    await page.reload()
+    await expect(page.getByRole('heading', { name: 'Meu Perfil', exact: true })).toBeVisible()
+    await expect(page.getByRole('note')).toHaveCount(0)
+    await expect(mainCard.getByText('WR — Aguardando validação')).toBeVisible()
+    await expect(mainCard.getByText('CB — Aguardando validação')).toBeVisible()
+    await expect(mainCard.getByRole('button', { name: 'WR', exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await expect(mainCard.getByRole('button', { name: 'CB', exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  })
+})
+
+test.describe('Aparência no menu do Perfil', () => {
+  test('acessa Aparência no desktop (1440×960) e no mobile (390×844) com exatamente Light, Sistema e Dark', async ({
+    page,
+    jogador,
+  }) => {
+    // Desktop 1440×960
+    await page.setViewportSize({ width: 1440, height: 960 })
+    await openAs(page, jogador, '/perfil')
+    await expect(page.getByRole('heading', { name: 'Meu Perfil', exact: true })).toBeVisible()
+
+    const desktopSubNav = page.getByRole('complementary', { name: 'Sub-navegação de conta' })
+    const mobileTabs = page.getByRole('tablist', { name: 'Seções do Perfil' })
+    await expect(desktopSubNav).toBeVisible()
+    await expect(mobileTabs).toBeHidden()
+
+    await desktopSubNav.getByRole('button', { name: 'Aparência', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Aparência', exact: true })).toBeVisible()
+
+    const radioGroup = page.getByRole('radiogroup', { name: 'Modo de cor' })
+    await expect(radioGroup.getByRole('radio')).toHaveCount(3)
+    await expect(radioGroup.getByRole('radio')).toHaveText(['Light', 'Sistema', 'Dark'])
+    await expect(page.getByText(/do sistema/i)).toHaveCount(0)
+
+    // Mobile 390×844
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect(mobileTabs).toBeVisible()
+    await expect(desktopSubNav).toBeHidden()
+
+    await mobileTabs.getByRole('tab', { name: 'Meu Perfil', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Meu Perfil', exact: true })).toBeVisible()
+
+    await mobileTabs.getByRole('tab', { name: 'Aparência', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Aparência', exact: true })).toBeVisible()
+    await expect(radioGroup.getByRole('radio')).toHaveCount(3)
+    await expect(radioGroup.getByRole('radio')).toHaveText(['Light', 'Sistema', 'Dark'])
+    await expect(page.getByText(/do sistema/i)).toHaveCount(0)
+  })
+
+  test('seleciona Dark, altera cores do clube, persiste após reload e restaura padrão', async ({
+    page,
+    jogador,
+  }) => {
+    await openAs(page, jogador, '/perfil')
+    await expect(page.getByRole('heading', { name: 'Meu Perfil', exact: true })).toBeVisible()
+
+    await openAppearanceSection(page)
+
+    const radioGroup = page.getByRole('radiogroup', { name: 'Modo de cor' })
+    await expect(radioGroup.getByRole('radio')).toHaveText(['Light', 'Sistema', 'Dark'])
+    await expect(page.getByText(/do sistema/i)).toHaveCount(0)
+
+    const darkRadio = radioGroup.getByRole('radio', { name: 'Dark', exact: true })
+    const systemRadio = radioGroup.getByRole('radio', { name: 'Sistema', exact: true })
+    await expect(systemRadio).toHaveAttribute('aria-checked', 'true')
+
+    await darkRadio.click()
+    await expect(darkRadio).toHaveAttribute('aria-checked', 'true')
+
+    // Altera Cor Primária via color picker e Cor Secundária via input HEX
+    const primaryPicker = page.getByLabel('Selecionar Cor Primária')
+    const primaryHex = page.getByLabel('Cor Primária HEX')
+    const secondaryPicker = page.getByLabel('Selecionar Cor Secundária')
+    const secondaryHex = page.getByLabel('Cor Secundária HEX')
+
+    await primaryPicker.fill('#123456')
+    await expect(primaryHex).toHaveValue('#123456')
+
+    await secondaryHex.fill('#F59E0B')
+    await expect(secondaryPicker).toHaveValue('#f59e0b')
+
+    await page.getByRole('button', { name: 'Guardar', exact: true }).click()
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Preferências de aparência salvas.' }),
+    ).toBeVisible()
+
+    const applied = await page.evaluate(() => ({
+      theme: document.documentElement.getAttribute('data-theme'),
+      primary: document.documentElement.style.getPropertyValue('--club-primary').trim(),
+      secondary: document.documentElement.style.getPropertyValue('--club-secondary').trim(),
+    }))
+    expect(applied).toEqual({
+      theme: 'dark',
+      primary: '#123456',
+      secondary: '#F59E0B',
+    })
+
+    // Recarrega e confirma persistência do tema Dark e das custom properties
+    await page.reload()
+    await expect(page.getByRole('heading', { name: 'Meu Perfil', exact: true })).toBeVisible()
+
+    const afterReload = await page.evaluate(() => ({
+      theme: document.documentElement.getAttribute('data-theme'),
+      primary: document.documentElement.style.getPropertyValue('--club-primary').trim(),
+      secondary: document.documentElement.style.getPropertyValue('--club-secondary').trim(),
+    }))
+    expect(afterReload).toEqual({
+      theme: 'dark',
+      primary: '#123456',
+      secondary: '#F59E0B',
+    })
+
+    // Abre Aparência novamente e clica em Restaurar padrão + Guardar
+    await openAppearanceSection(page)
+    await expect(darkRadio).toHaveAttribute('aria-checked', 'true')
+    await expect(primaryHex).toHaveValue('#123456')
+    await expect(secondaryHex).toHaveValue('#F59E0B')
+
+    await page.getByRole('button', { name: 'Restaurar padrão', exact: true }).click()
+    await expect(systemRadio).toHaveAttribute('aria-checked', 'true')
+    await expect(primaryHex).toHaveValue('#0F2D52')
+    await expect(secondaryHex).toHaveValue('#EAB308')
+
+    await page.getByRole('button', { name: 'Guardar', exact: true }).click()
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Preferências de aparência salvas.' }),
+    ).toBeVisible()
+
+    const restored = await page.evaluate(() => ({
+      primary: document.documentElement.style.getPropertyValue('--club-primary').trim(),
+      secondary: document.documentElement.style.getPropertyValue('--club-secondary').trim(),
+    }))
+    expect(restored).toEqual({
+      primary: '#0F2D52',
+      secondary: '#EAB308',
+    })
+
+    await page.reload()
+    await expect(page.getByRole('heading', { name: 'Meu Perfil', exact: true })).toBeVisible()
+    const restoredAfterReload = await page.evaluate(() => ({
+      primary: document.documentElement.style.getPropertyValue('--club-primary').trim(),
+      secondary: document.documentElement.style.getPropertyValue('--club-secondary').trim(),
+    }))
+    expect(restoredAfterReload).toEqual({
+      primary: '#0F2D52',
+      secondary: '#EAB308',
+    })
+  })
+})
