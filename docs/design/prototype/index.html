@@ -1608,6 +1608,35 @@
                       </button>
                     </div>
 
+                    <!-- Acesso rápido (Passkey — WebAuthn / Card 03) -->
+                    <div data-slot="card" class="ui-card stack-sm">
+                      <div data-slot="card-header" class="ui-card__header">
+                        <div>
+                          <span data-slot="badge" data-variant="secondary" class="ui-badge">WebAuthn / Biometria (Card 03)</span>
+                          <h3 data-slot="card-title" class="ui-card__title" style="margin-top: var(--space-1);">
+                            Acesso rápido (Passkey)
+                          </h3>
+                          <p data-slot="card-description" class="ui-card__description">
+                            Entre no SnapIn com biometria ou chave do dispositivo sem precisar aguardar código por e-mail.
+                          </p>
+                        </div>
+                      </div>
+                      <div id="passkey-registered-list" class="stack-sm">
+                        <div class="assignment-item" style="grid-template-columns: 1fr auto;">
+                          <div>
+                            <strong>iPhone / Face ID deste aparelho</strong>
+                            <span style="display: block; font-size: var(--text-xs); color: var(--muted-foreground);">Ativada para rafael.costa@navigators.com.br</span>
+                          </div>
+                          <button type="button" data-slot="button" data-variant="ghost" data-size="sm" class="ui-btn" onclick="alert('Passkey removida deste aparelho.')">
+                            <span class="ui-btn__label">Remover</span>
+                          </button>
+                        </div>
+                      </div>
+                      <button type="button" data-slot="button" data-variant="outline" class="ui-btn ui-btn--block" onclick="alert('Cerimônia WebAuthn iniciada: Passkey ativada neste aparelho!')">
+                        <span class="ui-btn__label">Ativar Passkey neste aparelho</span>
+                      </button>
+                    </div>
+
                     <!-- Sessão e Exclusão de Conta (Histórias 11, 12, 79) -->
                     <div data-slot="card" data-variant="danger" class="ui-card">
                       <div data-slot="card-header" class="ui-card__header">
@@ -2008,6 +2037,9 @@
           <div class="btn-row" style="margin-top: var(--space-2);">
             <button type="button" data-slot="button" data-variant="secondary" data-size="sm" class="ui-btn" onclick="alert('Redirecionando para Google OAuth (/auth/google)...')">
               <span class="ui-btn__label">G Entrar com o Google</span>
+            </button>
+            <button type="button" data-slot="button" data-variant="outline" data-size="sm" class="ui-btn" onclick="alert('Autenticando com Passkey (WebAuthn biométrico)...')">
+              <span class="ui-btn__label">🔑 Entrar com Passkey</span>
             </button>
             <button type="button" data-slot="button" data-variant="default" data-size="sm" class="ui-btn" onclick="document.getElementById('auth-name-input').focus()">
               <span class="ui-btn__label">Entrar com código por e-mail</span>

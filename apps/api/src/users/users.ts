@@ -26,6 +26,8 @@ export interface RegisterInput {
   phone: string | null;
   role: Role;
   positions?: string[];
+  /** Identidade Google (OAuth `sub`) para vincular a conta. */
+  googleId?: string | null;
 }
 
 function normalizeEmail(email: string): string {
@@ -41,6 +43,31 @@ export async function findUserByEmail(
     `SELECT id, team_id, email, name, phone, role, approval_state, is_admin
      FROM "user" WHERE team_id = $1 AND email = $2`,
     [teamId, normalizeEmail(email)],
+  );
+  return result.rows[0] ?? null;
+}
+
+export async function findUserByGoogleId(
+  db: Queryable,
+  teamId: string,
+  googleId: string,
+): Promise<UserRow | null> {
+  const result = await db.query<UserRow>(
+    `SELECT id, team_id, email, name, phone, role, approval_state, is_admin
+     FROM "user" WHERE team_id = $1 AND google_id = $2`,
+    [teamId, googleId],
+  );
+  return result.rows[0] ?? null;
+}
+
+export async function findUserById(
+  db: Queryable,
+  userId: string,
+): Promise<UserRow | null> {
+  const result = await db.query<UserRow>(
+    `SELECT id, team_id, email, name, phone, role, approval_state, is_admin
+     FROM "user" WHERE id = $1`,
+    [userId],
   );
   return result.rows[0] ?? null;
 }
@@ -97,6 +124,14 @@ export async function findOrCreateUser(
 ): Promise<{ user: PublicUser; created: boolean }> {
   const existing = await findUserByEmail(db, input.teamId, input.email);
   if (existing) {
+    if (input.googleId) {
+      await db.query(
+        `UPDATE "user"
+         SET google_id = COALESCE(google_id, $1), updated_at = now()
+         WHERE id = $2`,
+        [input.googleId, existing.id],
+      );
+    }
     return { user: await toPublicUser(db, existing), created: false };
   }
 
@@ -119,10 +154,18 @@ export async function findOrCreateUser(
 
   const user = await db.transaction(async (tx) => {
     const created = await tx.query<{ id: string }>(
-      `INSERT INTO "user" (team_id, email, name, phone, role, approval_state, email_verified_at)
-       VALUES ($1, $2, $3, $4, $5, $6, now())
+      `INSERT INTO "user" (team_id, email, name, phone, role, approval_state, email_verified_at, google_id)
+       VALUES ($1, $2, $3, $4, $5, $6, now(), $7)
        RETURNING id`,
-      [input.teamId, email, input.name, input.phone, input.role, approvalState],
+      [
+        input.teamId,
+        email,
+        input.name,
+        input.phone,
+        input.role,
+        approvalState,
+        input.googleId ?? null,
+      ],
     );
     const userId = created.rows[0].id;
 

@@ -37,14 +37,18 @@ Histórias do spec atendidas: `4`, `5`, `6`, `11`, `12`, `13`, `14`, `20`, `72`,
    - Nota sobre rede de segurança: `"Quando o Web Push não estiver disponível no seu aparelho, os avisos importantes serão enviados por e-mail."` (história 73).
 5. **Cartão de Suporte e Canal com o Staff (História 78)**:
    - Bloco `"Não conseguiu responder a um evento ou precisa falar com o staff?"` com campo de mensagem curta / assunto e botão `"Enviar mensagem ao staff"`.
-6. **Cartão de Sessão e Privacidade (Histórias 11, 12, 79)**:
+6. **Cartão de Acesso Rápido (Passkey — WebAuthn / Card 03)**:
+   - Permite cadastrar uma credencial biométrica/dispositivo (`WebAuthn`) para login sem senha na tela de entrada (`"Entrar com Passkey"`).
+   - Botão primário/secundário de ação: **`"Ativar Passkey neste aparelho"`** (`min-height: 44px`).
+   - Lista as passkeys já cadastradas na conta do usuário (identificação do aparelho/chave e data de registro) com botão **`"Remover"`** por item e feedback acessível (`role="status"` ao ativar/remover ou `role="alert"` em falha/cancelamento).
+7. **Cartão de Sessão e Privacidade (Histórias 11, 12, 79)**:
    - Informação de sessão persistente (`"Você permanece conectado entre visitas neste aparelho"` — história 12).
    - Botão secundário `"Sair da conta"` (para uso em aparelho compartilhado — história 11).
    - Zona de perigo delimitada: botão destrutivo `"Apagar minha conta"` que abre diálogo de confirmação exigindo digitar `APAGAR` antes da exclusão definitiva (história 79).
 
 ### Desktop (`>= 1024px`) — Grade em 2 Colunas (6 + 6 colunas)
 - **Coluna Esquerda**: Identidade, Meu Status do Elenco, Unidades e Posições (ou Subpapéis do Staff) e consulta somente leitura de companheiros.
-- **Coluna Direita**: Preferências de Notificação (Web Push + E-mail), Canal de Contato com o Staff e Sessão / Exclusão de Conta.
+- **Coluna Direita**: Preferências de Notificação (Web Push + E-mail), Canal de Contato com o Staff, **Acesso rápido (Passkey)** e Sessão / Exclusão de Conta.
 
 ---
 

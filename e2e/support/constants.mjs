@@ -16,7 +16,11 @@ export const RUN_ID =
 // Portas sobrescrevíveis (E2E_WEB_PORT / E2E_API_PORT) para rodar ao lado de outros serviços locais.
 export const WEB_PORT = Number(process.env.E2E_WEB_PORT ?? 5173)
 export const API_PORT = Number(process.env.E2E_API_PORT ?? 3000)
-export const WEB_URL = `http://127.0.0.1:${WEB_PORT}`
+/**
+ * `localhost`, não 127.0.0.1: WebAuthn não aceita IP como RP ID. O rpID da
+ * passkey sai da origem do browser, então precisa ser um hostname.
+ */
+export const WEB_URL = `http://localhost:${WEB_PORT}`
 export const API_URL = `http://127.0.0.1:${API_PORT}`
 
 /**

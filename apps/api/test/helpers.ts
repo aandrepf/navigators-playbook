@@ -1,6 +1,8 @@
 import { PGlite } from '@electric-sql/pglite';
 import type { FastifyInstance, InjectOptions, LightMyRequestResponse } from 'fastify';
 import { buildApp } from '../src/app.js';
+import type { GoogleClient, GoogleProfile } from '../src/auth/google.js';
+import type { PasskeyVerifier } from '../src/auth/passkey.js';
 import type { Config } from '../src/config.js';
 import { loadConfig } from '../src/config.js';
 import { runMigrations } from '../src/db/migrate.js';
@@ -70,7 +72,14 @@ export function makeTestConfig(overrides: NodeJS.ProcessEnv = {}): Config {
   });
 }
 
-export async function createTestContext(): Promise<TestContext> {
+export interface CreateTestContextOptions {
+  google?: GoogleClient | null;
+  passkey?: PasskeyVerifier | null;
+}
+
+export async function createTestContext(
+  options: CreateTestContextOptions = {},
+): Promise<TestContext> {
   const pglite = new PGlite();
   const db = createPgliteDatabase(pglite);
   await runMigrations(db);
@@ -80,9 +89,78 @@ export async function createTestContext(): Promise<TestContext> {
   await seedAdmin(db, config);
 
   const mailer = new RecordingMailer();
-  const app = await buildApp({ db, config, mailer, google: null, logger: false });
+  const app = await buildApp({
+    db,
+    config,
+    mailer,
+    google: options.google ?? null,
+    passkey: options.passkey ?? undefined,
+    logger: false,
+  });
 
   return { app, db, config, mailer };
+}
+
+/** Seam falso de Google para exercitar o callback sem OAuth real. */
+export class FakeGoogleClient implements GoogleClient {
+  profile: GoogleProfile = {
+    email: 'google@example.com',
+    name: 'Google User',
+    googleId: 'google-sub-123',
+  };
+  failExchange = false;
+
+  buildAuthUrl(state: string): string {
+    return `https://accounts.google.com/o/oauth2/auth?state=${state}`;
+  }
+
+  async exchangeCode(_code: string): Promise<GoogleProfile> {
+    if (this.failExchange) throw new Error('troca de código falhou');
+    return this.profile;
+  }
+}
+
+/** Seam falso de Passkey determinístico para cobrir o fluxo HTTP/sessão. */
+export class FakePasskeyVerifier implements PasskeyVerifier {
+  registrationChallenge = 'ZmFrZS1yZWdpc3Rlci1jaGFsbGVuZ2U';
+  loginChallenge = 'ZmFrZS1sb2dpbi1jaGFsbGVuZ2U';
+
+  async generateRegistrationOptions(input: {
+    rpID: string;
+    userName: string;
+    userDisplayName: string;
+    userID: string;
+    excludeCredentialIds: string[];
+  }): Promise<Record<string, unknown>> {
+    return {
+      rp: { name: 'SnapIn', id: input.rpID },
+      user: {
+        id: Buffer.from(input.userID).toString('base64url'),
+        name: input.userName,
+        displayName: input.userDisplayName,
+      },
+      challenge: this.registrationChallenge,
+      pubKeyCredParams: [],
+    };
+  }
+
+  async verifyRegistrationResponse(input: {
+    response: { id: string };
+  }): Promise<{ id: string; publicKey: string; counter: number }> {
+    return {
+      id: input.response.id,
+      publicKey: Buffer.from('fake-public-key').toString('base64url'),
+      counter: 0,
+    };
+  }
+
+  async generateAuthenticationOptions(): Promise<Record<string, unknown>> {
+    return { challenge: this.loginChallenge };
+  }
+
+  async verifyAuthenticationResponse(): Promise<{ newCounter: number }> {
+    return { newCounter: 1 };
+  }
 }
 
 export function extractCookie(

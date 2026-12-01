@@ -4,7 +4,7 @@ import {
   type APIRequestContext,
   type Cookie,
 } from '@playwright/test'
-import { API_URL, RUN_ID, SHARED_ACCOUNTS_PATH, TEAM_CODE } from './constants.mjs'
+import { API_URL, RUN_ID, SHARED_ACCOUNTS_PATH, TEAM_CODE, WEB_URL } from './constants.mjs'
 import { waitForLoginCode } from './mail'
 
 /** Forma pública do usuário, conforme `docs/api/openapi.yaml` (schema `User`). */
@@ -73,7 +73,11 @@ export async function signIn(input: {
     }
     const { user } = (await verified.json()) as { user: PublicUser }
     const state = await api.storageState()
-    return { email: input.email, user, cookies: state.cookies }
+    // A API responde em 127.0.0.1, mas o browser da suíte usa o host do WEB_URL
+    // (localhost, exigido pelo WebAuthn). O cookie precisa valer para esse host.
+    const webHost = new URL(WEB_URL).hostname
+    const cookies = state.cookies.map((cookie) => ({ ...cookie, domain: webHost }))
+    return { email: input.email, user, cookies }
   } finally {
     await api.dispose()
   }
@@ -140,9 +144,11 @@ export function apiAs(account?: Account): Promise<APIRequestContext> {
 }
 
 function newApiContext(cookies: Account['cookies']): Promise<APIRequestContext> {
+  // Os cookies da conta são do host do browser (WEB_URL); a API responde em API_URL.
+  const apiHost = new URL(API_URL).hostname
   return playwrightRequest.newContext({
     baseURL: API_URL,
     extraHTTPHeaders: { Accept: 'application/json' },
-    storageState: { cookies, origins: [] },
+    storageState: { cookies: cookies.map((cookie) => ({ ...cookie, domain: apiHost })), origins: [] },
   })
 }

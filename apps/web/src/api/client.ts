@@ -39,6 +39,13 @@ export type PendingStaff = {
   createdAt: string
 }
 
+export type PasskeyItem = {
+  id: string
+  deviceName: string | null
+  createdAt: string
+  lastUsedAt: string | null
+}
+
 const API_BASE = ''
 
 async function request<T>(
@@ -121,6 +128,36 @@ export const api = {
       }
       return response
     },
+
+    getGooglePending: () =>
+      request<{
+        pending: { email: string; name: string | null; teamCode: string; teamName: string }
+      }>('GET', '/auth/google/pending'),
+
+    completeGoogleOnboarding: (payload: {
+      teamCode: string
+      name?: string
+      phone?: string | null
+      role: 'jogador' | 'staff'
+      positions?: string[]
+    }) => request<{ user: User }>('POST', '/auth/google/complete', payload),
+
+    listPasskeys: () => request<{ passkeys: PasskeyItem[] }>('GET', '/auth/passkey'),
+
+    getPasskeyRegisterOptions: () =>
+      request<{ options: Record<string, unknown> }>('POST', '/auth/passkey/register/options'),
+
+    verifyPasskeyRegistration: (payload: { credential: unknown; deviceName?: string }) =>
+      request<{ passkey: PasskeyItem }>('POST', '/auth/passkey/register/verify', payload),
+
+    deletePasskey: (id: string) =>
+      request<void>('DELETE', `/auth/passkey/${encodeURIComponent(id)}`),
+
+    getPasskeyLoginOptions: () =>
+      request<{ options: Record<string, unknown> }>('POST', '/auth/passkey/login/options'),
+
+    verifyPasskeyLogin: (payload: { credential: unknown }) =>
+      request<{ user: User }>('POST', '/auth/passkey/login/verify', payload),
   },
 
   staff: {

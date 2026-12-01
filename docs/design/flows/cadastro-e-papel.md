@@ -3,13 +3,27 @@
 ## 1. Visão geral
 
 Qualquer membro do **time** pode criar uma conta ou entrar no time,
-confirmar sua identidade por código de e-mail ou Google e escolher o
-papel `jogador` ou `staff`.
+confirmar sua identidade por código de e-mail, Google OAuth ou Passkey
+(WebAuthn biométrico) e escolher o papel `jogador` ou `staff`.
 
+- A etapa inicial de boas-vindas (`welcome` — `SnapIn`) disponibiliza três
+  métodos de entrada: **`Entrar com o Google`**, **`Entrar com Passkey`** e
+  **`Entrar com código por e-mail`**.
 - O cadastro manual exibe **`Time: Navigators`** como informação somente leitura
   (no MVP single-team) e o frontend envia automaticamente
   `teamCode: "NAVS-2026"` na verificação, sem exibir um campo editável
   **"Código do time"** na tela.
+- No **login com Google**, se o e-mail verificado já pertencer a uma conta do
+  time, o provedor Google é vinculado automaticamente à conta existente (sem
+  duplicar) e o usuário entra direto na Home (`/`). Se for **primeiro acesso**
+  (`?onboarding=google`), a etapa do código de 6 dígitos é pulada, exibindo a
+  confirmação de perfil (`Time: Navigators` somente leitura, `E-mail` verificado
+  somente leitura, `Nome completo` pré-preenchido do Google e `Telefone
+  (opcional)` `+351 912 345 678`) antes de seguir para a escolha de papel e
+  posições.
+- No **login com Passkey (WebAuthn)**, usuários que ativaram uma Passkey na tela
+  de **Perfil** podem autenticar-se diretamente na tela `welcome` com biometria
+  ou chave do dispositivo, abrindo a mesma sessão persistente.
 - Jogador entra `ativo`, podendo escolher posições de ofensiva e/ou defesa ou
   pular essa etapa (**Pular posições por agora**).
 - Posições informadas pelo jogador ficam com estado `pendente` de validação.
@@ -23,31 +37,46 @@ papel `jogador` ou `staff`.
 
 ```text
 [1. Boas-vindas (SnapIn)]
+   ├─ Entrar com Passkey (WebAuthn biométrico) ─────────────────────────► [Home (/)]
+   │    (abre a mesma sessão; erro ou cancelamento exibido na etapa)
+   │
    ├─ Entrar com o Google ──────────────────────────┐
-   │    (erro OAuth exibido na própria etapa)       │
+   │    (cancelamento/falha: ?login=erro&motivo=... │
+   │     volta ao login com role="alert" sem sessão)│
    │                                                ▼
-   └─ Entrar com código por e-mail          [Identidade Google]
-        │                                           │
-        ▼                                           │
-[2. Dados & Time (cadastro manual)]                 │
-   • Time: Navigators (somente leitura;             │
-     envia teamCode: "NAVS-2026" automaticamente)   │
-   • Nome completo + Telefone (opcional) + E-mail   │
-   • Ações: [Receber código de 6 dígitos] / [Voltar]│
-        │                                           │
-        ▼                                           │
-[3. Verifique seu e-mail (código 6 dígitos)]        │
-   • 6 inputs individuais de 1 dígito cada          │
-     (.otp-inputs / .otp-digit-input, tabular-nums) │
-   • Ações: [Continuar] / [Reenviar código (60s)]   │
-            / [Voltar]                              │
-        │                                           │
-        └───────────────────┬───────────────────────┘
+   │                                      [Identidade Google]
+   │                                         │            │
+   │              (Conta existente vinculada)│            │(1º acesso: ?onboarding=google
+   │                                         ▼            │ pula código de 6 dígitos)
+   │                                    [Home (/)]        ▼
+   │                                         [2B. Confirmar perfil Google]
+   │                                            • Time: Navigators (somente leitura)
+   │                                            • E-mail verificado (somente leitura)
+   │                                            • Nome completo (pré-preenchido Google)
+   │                                            • Telefone (opcional, +351 912 345 678)
+   │                                                      │
+   └─ Entrar com código por e-mail                        │
+        │                                                 │
+        ▼                                                 │
+[2A. Dados & Time (cadastro manual)]                      │
+   • Time: Navigators (somente leitura;                   │
+     envia teamCode: "NAVS-2026" automaticamente)         │
+   • Nome completo + Telefone (opcional) + E-mail         │
+   • Ações: [Receber código de 6 dígitos] / [Voltar]      │
+        │                                                 │
+        ▼                                                 │
+[3. Verifique seu e-mail (código 6 dígitos)]              │
+   • 6 inputs individuais de 1 dígito cada                │
+     (.otp-inputs / .otp-digit-input, tabular-nums)       │
+   • Ações: [Continuar] / [Reenviar código (60s)]         │
+            / [Voltar]                                    │
+        │                                                 │
+        └───────────────────┬─────────────────────────────┘
                             ▼
             [4. Como você participa do time? (Papel)]
                • Escolha: [Jogador] ou [Staff]
                • Erro de submissão visível na própria etapa
-               • Ação reversa: [Voltar] (retorna à etapa 3)
+               • Ação reversa: [Voltar] (retorna à etapa 3 ou 2B)
                    │                          │
       ┌────────────┘                          └──────────────┐
       ▼                                                      ▼
@@ -64,6 +93,46 @@ papel `jogador` ou `staff`.
  pendentes, se houver]                            • Ações: [Falar com o staff]
                                                            e [Sair da conta]
 ```
+
+### 2.1. Fluxo Google OAuth (Vínculo de conta, Primeiro acesso e Erro)
+
+1. **Conta já existente (vínculo automático)**:
+   - Quando o e-mail verificado pelo Google já está cadastrado no time
+     (`Navigators`), a conta existente é vinculada automaticamente ao `googleSub`
+     (sem criar duplicata) e o usuário é autenticado diretamente na **Home
+     (`/`)** com a mesma sessão persistente do login por e-mail.
+2. **Primeiro acesso com Google (`?onboarding=google`)**:
+   - Como o Google já verificou a posse do e-mail, o fluxo **pula a etapa 3
+     (código de 6 dígitos)** e abre a etapa de **confirmação de perfil**:
+     - `Time: Navigators` (somente leitura, com vínculo automático a
+       `teamCode: "NAVS-2026"`);
+     - `E-mail` verificado pelo Google (somente leitura);
+     - `Nome completo` (pré-preenchido com o nome da conta Google, editável);
+     - `Telefone (opcional)` com placeholder `+351 912 345 678`.
+   - Ao confirmar os dados iniciais, o usuário segue pelo mesmo onboarding
+     compartilhado: **`Como você participa do time?`** (`Jogador` ou `Staff`) →
+     **`Suas posições`** (para jogador, com opção de pular) ou **`Cadastro
+     pendente`** (para staff).
+3. **Cancelamento ou falha no provedor (`?login=erro&motivo=...`)**:
+   - Se o usuário cancelar o consentimento no Google ou ocorrer falha de
+     autenticação/estado OAuth, o retorno para o app exibe alerta acessível
+     (`role="alert"`) na tela de login sem abrir sessão.
+
+### 2.2. Fluxo Passkey (WebAuthn)
+
+1. **Login rápido na tela de entrada (`welcome`)**:
+   - O botão **`Entrar com Passkey`** aciona a cerimônia WebAuthn
+     (`navigator.credentials.get`) do navegador/dispositivo e autentica o
+     usuário na mesma sessão do app.
+   - Caso o usuário cancele o prompt biométrico ou nenhuma Passkey seja
+     reconhecida, a tela `welcome` permanece aberta e exibe feedback acessível
+     (`role="alert"`) permitindo tentar novamente ou usar Google / código por
+     e-mail.
+2. **Ativação e gerenciamento no `Perfil`**:
+   - Na tela de **Perfil** (coluna de sessão/segurança), o card **`Acesso rápido
+     (Passkey)`** permite registrar uma nova credencial WebAuthn pelo botão
+     **`Ativar Passkey neste aparelho`**, além de listar as Passkeys cadastradas
+     (nome/aparelho e data) com ação de remoção (`Remover`).
 
 ### Retornos de erro na verificação final (`POST /auth/email/verify`)
 
@@ -196,11 +265,11 @@ permissões de edição ou leitura protegida.
      ex.: `✓ WR`);
    - botões **Criar conta**, **Pular posições por agora** e **Voltar** sempre
      acessíveis com altura mínima de `44px`.
-5. **Botão Google e estado de carregamento (`loading`)**:
-   - rótulo visível completo **Entrar com o Google** (alinhado ao nome
-     acessível, sem truncar para *"com o Google"*);
-   - ícone SVG do Google puramente decorativo (`aria-hidden="true"`, sem
-     `role="img"` conflitante);
+5. **Botões Google e Passkey e estado de carregamento (`loading`)**:
+   - rótulos visíveis completos **Entrar com o Google** e **Entrar com Passkey**
+     (alinhados ao nome acessível, com `min-height: 44px`);
+   - ícones SVG do Google e de Passkey puramente decorativos
+     (`aria-hidden="true"`, sem `role="img"` conflitante);
    - durante `loading={true}`, o rótulo textual oculto do botão recebe
      `aria-hidden="true"` para que leitores de tela anunciem apenas o
      `loadingLabel` do `Spinner`.
@@ -209,6 +278,8 @@ permissões de edição ou leitura protegida.
 
 - **Card 02:** cadastro, persistência inicial, estado pendente de posição e
   onboarding compartilhado.
-- **Card 03:** integração Google reutilizando este onboarding.
+- **Card 03:** integração Google (vínculo automático de conta existente +
+  onboarding `?onboarding=google` pulando o código de 6 dígitos) e autenticação
+  rápida com Passkey (WebAuthn na entrada e gerenciamento no Perfil).
 - **Card 04:** Perfil, solicitação de alteração e dados pessoais.
 - **Card 06:** aprovação de staff, subpapéis, fila e governança de posições.
