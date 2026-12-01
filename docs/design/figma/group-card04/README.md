@@ -4,6 +4,25 @@ Script de plugin local que organiza os layers de **primeiro nível** da página
 `Card 04 — Elenco e Perfil` em `SECTION`s semânticas, **preservando as posições
 no canvas**.
 
+## Estado aplicado (2026-12-01)
+
+O agrupamento **já foi aplicado** no arquivo `Navs Playbook`, página `0:1`
+(`Card 04 — Elenco e Perfil`), através do runtime `window.figma` da aba do
+Figma aberta no navegador do Orca (`orca eval --page …`). Resultado verificado
+por leitura independente do canvas:
+
+| SECTION | Node | Filhos | Bounds absolutos |
+| :--- | :--- | :--- | :--- |
+| **Login** | `19:3` | 6 | `(-4580, -80)` 4610 × 2044 |
+| **Painel do Usuário** | `19:4` | 9 | `(-80, -80)` 4600 × 2044 |
+
+Todos os 15 frames ficaram dentro de uma `SECTION`, nenhum permaneceu solto no
+primeiro nível, e cada frame manteve exatamente sua posição original
+(`D0-A` em `-4500,0` … `M5` em `2200,1040`; desvio `0,0` em todos).
+
+Este README e o `code.js` continuam válidos como versão reexecutável do mesmo
+agrupamento em outra página/arquivo.
+
 ## Por que este script existe
 
 A organização precisa ser feita dentro do Figma. A API REST do Figma é somente
