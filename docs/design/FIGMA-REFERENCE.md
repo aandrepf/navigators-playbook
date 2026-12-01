@@ -72,15 +72,17 @@ O protótipo em `docs/design/prototype/index.html` e `styles.css` consome exatam
 
 ---
 
-## 4. Validação Responsiva Realizada (`Desktop 1440×1024` e `Mobile 390×844`)
+## 4. Validação Responsiva Realizada no Protótipo Legado (`Cards 01–03`) e Referência Ativa (`Card 04+`)
 
-O protótipo refeito (`docs/design/prototype/index.html` + `styles.css`) foi inspecionado e validado em:
+> **Nota (Card 04 em diante)**: o protótipo HTML em `docs/design/prototype/` está **congelado como legado (Cards 01–03)** e não recebe edições do Card 04. A fonte visual ativa para navegação com ícones (`D1`/`D2`), footer mobile somente ícone (`M1`/`M2`/`M4`/`M5`) e biblioteca de componentes é o arquivo **Figma `Navs Playbook`** (`6Ix8cUX0Xaj2Q44w7A1YQC`, página `0:1`, Section `Componentes` `19:280`).
+
+A validação histórica do protótipo legado (`docs/design/prototype/index.html` + `styles.css`, Cards 01–03) cobriu:
 1. **Desktop `1440×1024` (`Vega Light` & `Vega Dark`)**:
-   - Sidebar esquerda fixa (`264px`, tokens `--sidebar-*`) com ícone Lucide `20×20` + rótulo em cada item de navegação, pílula ativa `--sidebar-accent` e `<ProfileCard>` no rodapé;
+   - Sidebar esquerda fixa (`264px`, tokens `--sidebar-*`) com `<ProfileCard>` no rodapé;
    - Grids de 2 e 3 colunas e layout mestre-detalhe (`5fr / 7fr`) no Playbook e no Game Plan;
    - Catálogo interativo `Componentes Figma & P0` exibindo todos os swatches, variantes e estados lado a lado;
    - Zero overflow horizontal (`scrollWidth <= clientWidth`).
 2. **Mobile `390×844` (`Vega Light` & `Vega Dark`)**:
-   - Barra de navegação inferior fixa (`[data-slot="bottom-nav"]`) **somente ícone** (`24×24`, rótulo em `sr-only`), com `env(safe-area-inset-bottom)`, alvos `>= 44×44px` e item ativo destacado em pílula;
+   - Barra de navegação inferior fixa (`[data-slot="bottom-nav"]`) com `env(safe-area-inset-bottom)` e alvos `>= 44×44px`;
    - Aba **Elenco** estritamente ausente para `jogador` e visível para `staff`;
    - Empilhamento em 1 coluna sem truncamento e sem barra de rolagem horizontal.

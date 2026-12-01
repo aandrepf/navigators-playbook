@@ -200,7 +200,7 @@ Abaixo está o inventário completo dos componentes e blocos inspecionados na se
 | 7 | **`Tabs`** | Tokens `shadows/tabs-active` + blocos `header-3`, `calendar-1`, `hr-dashboard-1` | `[E1-FIGMA-LIVE]` + `[E2-REGISTRY-META]` | `tabs`, `tabs-list` (`role="tablist"`), `tabs-trigger` (`role="tab"`), `tabs-content` (`role="tabpanel"`) | `default`, `active` (`aria-selected="true"`, `effect: shadows/tabs-active`), `focus-visible`, `disabled` | `data-slot="tabs"`, `tabs-list`, `tabs-trigger`, `tabs-content` | `muted`, `background`, `foreground`, `shadows/tabs-active` | Nativo `role="tablist"` | **Adotado (`P0`)** — filtro de Unidades no Playbook, abas do consolidado no Evento e abas Disponibilidade/Game Plan no Jogo (`min-height: 44px`). |
 | 8 | **`ImageZoom`** (`@shadcncraft/image-zoom`) | Registry `image-zoom.json` | `[E1-REGISTRY-TSX]` | Modal `<dialog>` tela cheia (`h-dvh w-dvw bg-background/80 backdrop-blur-md`, `motion-reduce:transition-none`) | `closed`, `open` (`[open]`), `focus-visible` | `data-slot="image-zoom-dialog"` | `background`, `foreground`, `overlay/70` | `<dialog>` HTML5 nativo (`0 deps`) | **Adotado (`P1`)** — ampliação do desenho/imagem anexada à jogada (História 40). |
 | 9 | **`Accordion`** | Instanciado em `FAQ 4` (`9880:5696` / `9883:9109`) | `[E1-FIGMA-LIVE]` + `[E1-REGISTRY-TSX]` | `Accordion`, `AccordionItem`, `AccordionTrigger`, `AccordionContent` | `closed`, `open`, `focus-visible` | `data-slot="accordion"` | `border`, `foreground`, `muted-foreground` | `<details>`/`<summary>` nativo | **Adotado (`P2`)** — gaveta expansível de Histórico de Versões (`play_revision`) da jogada para o staff. |
-| 10 | **`Navigation` (`Sidebar` + `NavItem` + `BottomNav`)** | Página `0:1` (`Card 04 — Elenco e Perfil`) — `Sidebar (Staff)` `2:1225` (D1), `Sidebar (Jogador)` `2:1404` (D2), `BottomNav (Jogador • 5 abas)` `19:111` (M1) / `19:137` (M2), `BottomNav (Staff • 6 abas)` `2:2071` (M4) / `2:2111` (M5) | `[E1-FIGMA-LIVE]` (validado via API do plugin em 2026-12-01) | Desktop: `NavItem` `184×44` (`Icon: <Destino>` `20×20` + rótulo `Oxygen 14px`, `HORIZONTAL`, gap `8px`). Mobile: `BottomNav` `390×64` (`MIN`, gap `4px`, sombra superior) com `NavTab` `71×44` (5 abas) / `58×44` (6 abas) contendo **apenas** `Icon: <Destino>` `24×24`, `0` nós `TEXT` (`M2-Menu` sem `BottomNav`) | Inativo `#374151`; ativo em pílula `#0F2D52` (`radius: 13`) com ícone `#FFFFFF`; foco/teclado preservados | `data-slot="sidebar"`, `data-slot="bottom-nav"`, `data-slot="icon"` (`Oxygen`, `#0F2D52`, `#374151`, `#F5F7F9`) | Lucide SVG (`createNodeFromSvg`, traço `1.5px` desktop / `1.8px` mobile) | **Adotado (`P0`)** — sidebar com ícone + rótulo; footer mobile **somente ícone** com alvo `>= 44×44px` e `aria-label`/`sr-only`; `Elenco` ausente para jogador. |
+| 10 | **`Navigation` (`Sidebar` + `NavItem` + `BottomNav`)** | Página `0:1` (`Navs Playbook` `6Ix8cUX0Xaj2Q44w7A1YQC`) — Section `Componentes` `19:280` (`Icon/Navigation` `19:412`, `Nav/SidebarItem` `19:558`, `Nav/BottomNavTab` `19:569`, `Nav/SubNavItem` `19:576`, `Nav/MobileTopbar` `19:580`, `Nav/FullWidthMenuRow` `19:605`) + telas `D1` `2:1225`, `D2` `2:1404`, `M1` `19:111`, `M2` `19:137`, `M4` `2:2071`, `M5` `2:2111` | `[E1-FIGMA-LIVE]` (validado via API do plugin em 2026-12-01) | Desktop: `NavItem` `184×44` (`Icon: <Destino>` `20×20` + rótulo `Oxygen 14px`, `HORIZONTAL`, gap `8px`). Mobile: `BottomNav` `390×64` (`MIN`, gap `4px`, sombra superior) com `NavTab` `71×44` (5 abas) / `58×44` (6 abas) contendo **apenas** `Icon: <Destino>` `24×24`, `0` nós `TEXT` (`M2-Menu` sem `BottomNav`) | Inativo `#374151`; ativo em pílula `#0F2D52` (`radius: 13`) com ícone `#FFFFFF`; foco/teclado preservados | `data-slot="sidebar"`, `data-slot="bottom-nav"`, `data-slot="icon"` (`Oxygen`, `#0F2D52`, `#374151`, `#F5F7F9`) | Lucide SVG (`createNodeFromSvg`, traço `1.5px` desktop / `1.8px` mobile) | **Adotado (`P0`)** — sidebar com ícone + rótulo; footer mobile **somente ícone** com alvo `>= 44×44px` e `aria-label`/`sr-only`; `Elenco` ausente para jogador. |
 | 11 | **`Empty` / `StatePanels`** (`table-17..21`) | Registry `table-17` (no data), `table-18` (no results), `table-19` (loading), `table-20` (error), `table-21` (offline) | `[E2-REGISTRY-META]` | Estados padronizados de listagem com ícone, título, descrição e ação de recuperação | `empty`, `no-results`, `loading`, `error`, `offline` | `data-slot="empty-state"`, `data-slot="error-alert"` | `muted`, `destructive`, `border`, `foreground` | `FeaturedIcon`, `Button`, `Skeleton` | **Adotado (`P0`)** — painéis padronizados de estado vazio, sem resultados de filtro e erro de rede nas 6 telas. |
 
 ---
@@ -295,3 +295,47 @@ Inventário dos **8 Free Blocks** inspecionados na página `Free Blocks` (`9880:
    - **P1.3**: Padrões de domínio: `<GamePlanList>` (ordenação `↑`/`↓` por referência + nota do confronto), `<RosterManagementView>` (filtros combináveis + edição de status/observação/data de retorno + pré-cadastro), `<PositionSelector>` e `<StaffContactCard>` (adaptado de `Contact 11` `9883:8297`).
 3. **`P2` — Refinamento e Componentes Auxiliares**:
    - **P2.1**: `<FeaturedIcon>`, `<PageHeading>` (`9892:13625`), `<Separator>` (`9892:15691`), `<Accordion>` (para histórico de revisões `play_revision`) e `<InlineHint>`.
+
+---
+
+## 8. Biblioteca Component-First no Arquivo `Navs Playbook` (`6Ix8cUX0Xaj2Q44w7A1YQC`, Página `0:1`)
+
+Criada em `2026-12-01` via Plugin API (`[E1-FIGMA-LIVE]`) na nova Section de 1º nível **`Componentes`** (`Node ID: 19:280`, preenchimento `#444444`, posicionada em `x=-4530, y=-2487, w=1578, h=2327`, borda inferior `y=-160`, `200px` acima de `Login` `19:3` sem sobreposição com as 3 Sections de telas existentes). Todos os **105 nós de texto** usam estritamente `Oxygen` (`Regular 400` / `Bold 700`), somando **16 `COMPONENT_SET`s** + **8 `COMPONENT`s** isolados (**24 itens** / **71 variantes**).
+
+### 8.1. Inventário por Prateleira (`Section Componentes` — `19:280`)
+
+| Prateleira | Componente / Set | Tipo no Figma | Node ID Real | Variantes / Especificação |
+| :--- | :--- | :--- | :--- | :--- |
+| **1. Identidade & Ícones** | `Brand/NavigatorsMark` | `COMPONENT` | `19:290` | `30×30`, fill `#0F2D52`, radius `7`, `N` `Oxygen Bold` `#FFFFFF` |
+| **1. Identidade & Ícones** | `Brand/Lockup` | `COMPONENT` | `19:294` | Auto-layout horizontal: instância `Brand/NavigatorsMark` + `Navigators` (`Oxygen Bold 18px`) |
+| **1. Identidade & Ícones** | `Icon/Navigation` | `COMPONENT_SET` | `19:412` | **24 variantes**: `Icon` (`Home`, `Evento`, `Playbook`, `Jogo`, `Elenco`, `Perfil`) × `Size` (`20`, `24`) × `Tone` (`Inactive` `#374151`, `Active` `#FFFFFF`) via Lucide SVG |
+| **2. Botões & Ações** | `Button` | `COMPONENT_SET` | `19:435` | **5 variantes** (`h=44`, radius `13`, `Oxygen Bold 14px`): `Primary`, `Secondary`, `Google OAuth` (SVG oficial), `Disabled`, `Destructive` |
+| **2. Botões & Ações** | `MenuToggleBtn` | `COMPONENT_SET` | `19:447` | **2 variantes** (`44×44`): `State=Menu`, `State=Close` |
+| **3. Campos & Controles** | `Input/TextField` | `COMPONENT_SET` | `19:461` | **3 variantes**: `State=Default` (`h=44`, r=`12`), `State=ReadOnly` (`h=40`, r=`10`), `State=Error` (`h=44`, stroke `#DC2626`) |
+| **3. Campos & Controles** | `Input/Search` | `COMPONENT` | `19:465` | `300×44`, radius `12`, ícone lupa Lucide + placeholder |
+| **3. Campos & Controles** | `Input/FilterSelect` | `COMPONENT` | `19:472` | `h=44`, radius `10`, rótulo + valor ativo `#0F2D52` (padrão `FilterUnidade`/`FilterStatus`) |
+| **3. Campos & Controles** | `Input/OtpDigit` | `COMPONENT_SET` | `19:481` | **2 variantes** (`54×52`, radius `12`): `State=Empty`, `State=Filled` |
+| **3. Campos & Controles** | `Control/PositionToggle` | `COMPONENT_SET` | `19:488` | **2 variantes** (`72×44`, radius `12`): `State=Unselected`, `State=Selected` (`✓` + Navy `#0F2D52`) |
+| **3. Campos & Controles** | `Control/RoleOptionCard` | `COMPONENT_SET` | `19:502` | **2 variantes** (`340×76`, radius `13`): `State=Unselected`, `State=Selected` (`#E0ECFF` / `#0F2D52`) |
+| **4. Badges, Status & Avatar** | `Badge/RosterStatus` | `COMPONENT_SET` | `19:518` | **4 variantes** (radius `999`, glifo + texto + borda): `Disponivel`, `Indisponivel`, `Lesionado`, `Reformado` |
+| **4. Badges, Status & Avatar** | `Badge/Unit` | `COMPONENT_SET` | `19:527` | **3 variantes** (radius `999`): `Ofensiva`, `Defesa`, `Special Teams` |
+| **4. Badges, Status & Avatar** | `Badge/PositionPill` | `COMPONENT_SET` | `19:534` | **2 variantes** (radius `999`): `Status=Aprovada` (`✓ WR — Aprovada`), `Status=Pendente` (`CB — Aguardando validação`) |
+| **4. Badges, Status & Avatar** | `Avatar` | `COMPONENT` | `19:537` | `36×36`, circular (`radius: 999`), fill `#E0ECFF`, iniciais `GS` (`#0F2D52`) |
+| **5. Navegação** | `Nav/SidebarItem` | `COMPONENT_SET` | `19:558` | **2 variantes** (`184×44`, gap `8px`, ícone `20×20` + rótulo `Oxygen 14px`): `State=Default` (`19:546`), `State=Active` (`19:551`) |
+| **5. Navegação** | `Nav/BottomNavTab` | `COMPONENT_SET` | `19:569` | **2 variantes** (`64×44 >= 44×44`, **somente ícone `24×24`, `0` nós `TEXT`**): `State=Default` (`19:561`), `State=Active` (`19:565`) |
+| **5. Navegação** | `Nav/SubNavItem` | `COMPONENT_SET` | `19:576` | **2 variantes** (`248×38`, `AccountSubSidebar`): `State=Default`, `State=Active` (`#0F2D52`) |
+| **5. Navegação** | `Nav/MobileTopbar` | `COMPONENT` | `19:580` | `390×64`, fill `#F5F7F9`, `Brand/NavigatorsMark` + título + `MenuToggleBtn` |
+| **5. Navegação** | `Nav/FullWidthMenuRow` | `COMPONENT_SET` | `19:605` | **3 variantes** (`390×55`, `M2-Menu`): `Type=SectionHeader`, `Type=Item`, `Type=ItemWithMeta` |
+| **6. Cartões, Callouts & Estados** | `Card/Container` | `COMPONENT` | `19:614` | `radius: 16`, fill `#FFFFFF`, padding `24px` |
+| **6. Cartões, Callouts & Estados** | `Callout/OrientationBanner` | `COMPONENT` | `19:619` | fill `#EFF6FF`, stroke `#BFDBFE`, radius `10` |
+| **6. Cartões, Callouts & Estados** | `Card/RosterRow` | `COMPONENT_SET` | `19:648` | **2 variantes** (`radius: 13`, fill `#FFFFFF`): `Layout=Desktop`, `Layout=Mobile` |
+| **6. Cartões, Callouts & Estados** | `State/FeedbackPanel` | `COMPONENT_SET` | `19:663` | **3 variantes** (`354px`, inspirado em `M5`): `State=Loading`, `State=Empty`, `State=Error` |
+
+### 8.2. Validação das Sections no Canvas (`Navs Playbook`, `0:1`)
+
+| Section (1º nível) | Node ID | Bounding Box (`x, y, w, h`) | Quadros / Conteúdo | Sobreposição |
+| :--- | :--- | :--- | :--- | :---: |
+| **`Componentes`** | `19:280` | `[-4530, -2487, 1578, 2327]` (`bottom = -160`) | 6 prateleiras (`16` `COMPONENT_SET` + `8` `COMPONENT`, `71` variantes, `0` fontes não-Oxygen) | `0` |
+| **`Login`** | `19:3` | `[-4530, 40, 4510, 2043]` | 6 frames (`D0-A..C`, `M0-A..C`) — inalterada | `0` |
+| **`Painel do Usuário — Meu Perfil`** | `19:11` | `[-4577, 2434, 2956, 1040]` | 4 frames (`D2`, `M1`, `M2`, `M2-Menu`) — inalterada | `0` |
+| **`Painel do Usuário — Elenco`** | `19:12` | `[-1441, 2434, 2426, 1040]` | 3 frames (`D1`, `M4`, `M5`) — inalterada | `0` |
