@@ -62,21 +62,21 @@ confirmar sua identidade por código de e-mail, Google OAuth ou Passkey
    • Time: Navigators (somente leitura;                   │
      envia teamCode: "NAVS-2026" automaticamente)         │
    • Nome completo + Telefone (opcional) + E-mail         │
-   • Ações: [Receber código de 6 dígitos] / [Voltar]      │
+   • Ações: [Receber código de 6 dígitos] / link ← Voltar │
         │                                                 │
         ▼                                                 │
 [3. Verifique seu e-mail (código 6 dígitos)]              │
    • 6 inputs individuais de 1 dígito cada                │
      (.otp-inputs / .otp-digit-input, tabular-nums)       │
    • Ações: [Continuar] / [Reenviar código (60s)]         │
-            / [Voltar]                                    │
+            / link ← Voltar                               │
         │                                                 │
         └───────────────────┬─────────────────────────────┘
                             ▼
             [4. Como você participa do time? (Papel)]
                • Escolha: [Jogador] ou [Staff]
                • Erro de submissão visível na própria etapa
-               • Ação reversa: [Voltar] (retorna à etapa 3 ou 2B)
+               • Ação reversa: link ← Voltar (retorna à etapa 3 ou 2B)
                    │                          │
       ┌────────────┘                          └──────────────┐
       ▼                                                      ▼
@@ -86,7 +86,7 @@ confirmar sua identidade por código de e-mail, Google OAuth ou Passkey
    • Ações:                                    [6. Cadastro pendente]
      - [Criar conta]                              • Aguarda Admin ou Head Coach
      - [Pular posições por agora]                 • Ação: [Ir para a tela inicial]
-     - [Voltar] (retorna à etapa 4)                          │
+     - link ← Voltar (retorna à etapa 4)                     │
       │                                                      ▼
       ▼                                        [Home de Staff Pendente]
 [Conta ativa + posições                           • Exibe papel "Staff" (sem "()")
@@ -184,8 +184,8 @@ ou admin passam a derivar unidades liberadas para conteúdo específico.
 O jogador pode acionar **Pular posições por agora**. Nesse caso, a conta entra
 `ativa` sem posições cadastradas; o jogador vê um aviso no Perfil e acessa
 apenas jogadas de special teams até possuir uma posição aprovada. Da etapa de
-posições, o jogador também pode acionar **Voltar** para retornar à escolha de
-papel.
+posições, o jogador também pode acionar o link **`← Voltar`** (sem caixa/borda
+de botão, mantendo área de toque `>= 44px`) para retornar à escolha de papel.
 
 ## 5. Staff e administração
 
@@ -244,8 +244,9 @@ permissões de edição ou leitura protegida.
      segundos**, exibindo a contagem regressiva dentro do próprio rótulo do
      botão (`"Reenviar código (60s)"` → `"Reenviar código (59s)"` ... →
      `"Reenviar código"`, com `font-variant-numeric: tabular-nums`) até liberar
-     um novo reenvio; o botão **Voltar** permanece separado e ativo para
-     retornar à etapa `email`.
+     um novo reenvio; a ação reversa **`← Voltar`** é apresentada como **link**
+     (sem caixa/borda de botão, `Link / Variant=Back`, área de toque `>= 44px`),
+     mantendo-se separada e ativa para retornar à etapa `email`.
 3. **Escolha de papel (etapa `role`)**:
    - grupo com `role="group"` e `aria-label="Escolha de papel"`;
    - botões **Jogador** e **Staff** com `min-height: 72px`, `aria-pressed` e
@@ -253,7 +254,9 @@ permissões de edição ou leitura protegida.
      **Staff**: `"Coaches, Coordenadores e auxiliares do clube"`);
    - renderiza `<FieldError role="alert">` no topo do card caso a requisição de
      confirmação falhe;
-   - inclui obrigatoriamente botão **Voltar** para retornar à etapa `code`.
+   - inclui obrigatoriamente o **link `← Voltar`** (sem caixa/borda de botão,
+     centralizado abaixo do botão primário e com área de toque `>= 44px`) para
+     retornar à etapa `code`.
 4. **Posições do jogador (etapa `player-positions`)**:
    - seleção múltipla com botões `.position-toggle` agrupados em `Ofensiva` e
      `Defesa` (`role="group"`);
@@ -263,8 +266,9 @@ permissões de edição ou leitura protegida.
      contraste (`background: var(--primary)`, `color: var(--primary-foreground)`)
      **e** indicador visual não-cromático (prefixo/ícone `✓ ` antes da sigla,
      ex.: `✓ WR`);
-   - botões **Criar conta**, **Pular posições por agora** e **Voltar** sempre
-     acessíveis com altura mínima de `44px`.
+   - botões **Criar conta** e **Pular posições por agora**, além do **link
+     `← Voltar`** (sem caixa/borda de botão), sempre acessíveis com altura mínima
+     de `44px`.
 5. **Botões Google e Passkey e estado de carregamento (`loading`)**:
    - rótulos visíveis completos **Entrar com o Google** e **Entrar com Passkey**
      (alinhados ao nome acessível, com `min-height: 44px`);

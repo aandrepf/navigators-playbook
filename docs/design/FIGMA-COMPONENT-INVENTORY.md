@@ -300,7 +300,7 @@ Inventário dos **8 Free Blocks** inspecionados na página `Free Blocks` (`9880:
 
 ## 8. Biblioteca Component-First no Arquivo `Navs Playbook` (`6Ix8cUX0Xaj2Q44w7A1YQC`, Página `0:1`)
 
-Criada em `2026-12-01` via Plugin API (`[E1-FIGMA-LIVE]`) na nova Section de 1º nível **`Componentes`** (`Node ID: 19:280`, preenchimento `#444444`, posicionada em `x=-4530, y=-2487, w=1578, h=2327`, borda inferior `y=-160`, `200px` acima de `Login` `19:3` sem sobreposição com as 3 Sections de telas existentes). Todos os **105 nós de texto** usam estritamente `Oxygen` (`Regular 400` / `Bold 700`), somando **16 `COMPONENT_SET`s** + **8 `COMPONENT`s** isolados (**24 itens** / **71 variantes**).
+Criada em `2026-12-01` via Plugin API (`[E1-FIGMA-LIVE]`) na nova Section de 1º nível **`Componentes`** (`Node ID: 19:280`, preenchimento `#444444`, posicionada em `x=-4530, y=-2487, w=1578, h=2327`, borda inferior `y=-160`, `200px` acima de `Login` `19:3` sem sobreposição com as 3 Sections de telas existentes). Todos os **109 nós de texto** usam estritamente `Oxygen` (`Regular 400` / `Bold 700`), somando **17 `COMPONENT_SET`s** + **8 `COMPONENT`s** isolados (**25 itens** / **74 variantes**).
 
 ### 8.1. Inventário por Prateleira (`Section Componentes` — `19:280`)
 
@@ -311,6 +311,7 @@ Criada em `2026-12-01` via Plugin API (`[E1-FIGMA-LIVE]`) na nova Section de 1º
 | **1. Identidade & Ícones** | `Icon/Navigation` | `COMPONENT_SET` | `19:412` | **24 variantes**: `Icon` (`Home`, `Evento`, `Playbook`, `Jogo`, `Elenco`, `Perfil`) × `Size` (`20`, `24`) × `Tone` (`Inactive` `#374151`, `Active` `#FFFFFF`) via Lucide SVG |
 | **2. Botões & Ações** | `Button` | `COMPONENT_SET` | `19:435` | **5 variantes** (`h=44`, radius `13`, `Oxygen Bold 14px`): `Primary`, `Secondary`, `Google OAuth` (SVG oficial), `Disabled`, `Destructive` |
 | **2. Botões & Ações** | `MenuToggleBtn` | `COMPONENT_SET` | `19:447` | **2 variantes** (`44×44`): `State=Menu`, `State=Close` |
+| **2. Botões & Ações** | `Link` | `COMPONENT_SET` | `23:672` | **3 variantes** (`minHeight=44`, sem fill e sem stroke, `Oxygen Bold 14px`): `Variant=Default` (`23:666`, `#0F2D52`, `UNDERLINE`), `Variant=Back` (`23:668`, `"← Voltar"`, `#0F2D52`, `NONE`), `Variant=Subtle` (`23:670`, `#374151`, `NONE`). Instanciado nos 4 `"← Voltar"` do Login (`D0-B` `23:675`, `D0-C` `23:678`, `M0-B` `23:681`, `M0-C` `23:684`) |
 | **3. Campos & Controles** | `Input/TextField` | `COMPONENT_SET` | `19:461` | **3 variantes**: `State=Default` (`h=44`, r=`12`), `State=ReadOnly` (`h=40`, r=`10`), `State=Error` (`h=44`, stroke `#DC2626`) |
 | **3. Campos & Controles** | `Input/Search` | `COMPONENT` | `19:465` | `300×44`, radius `12`, ícone lupa Lucide + placeholder |
 | **3. Campos & Controles** | `Input/FilterSelect` | `COMPONENT` | `19:472` | `h=44`, radius `10`, rótulo + valor ativo `#0F2D52` (padrão `FilterUnidade`/`FilterStatus`) |
@@ -335,7 +336,7 @@ Criada em `2026-12-01` via Plugin API (`[E1-FIGMA-LIVE]`) na nova Section de 1º
 
 | Section (1º nível) | Node ID | Bounding Box (`x, y, w, h`) | Quadros / Conteúdo | Sobreposição |
 | :--- | :--- | :--- | :--- | :---: |
-| **`Componentes`** | `19:280` | `[-4530, -2487, 1578, 2327]` (`bottom = -160`) | 6 prateleiras (`16` `COMPONENT_SET` + `8` `COMPONENT`, `71` variantes, `0` fontes não-Oxygen) | `0` |
+| **`Componentes`** | `19:280` | `[-4530, -2487, 1578, 2327]` (`bottom = -160`) | 6 prateleiras (`17` `COMPONENT_SET` + `8` `COMPONENT`, `74` variantes, `0` fontes não-Oxygen) | `0` |
 | **`Login`** | `19:3` | `[-4530, 40, 4510, 2043]` | 6 frames (`D0-A..C`, `M0-A..C`) — inalterada | `0` |
 | **`Painel do Usuário — Meu Perfil`** | `19:11` | `[-4577, 2434, 2956, 1040]` | 4 frames (`D2`, `M1`, `M2`, `M2-Menu`) — inalterada | `0` |
 | **`Painel do Usuário — Elenco`** | `19:12` | `[-1441, 2434, 2426, 1040]` | 3 frames (`D1`, `M4`, `M5`) — inalterada | `0` |
