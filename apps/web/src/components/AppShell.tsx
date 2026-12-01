@@ -1,21 +1,28 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { TopBar } from './TopBar'
+import { NavIcon, NavigatorsMark, type NavIconName } from './NavIcons'
 import { Badge, Avatar } from './ui'
 
-const PLAYER_NAV = [
-  { to: '/', label: 'Home' },
-  { to: '/evento', label: 'Evento' },
-  { to: '/playbook', label: 'Playbook' },
-  { to: '/jogo', label: 'Jogo' },
-  { to: '/perfil', label: 'Perfil' },
-] as const
+type NavItem = {
+  to: string
+  label: string
+  icon: NavIconName
+}
 
-const STAFF_NAV = [
-  ...PLAYER_NAV.slice(0, 4),
-  { to: '/elenco', label: 'Elenco' },
-  { to: '/perfil', label: 'Perfil' },
-] as const
+const CAMPO_NAV: readonly NavItem[] = [
+  { to: '/', label: 'Home', icon: 'home' },
+  { to: '/evento', label: 'Evento', icon: 'evento' },
+  { to: '/playbook', label: 'Playbook', icon: 'playbook' },
+  { to: '/jogo', label: 'Jogo', icon: 'jogo' },
+]
+
+const TIME_NAV: readonly NavItem[] = [{ to: '/elenco', label: 'Elenco', icon: 'elenco' }]
+
+const CONTA_NAV: readonly NavItem[] = [{ to: '/perfil', label: 'Perfil', icon: 'perfil' }]
+
+const PLAYER_NAV: readonly NavItem[] = [...CAMPO_NAV, ...CONTA_NAV]
+const STAFF_NAV: readonly NavItem[] = [...CAMPO_NAV, ...TIME_NAV, ...CONTA_NAV]
 
 function isActive(to: string, pathname: string) {
   if (to === '/') {
@@ -33,6 +40,17 @@ export function AppShell() {
   const isPending = user?.approvalState === 'pendente'
   const navItems = isStaff ? STAFF_NAV : PLAYER_NAV
 
+  const sidebarGroups: Array<{ label: string; items: readonly NavItem[] }> = isStaff
+    ? [
+        { label: 'CAMPO', items: CAMPO_NAV },
+        { label: 'TIME', items: TIME_NAV },
+        { label: 'CONTA', items: CONTA_NAV },
+      ]
+    : [
+        { label: 'CAMPO', items: CAMPO_NAV },
+        { label: 'CONTA', items: CONTA_NAV },
+      ]
+
   return (
     <div className="app-shell" data-slot="app-shell">
       <a href="#conteudo-principal" className="skip-link">
@@ -43,7 +61,7 @@ export function AppShell() {
         <div>
           <div className="sidebar-team-header">
             <div className="sidebar-team-name">
-              <span aria-hidden="true">⚓</span>
+              <NavigatorsMark />
               <span>Navigators</span>
             </div>
             <div className="sidebar-user-meta">
@@ -58,19 +76,27 @@ export function AppShell() {
             </div>
           </div>
 
-          <ul className="sidebar-nav-list">
-            {navItems.map((item) => (
-              <li key={item.to}>
-                <NavLink
-                  to={item.to}
-                  className="nav-item-btn"
-                  aria-current={isActive(item.to, location.pathname) ? 'page' : undefined}
-                >
-                  <span className="nav-item-btn__label">{item.label}</span>
-                </NavLink>
-              </li>
+          <div className="sidebar-nav-groups">
+            {sidebarGroups.map((group) => (
+              <div key={group.label} className="sidebar-nav-group">
+                <p className="sidebar-nav-group-label">{group.label}</p>
+                <ul className="sidebar-nav-list">
+                  {group.items.map((item) => (
+                    <li key={item.to}>
+                      <NavLink
+                        to={item.to}
+                        className="nav-item-btn"
+                        aria-current={isActive(item.to, location.pathname) ? 'page' : undefined}
+                      >
+                        <NavIcon name={item.icon} size={20} strokeWidth={1.5} />
+                        <span className="nav-item-btn__label">{item.label}</span>
+                      </NavLink>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ))}
-          </ul>
+          </div>
         </div>
 
         {user && (
@@ -105,9 +131,11 @@ export function AppShell() {
             key={item.to}
             to={item.to}
             className="bottom-nav-btn"
+            aria-label={item.label}
             aria-current={isActive(item.to, location.pathname) ? 'page' : undefined}
           >
-            <span>{item.label}</span>
+            <NavIcon name={item.icon} size={24} strokeWidth={1.8} />
+            <span className="sr-only">{item.label}</span>
           </NavLink>
         ))}
       </nav>

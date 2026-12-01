@@ -11,6 +11,8 @@ export type ApiError = {
   field?: string
 }
 
+export type RosterStatus = 'disponivel' | 'indisponivel' | 'lesionado' | 'reformado'
+
 export type PlayerPosition = {
   unit: 'ofensiva' | 'defesa' | 'special_teams'
   position: string
@@ -28,6 +30,21 @@ export type User = {
   subRoles: Array<
     'head_coach' | 'coordenador_ofensivo' | 'coordenador_defensivo' | 'coordenador_special_teams'
   >
+  positions: PlayerPosition[]
+  units: Array<'ofensiva' | 'defesa' | 'special_teams'>
+  rosterStatus: RosterStatus | null
+  rosterNote: string | null
+  expectedReturnAt: string | null
+}
+
+export type RosterPlayer = {
+  id: string
+  userId: string
+  name: string | null
+  email: string
+  rosterStatus: RosterStatus
+  note: string | null
+  expectedReturnAt: string | null
   positions: PlayerPosition[]
   units: Array<'ofensiva' | 'defesa' | 'special_teams'>
 }
@@ -163,5 +180,27 @@ export const api = {
   staff: {
     listPending: () =>
       request<{ staff: PendingStaff[] }>('GET', '/staff/pending'),
+  },
+
+  roster: {
+    list: (filters?: { search?: string; unit?: string; status?: string }) => {
+      const params = new URLSearchParams()
+      if (filters?.search?.trim()) {
+        params.set('search', filters.search.trim())
+      }
+      if (filters?.unit) {
+        params.set('unit', filters.unit)
+      }
+      if (filters?.status) {
+        params.set('status', filters.status)
+      }
+      const query = params.toString()
+      return request<{ players: RosterPlayer[] }>('GET', query ? `/roster?${query}` : '/roster')
+    },
+  },
+
+  me: {
+    updatePositions: (positions: string[]) =>
+      request<{ user: User }>('PUT', '/me/positions', { positions }),
   },
 }

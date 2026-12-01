@@ -75,6 +75,83 @@ describe('App shell', () => {
     expect(nav.children).toHaveLength(6)
     expect(screen.getByRole('navigation', { name: /navegação principal mobile/i }).children).toHaveLength(6)
   })
+
+  it('renders icon-only mobile footer with aria-label/sr-only and icon+label desktop sidebar', async () => {
+    renderWithAuth(<App />, { route: '/' })
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /próximos eventos/i })).toBeInTheDocument()
+    })
+
+    const mobileNav = screen.getByRole('navigation', { name: /navegação principal mobile/i })
+    const mobileLinks = Array.from(mobileNav.children)
+    expect(mobileLinks).toHaveLength(5)
+    for (const link of mobileLinks) {
+      expect(link.tagName).toBe('A')
+      expect(link).toHaveAttribute('aria-label')
+      const svg = link.querySelector('svg')
+      expect(svg).toBeInTheDocument()
+      expect(svg).toHaveAttribute('aria-hidden', 'true')
+      expect(svg).toHaveAttribute('width', '24')
+      expect(svg).toHaveAttribute('height', '24')
+      expect(link.querySelector('.sr-only')).toBeInTheDocument()
+    }
+
+    const sidebar = screen.getByRole('navigation', { name: /navegação principal desktop/i })
+    expect(sidebar).toHaveTextContent('CAMPO')
+    expect(sidebar).toHaveTextContent('CONTA')
+    expect(sidebar).not.toHaveTextContent('TIME')
+    expect(sidebar.querySelector('[data-slot="brand-mark"]')).toHaveTextContent('N')
+
+    const sidebarLinks = sidebar.querySelectorAll('a.nav-item-btn')
+    expect(sidebarLinks).toHaveLength(5)
+    for (const link of Array.from(sidebarLinks)) {
+      const svg = link.querySelector('svg')
+      expect(svg).toBeInTheDocument()
+      expect(svg).toHaveAttribute('aria-hidden', 'true')
+      expect(svg).toHaveAttribute('width', '20')
+      expect(svg).toHaveAttribute('height', '20')
+      expect(link.querySelector('.nav-item-btn__label')).toBeInTheDocument()
+    }
+  })
+
+  it('renders TIME group with Elenco in desktop sidebar and mobile footer for staff', async () => {
+    server.use(
+      http.get('/auth/session', () => {
+        return HttpResponse.json({
+          user: {
+            id: 'usr-2',
+            email: 'coach@navigators.fa',
+            name: 'Carlos Eduardo',
+            phone: null,
+            role: 'staff',
+            approvalState: 'ativo',
+            isAdmin: false,
+            subRoles: ['head_coach'],
+            positions: [],
+            units: [],
+            rosterStatus: null,
+            rosterNote: null,
+            expectedReturnAt: null,
+          },
+        })
+      }),
+    )
+
+    renderWithAuth(<App />, { route: '/' })
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /próximos eventos/i })).toBeInTheDocument()
+    })
+
+    const sidebar = screen.getByRole('navigation', { name: /navegação principal desktop/i })
+    expect(sidebar).toHaveTextContent('TIME')
+    expect(sidebar.querySelectorAll('a.nav-item-btn')).toHaveLength(6)
+
+    const mobileNav = screen.getByRole('navigation', { name: /navegação principal mobile/i })
+    expect(mobileNav.children).toHaveLength(6)
+    expect(mobileNav.querySelector('a[aria-label="Elenco"]')).toBeInTheDocument()
+  })
 })
 
 describe('Authentication flow', () => {
