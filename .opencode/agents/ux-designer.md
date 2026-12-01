@@ -57,8 +57,10 @@ Em `docs/design/`:
   variação por papel, e o que **não** aparece para jogador.
 - `flows/` — cadastro e escolha de papel, resposta a evento com justificativa,
   consulta de jogada, montagem de game plan, aprovação de staff.
-- `prototype/index.html` + CSS — protótipo estático navegável, sem build, sem
-  React, abrindo direto no navegador. É a referência visual que o frontend copia.
+- **Figma `Navs Playbook` (`6Ix8cUX0Xaj2Q44w7A1YQC`)** — única fonte visual de protótipo.
+  Trabalhe **Component-First**: crie ou atualize primeiro os `COMPONENT`/`COMPONENT_SET`
+  reais na Section **`Componentes`**, e só então monte/atualize as telas usando instâncias.
+  (`docs/design/prototype/` é legado congelado dos Cards 01–03 e não deve mais ser mantido.)
 
 ## Regras
 
@@ -69,7 +71,7 @@ Em `docs/design/`:
   rótulos que funcionam com leitor de tela, nada dependente só de cor.
 - Nunca desenhe funcionalidade fora do spec. Se faltar uma decisão de produto,
   registre em `docs/design/OPEN-QUESTIONS.md` em vez de inventar.
-- Você não edita `apps/web` nem `apps/api`. Protótipo é HTML estático em
-  `docs/design/prototype/`.
+- Você não edita `apps/web` nem `apps/api`. O protótipo visual oficial fica exclusivamente no
+  Figma `Navs Playbook` (nunca mantenha `docs/design/prototype/`).
 - Encerre com um checklist de handoff: para cada tela, o que o frontend precisa
   implementar e quais componentes se repetem.
