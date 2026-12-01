@@ -6,7 +6,9 @@ info:
     Contrato da fundação do backend do Playbook do Time (Fastify + Postgres).
     Cobre autenticação por código de e-mail, por Google (onboarding + vínculo
     de conta) e por Passkey/WebAuthn, sessão por cookie, cadastro com papel e
-    posições e a leitura da fila de cadastros de staff pendentes.
+    posições, visualização do elenco (`GET /roster`), atualização de posições
+    do jogador (`PUT /me/positions`) e leitura da fila de cadastros de staff
+    pendentes.
 
     **Regras de autorização** (decididas no servidor, nunca confiadas do cliente):
     - `jogador` entra com estado `ativo` após confirmar o e-mail, mesmo sem
@@ -18,6 +20,8 @@ info:
     - `admin` é uma permissão geral (nunca auto-cadastrada) que pode coexistir
       com o vínculo de staff e administra a fila de pendentes.
     - `GET /staff/pending` exige admin ou `head_coach` ativo.
+    - `GET /roster` exige admin ou `staff` ativo.
+    - `PUT /me/positions` exige sessão autenticada com papel `jogador`.
 
     Valores de enum são snake_case; as *chaves* do JSON são camelCase.
 servers:
@@ -28,6 +32,8 @@ tags:
     description: Autenticação e sessão
   - name: Staff
     description: Administração de staff (fila de aprovação)
+  - name: Roster
+    description: Elenco do time e posições do jogador
   - name: Health
 paths:
   /health:
@@ -501,6 +507,106 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
+  /roster:
+    get:
+      tags: [Roster]
+      summary: Lista os jogadores do elenco do time ativo
+      description: |
+        Restrito a admin ou `staff` ativo. Devolve todos os jogadores do time
+        ordenados por nome (ou e-mail quando sem nome), com suas posições
+        ordenadas por unidade/posição e unidades derivadas das posições
+        aprovadas. Nunca expõe segredos ou justificativas de eventos.
+      operationId: listRoster
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: search
+          in: query
+          description: Substring case-insensitive comparada contra nome, e-mail ou código de posição.
+          schema: { type: string }
+        - name: unit
+          in: query
+          description: Filtra jogadores que possuam ao menos uma posição cadastrada na unidade informada.
+          schema:
+            type: string
+            enum: [ofensiva, defesa, special_teams]
+        - name: status
+          in: query
+          description: Filtra jogadores pelo status do elenco.
+          schema:
+            type: string
+            enum: [disponivel, indisponivel, lesionado, reformado]
+      responses:
+        '200':
+          description: Jogadores do elenco
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [players]
+                properties:
+                  players:
+                    type: array
+                    items: { $ref: '#/components/schemas/RosterPlayer' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          description: Time ativo não configurado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /me/positions:
+    put:
+      tags: [Roster]
+      summary: Atualiza as posições de ofensiva e defesa do jogador autenticado
+      description: |
+        Exclusivo para usuários com papel `jogador`. Substitui apenas as
+        posições de `ofensiva` e `defesa`: posições já existentes mantêm seu
+        `approvalState` atual (`aprovada` permanece `aprovada`), novas posições
+        entram como `pendente`, e posições de `special_teams` já atribuídas ao
+        jogador são sempre preservadas.
+      operationId: updateMyPositions
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [positions]
+              properties:
+                positions:
+                  type: array
+                  minItems: 1
+                  uniqueItems: true
+                  description: Lista não vazia de posições de ofensiva ou defesa (não aceita `special_teams`).
+                  items:
+                    type: string
+                    enum: [QB, RB, FB, WR, TE, OL, DL, LB, CB, S]
+      responses:
+        '200':
+          description: Usuário atualizado com as novas posições
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user]
+                properties:
+                  user: { $ref: '#/components/schemas/User' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
 components:
   securitySchemes:
     sessionCookie:
@@ -511,7 +617,22 @@ components:
   schemas:
     User:
       type: object
-      required: [id, email, name, phone, role, approvalState, subRoles, positions, units, isAdmin]
+      required:
+        [
+          id,
+          email,
+          name,
+          phone,
+          role,
+          approvalState,
+          subRoles,
+          positions,
+          units,
+          isAdmin,
+          rosterStatus,
+          rosterNote,
+          expectedReturnAt,
+        ]
       properties:
         id: { type: string, format: uuid }
         email: { type: string, format: email }
@@ -527,6 +648,50 @@ components:
           items:
             type: string
             enum: [head_coach, coordenador_ofensivo, coordenador_defensivo, coordenador_special_teams]
+        positions:
+          type: array
+          items: { $ref: '#/components/schemas/PlayerPosition' }
+        units:
+          type: array
+          items:
+            type: string
+            enum: [ofensiva, defesa, special_teams]
+        rosterStatus:
+          type: [string, 'null']
+          enum: [disponivel, indisponivel, lesionado, reformado, null]
+          description: Status do jogador no elenco (`null` para staff).
+        rosterNote:
+          type: [string, 'null']
+          description: Observação cadastral do jogador no elenco (`null` para staff).
+        expectedReturnAt:
+          type: [string, 'null']
+          format: date-time
+          description: Previsão de retorno (ISO 8601) quando aplicável (`null` para staff ou quando não definida).
+
+    RosterPlayer:
+      type: object
+      required:
+        [
+          id,
+          userId,
+          name,
+          email,
+          rosterStatus,
+          note,
+          expectedReturnAt,
+          positions,
+          units,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        userId: { type: string, format: uuid }
+        name: { type: [string, 'null'] }
+        email: { type: string, format: email }
+        rosterStatus:
+          type: string
+          enum: [disponivel, indisponivel, lesionado, reformado]
+        note: { type: [string, 'null'] }
+        expectedReturnAt: { type: [string, 'null'], format: date-time }
         positions:
           type: array
           items: { $ref: '#/components/schemas/PlayerPosition' }

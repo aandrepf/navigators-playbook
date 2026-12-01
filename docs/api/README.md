@@ -37,8 +37,27 @@ próximas fatias.
   escolhe subpapel e entra `pendente`. Telefone é opcional e só é armazenado.
 - **Sessão por cookie** `httpOnly`, `secure`, `sameSite=lax`, com expiração
   deslizante. O cookie guarda um token opaco; o servidor mantém a sessão no
-  banco (nada de JWT no cliente). A sessão devolve papel, subpapéis, posições
-  com estado de validação, unidades derivadas e a permissão `admin`.
+  banco (nada de JWT no cliente). A sessão (`PublicUser`) devolve papel,
+  subpapéis, posições com estado de validação, unidades derivadas, permissão
+  `admin` e, para `jogador`, o estado no elenco (`rosterStatus`, `rosterNote`,
+  `expectedReturnAt`; todos `null` para `staff`).
+
+### Elenco e perfil do jogador (card 04)
+
+- **`GET /roster`** (exige `staff` ativo ou `admin`): lista os jogadores do
+  elenco (`RosterPlayer[]`) com `id`, `userId`, `name`, `email`,
+  `rosterStatus`, `note`, `expectedReturnAt`, `positions` ordenadas por
+  unidade/posição e `units` derivadas das posições aprovadas. Aceita filtros
+  combináveis por `?search=` (nome, e-mail ou código de posição,
+  case-insensitive), `?unit=` (`ofensiva`, `defesa`, `special_teams`) e
+  `?status=` (`disponivel`, `indisponivel`, `lesionado`, `reformado`). Nunca
+  expõe segredos ou justificativas de eventos.
+- **`PUT /me/positions`** (exclusivo para `jogador` autenticado): atualiza as
+  posições de `ofensiva`/`defesa` do jogador em transação. Exige ao menos uma
+  posição válida sem duplicatas e rejeita `special_teams` (atribuído pelo
+  staff). Preserva o `approvalState` de posições já existentes (`aprovada`
+  permanece `aprovada`), insere novas como `pendente`, nunca remove posições de
+  `special_teams` já atribuídas e devolve `{ user: PublicUser }` atualizado.
 
 ### Autorização (sempre no servidor)
 
@@ -117,6 +136,11 @@ Postgres real em WASM, criado por suíte):
   pendente lê o próprio estado e 403 na fila, staff ativo sem subpapel 403,
   head coach vê a fila, admin (semeado) administra a fila e a derivação de
   unidades apenas de posições aprovadas.
+- `test/roster.test.ts` — elenco e perfil do jogador: autorização e filtros de
+  `GET /roster` (`search`, `unit`, `status`, valores inválidos), atualização de
+  posições em `PUT /me/positions` (validações, preservação de posições
+  aprovadas e de `special_teams`) e campos `rosterStatus`, `rosterNote` e
+  `expectedReturnAt` em `GET /auth/session`.
 - `test/seed.test.ts` — seed idempotente e não destrutivo: preserva times e
   head coaches legados, não renomeia times existentes, semeia o admin geral no
   arranque (head coach + admin juntos) e mantém `NAVS-2026` como único time

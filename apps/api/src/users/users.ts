@@ -3,6 +3,7 @@ import {
   type PlayerPosition,
   type PublicUser,
   type Role,
+  type RosterStatus,
   type StaffSubrole,
   unitForPosition,
 } from '../domain.js';
@@ -96,6 +97,29 @@ export async function toPublicUser(db: Queryable, user: UserRow): Promise<Public
     position: row.position,
     approvalState: row.approval_state,
   }));
+
+  let rosterStatus: RosterStatus | null = null;
+  let rosterNote: string | null = null;
+  let expectedReturnAt: string | null = null;
+  if (user.role === 'jogador') {
+    const player = await db.query<{
+      roster_status: RosterStatus;
+      note: string | null;
+      expected_return_at: Date | string | null;
+    }>(
+      `SELECT roster_status, note, expected_return_at
+       FROM player
+       WHERE user_id = $1`,
+      [user.id],
+    );
+    const playerRow = player.rows[0];
+    rosterStatus = playerRow?.roster_status ?? 'disponivel';
+    rosterNote = playerRow?.note ?? null;
+    expectedReturnAt = playerRow?.expected_return_at
+      ? new Date(playerRow.expected_return_at).toISOString()
+      : null;
+  }
+
   return {
     id: user.id,
     email: user.email,
@@ -111,6 +135,9 @@ export async function toPublicUser(db: Queryable, user: UserRow): Promise<Public
         .filter((position) => position.approvalState === 'aprovada')
         .map((position) => position.unit),
     )],
+    rosterStatus,
+    rosterNote,
+    expectedReturnAt,
   };
 }
 
@@ -206,6 +233,9 @@ export async function findOrCreateUser(
         approvalState: 'pendente' as const,
       })),
       units: [],
+      rosterStatus: input.role === 'jogador' ? ('disponivel' as const) : null,
+      rosterNote: null,
+      expectedReturnAt: null,
     };
   });
 
