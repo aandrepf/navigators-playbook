@@ -58,10 +58,10 @@ Configurável em **Perfil → Aparência** (`D3` `26:369` / `M3` `26:521`, salva
 | `--club-primary` | `#0F2D52` | Botões primários, pílula da aba/item ativo na navegação e marca `NavigatorsMark`. O texto sobre `--club-primary` (`--club-primary-foreground`) deve ser calculado por luminância relativa (escolhendo `#FFFFFF` ou `#111827`) garantindo razão `>= 4.5:1` (WCAG AA). |
 | `--club-secondary` | `#EAB308` | Destaques, badges e acentos visuais do clube. O texto sobre `--club-secondary` (`--club-secondary-foreground`) também é resolvido por luminância (`#111827` sobre `#EAB308`, contraste `> 10:1` AAA) sem alterar cores semânticas de status (`disponivel`, `indisponivel`, `lesionado`, `reformado`, erro). |
 
-- **Resolução do modo de cor (`themePreference`: `'light' | 'system' | 'dark'`)**:
-  - `light` → aplica `[data-theme="light"]`;
-  - `dark` → aplica `[data-theme="dark"]`;
-  - `system` *(padrão)* → observa `window.matchMedia('(prefers-color-scheme: dark)')` e resolve dinamicamente para `[data-theme="dark"]` ou `[data-theme="light"]`, preservando os pares de contraste AA em ambos os modos.
+- **Resolução do modo de cor (`themePreference`: `'light' | 'system' | 'dark'` — rótulos na UI: `Light`, `Sistema`, `Dark`)**:
+  - `light` (`Light`) → aplica `[data-theme="light"]`;
+  - `dark` (`Dark`) → aplica `[data-theme="dark"]`;
+  - `system` (`Sistema`, *padrão*) → observa `window.matchMedia('(prefers-color-scheme: dark)')` e resolve dinamicamente para `[data-theme="dark"]` ou `[data-theme="light"]`, preservando os pares de contraste AA em ambos os modos.
 - **Restaurar padrão**: retorna `themePreference = 'system'`, `--club-primary = #0F2D52` e `--club-secondary = #EAB308`.
 
 ### 2.2. Tipografia

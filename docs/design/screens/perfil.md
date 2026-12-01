@@ -49,15 +49,15 @@ Histórias do spec atendidas: `4`, `5`, `6`, `11`, `12`, `20`, `72`, `73`, `74`,
    - Lista as passkeys já cadastradas na conta do usuário (identificação do aparelho/chave e data de registro) com botão **`"Remover"`** por item e feedback acessível (`role="status"` ao ativar/remover ou `role="alert"` em falha/cancelamento).
 6. **Subtela / Opção `Aparência` (`M2-Menu` → `M3` `26:521` / `D2` → `D3` `26:369`)**:
    - **Acesso no menu do Perfil**:
-     - No mobile (`M2-Menu`), linha **`Aparência`** (`FullWidthRow: Aparência`, `26:364`, meta `"Do sistema ›"`) na seção `PERFIL`, logo abaixo de `Posições em campo`, abrindo **`M3`** (`390×844`) com `MobileTopbar`, `ContentArea` empilhado em 1 coluna e `BottomNav (Jogador • 5 abas)` **somente ícone `24×24`, `0` nós `TEXT`** (`Perfil` ativo `#0F2D52`).
+     - No mobile (`M2-Menu`), linha **`Aparência`** (`FullWidthRow: Aparência`, `26:364`, meta `"Sistema ›"`) na seção `PERFIL`, logo abaixo de `Posições em campo`, abrindo **`M3`** (`390×844`) com `MobileTopbar`, `ContentArea` empilhado em 1 coluna e `BottomNav (Jogador • 5 abas)` **somente ícone `24×24`, `0` nós `TEXT`** (`Perfil` ativo `#0F2D52`).
      - No desktop (`D2`), item **`Aparência`** (`SubNavItem: Aparência`, `26:362`) no grupo `PERFIL` da `AccountSubSidebar`, abrindo **`D3`** (`1440×960`) com `Aparência` ativo em `#0F2D52`.
    - **Escopo desta versão**: preferência **local por usuário neste aparelho** (persistida no dispositivo, sem sobrescrever outros usuários nem exigir permissão administrativa global).
-   - **Bloco 1 — Modo de cor (Tema)**: controle segmentado `Control/ThemeSegmented` (`26:330`, altura `>= 44px` por opção, ícones Lucide `Sun`, `Monitor`, `Moon`) com 3 opções: **`Light`**, **`Do sistema`** (padrão — acompanha `prefers-color-scheme` do aparelho) e **`Dark`**.
+   - **Bloco 1 — Modo de cor (Tema)**: controle segmentado `Control/ThemeSegmented` (`26:330`, altura `>= 44px` por opção, ícones Lucide `Sun`, `Monitor`, `Moon`) com 3 opções: **`Light`**, **`Sistema`** (padrão — acompanha `prefers-color-scheme` do aparelho) e **`Dark`**.
    - **Bloco 2 — Cor do clube (Primária e Secundária)**: dois campos `Control/ColorPickerField` (`26:347`) lado a lado no desktop (`D3`) e empilhados no mobile (`M3`), cada um combinando swatch clicável `44×44px` (gatilho do color picker nativo) + input HEX sincronizado (`min-height: 44px`, `font-size: 16px` no mobile) + texto de apoio:
      - **Cor Primária** (padrão `#0F2D52` — botões principais, aba ativa e marca);
      - **Cor Secundária** (padrão `#EAB308` — destaques e acentos do clube).
    - **Bloco 3 — Pré-visualização**: cartão `Card/AppearancePreview` (`26:350`) exibindo `NavigatorsMark`, botão primário com `--club-primary` e selo de destaque com `--club-secondary`.
-   - **Linha Externa de Ação (`ProfileExternalSaveRow`)**: abaixo e por fora do card, com link **`"Restaurar padrão"`** (`Link`, sem caixa/borda, `>= 44px`, retorna para `Do sistema` + `#0F2D52` / `#EAB308`) e botão primário **`"Guardar"`** (`Button Primary`, `min-height: 44px`).
+   - **Linha Externa de Ação (`ProfileExternalSaveRow`)**: abaixo e por fora do card, com link **`"Restaurar padrão"`** (`Link`, sem caixa/borda, `>= 44px`, retorna para `Sistema` + `#0F2D52` / `#EAB308`) e botão primário **`"Guardar"`** (`Button Primary`, `min-height: 44px`).
 7. **Cartão / Seção de Sessão e Privacidade (Histórias 11, 12, 79)**:
    - Informação de sessão persistente (`"Você permanece conectado entre visitas neste aparelho"` — história 12).
    - Ação secundária `"Sair da conta"` / `"Terminar sessão"` (para uso em aparelho compartilhado — história 11).
@@ -73,7 +73,7 @@ Histórias do spec atendidas: `4`, `5`, `6`, `11`, `12`, `20`, `72`, `73`, `74`,
     3. `ProfileExternalSaveRow` posicionada **abaixo e por fora** do `ProfileMainContainer`, alinhada à direita, contendo o botão primário **`"Guardar"`** para salvamento geral.
   - Em **`Aparência` (`D3` `26:369`)**:
     1. `PageHeader` (`Aparência` — `"Personalize o modo claro/escuro e as cores do clube neste aparelho"`).
-    2. `AppearanceMainContainer` (card branco com **Modo de cor** `Light`/`Do sistema`/`Dark`, **Cor do clube** Primária + Secundária lado a lado e **Pré-visualização**).
+    2. `AppearanceMainContainer` (card branco com **Modo de cor** `Light`/`Sistema`/`Dark`, **Cor do clube** Primária + Secundária lado a lado e **Pré-visualização**).
     3. `ProfileExternalSaveRow` abaixo e fora do card, alinhada à direita, com link **`"Restaurar padrão"`** + botão primário **`"Guardar"`**.
 
 ---
