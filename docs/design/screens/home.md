@@ -20,7 +20,9 @@ Histórias do spec atendidas: `8`, `9`, `36`, `45`, `46`, `47`, `58`, `66`, `67`
 5. **Bloco 3 — Próximos Eventos na Agenda**:
    - Lista cronológica dos próximos treinos e jogos com o estado atual da resposta do jogador (`Confirmado: Vou`, `Ausente: Não vou`, `Sem resposta` ou `Evento cancelado`).
 
-### Desktop (`>= 1024px`) — Grade de 12 colunas com navegação lateral esquerda
+### Desktop (`>= 1024px`) — Grade de 12 colunas com navegação lateral esquerda (ícone + rótulo)
+
+> No mobile, o footer de navegação mostra **somente o ícone** de cada destino (Home, Evento, Playbook, Jogo, Perfil), com alvo `>= 44×44px` e o destino atual destacado; o rótulo fica em texto `sr-only`.
 - **Coluna Principal (7 colunas)**: Pendências de resposta + Agenda de próximos eventos (com barra de progresso de respostas consolidadas se o usuário for staff).
 - **Coluna Secundária (5 colunas)**: Novidades do playbook + Card de aprovações de staff pendentes (para head coach) + Banner de Web Push.
 

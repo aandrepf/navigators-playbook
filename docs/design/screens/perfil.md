@@ -14,7 +14,9 @@ Histórias do spec atendidas: `4`, `5`, `6`, `11`, `12`, `20`, `72`, `73`, `74`,
 
 > **Tipografia**: Toda a tela e o sistema utilizam a família tipográfica **`Oxygen`** (pesos `Regular 400` e `Bold 700`), padrão visual do InvoiceXpress adotado no design do Navs Playbook.
 
-### Mobile (`320px–767px`) — Cartões Temáticos Empilhados e Botão Externo `"Guardar"`
+### Mobile (`320px–767px`) — Cartões Temáticos Empilhados, Botão Externo `"Guardar"` e Footer Somente Ícone
+
+> O rodapé mobile usa navegação **somente por ícone** (Home, Evento, Playbook, Jogo, Perfil), com `>= 44×44px` por aba e **Perfil** destacado em pílula `#0F2D52`; o rótulo permanece apenas como nome acessível (`aria-label`/`sr-only`).
 1. **Cartão Principal de Perfil (`ProfileMainContainer`) — Dados no Elenco + Posições em Campo**:
    - **Seção 1 — Dados no elenco (Somente Leitura — História 20)**:
      - Exibe em destaque e em modo somente leitura o **status do elenco** atual atribuído pelo staff (`✓ Disponível`, `! Indisponível`, `+ Lesionado` com data prevista de retorno, ou `— Reformado`).
@@ -50,7 +52,8 @@ Histórias do spec atendidas: `4`, `5`, `6`, `11`, `12`, `20`, `72`, `73`, `74`,
    - Ação secundária `"Sair da conta"` / `"Terminar sessão"` (para uso em aparelho compartilhado — história 11).
    - Zona de perigo delimitada: ação destrutiva `"Apagar minha conta"` / `"Limpar / Apagar Conta"` que abre diálogo de confirmação exigindo digitar `APAGAR` antes da exclusão definitiva (história 79).
 
-### Desktop (`>= 1024px`) — Sub-navegação de Conta + `ProfileMainContainer` + `ProfileExternalSaveRow`
+### Desktop (`>= 1024px`) — Sidebar com Ícone + Rótulo (`D2`), Sub-navegação de Conta e `ProfileMainContainer`
+- **Navegação Lateral Principal (`Sidebar (Jogador)`)**: 5 itens (`Home`, `Evento`, `Playbook`, `Jogo`, `Perfil` ativo em pílula `#0F2D52`), cada um com **ícone Lucide `20×20` + rótulo `Oxygen 14px`** (sem **Elenco** para jogador).
 - **Coluna / Sub-sidebar de Conta (`AccountSubSidebar`) ou Coluna Lateral**: atalhos de `PERFIL` (`Meu Perfil`, `Posições em campo`), `SEGURANÇA & ACESSO RÁPIDO` (`Passkeys (Biometria)` com status e ação `+ Ativar Passkey neste aparelho`) e `CONTA` (`Terminar sessão`, `Limpar / Apagar Conta`), além de preferências de Notificação e Canal de Contato com o Staff.
 - **Área Principal de Conteúdo (`ContentArea`)**:
   1. `PageHeader` (`Meu Perfil` — `"Consulte seu registro no elenco e gerencie suas posições e acesso"`).

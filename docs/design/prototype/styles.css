@@ -513,6 +513,29 @@ code,
   flex-shrink: 0;
 }
 
+/* Navegação: tamanhos consistentes (20px sidebar desktop / 24px footer mobile ícone-only) */
+.app-sidebar .nav-item-btn [data-slot='icon'] {
+  width: 20px;
+  height: 20px;
+}
+
+.app-bottom-nav .bottom-nav-btn [data-slot='icon'] {
+  width: 24px;
+  height: 24px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* ==========================================================================
    Prototype Handoff Bar (Top Simulation Bar — Vega Neutral Header)
    ========================================================================== */
@@ -865,7 +888,7 @@ code,
   padding-bottom: calc(88px + env(safe-area-inset-bottom));
 }
 
-/* Mobile Bottom Navigation Bar ([data-slot="bottom-nav"] — iOS Safe Area) */
+/* Mobile Bottom Navigation Bar ([data-slot="bottom-nav"] — iOS Safe Area, icon-only) */
 .app-bottom-nav,
 [data-slot='bottom-nav'] {
   position: fixed;
@@ -875,14 +898,15 @@ code,
   z-index: 100;
   background: var(--card);
   border-top: 1px solid var(--border);
-  padding-top: var(--space-1);
-  padding-bottom: max(var(--space-2), env(safe-area-inset-bottom));
-  padding-left: env(safe-area-inset-left);
-  padding-right: env(safe-area-inset-right);
+  padding-top: var(--space-2);
+  padding-bottom: max(var(--space-3), env(safe-area-inset-bottom));
+  padding-left: max(var(--space-2-5), env(safe-area-inset-left));
+  padding-right: max(var(--space-2-5), env(safe-area-inset-right));
   display: flex;
   justify-content: space-around;
-  align-items: stretch;
-  box-shadow: 0 -1px 3px rgba(0, 0, 0, 0.04);
+  align-items: center;
+  gap: var(--space-1);
+  box-shadow: 0 -2px 8px rgba(15, 23, 42, 0.07);
 }
 
 .bottom-nav-btn {
@@ -891,33 +915,24 @@ code,
   min-width: var(--touch-min);
   background: transparent;
   border: none;
+  border-radius: 13px;
   color: var(--muted-foreground);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  font-size: 11px;
-  font-weight: 500;
+  gap: 0;
   cursor: pointer;
   padding: var(--space-1);
   position: relative;
-  transition: color var(--duration-fast) var(--ease-standard);
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
 }
 
 .bottom-nav-btn[aria-current='page'] {
-  color: var(--foreground);
-  font-weight: 600;
-}
-
-.bottom-nav-btn[aria-current='page']::before {
-  content: '';
-  position: absolute;
-  top: -4px;
-  width: 24px;
-  height: 2.5px;
-  border-radius: var(--radius-full);
   background: var(--primary);
+  color: var(--primary-foreground);
 }
 
 /* Desktop Breakpoint (>= 1024px — Figma Grid lg 1440px) */

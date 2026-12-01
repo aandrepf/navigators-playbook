@@ -111,9 +111,9 @@ Extraídos diretamente das 3 coleções de variáveis da sessão autenticada do 
 
 | Breakpoint | Faixa | Navegação Principal | Grade de Conteúdo |
 | :--- | :--- | :--- | :--- |
-| **Mobile (Base)** | `320px – 767px` | Barra inferior fixa (`height: calc(64px + env(safe-area-inset-bottom))`) | 1 coluna fluida, margem lateral `16px`, gap `12px` |
+| **Mobile (Base)** | `320px – 767px` | Barra inferior fixa **somente ícone** (`height: calc(64px + env(safe-area-inset-bottom))`), um ícone por destino e alvo `>= 44×44px` | 1 coluna fluida, margem lateral `16px`, gap `12px` |
 | **Tablet** | `768px – 1023px` | Barra inferior fixa ou rail compacto | 8 colunas, margem `24px`, cartões em 2 colunas |
-| **Desktop** | `>= 1024px` | Navegação lateral esquerda fixa (`width: 264px`) | 12 colunas (`max-width: 1200px`), gap `24px`, mestre-detalhe para Playbook e Game Plan |
+| **Desktop** | `>= 1024px` | Navegação lateral esquerda fixa (`width: 264px`), cada item com **ícone + rótulo** | 12 colunas (`max-width: 1200px`), gap `24px`, mestre-detalhe para Playbook e Game Plan |
 
 ### 3.2. Áreas Seguras do iOS (PWA `standalone`)
 
@@ -138,6 +138,23 @@ No modo instalado na tela inicial (`display: standalone`), o layout aplica:
   4. **Jogo** (disponibilidade consolidada cruzada com status do elenco + montagem e ordenação do game plan com notas)
   5. **Elenco** *(exclusivo staff)* (lista completa do elenco, filtros por unidade/posição/status, edição de status do elenco, observação, data prevista de retorno para lesionado, pré-cadastro de jogador e fila de aprovação de staff para head coach)
   6. **Perfil** (subpapéis atribuídos, notificações, contato e sessão)
+
+### 3.4. Ícones de Navegação (Sidebar Desktop e Footer Mobile)
+
+Regra aplicada no Figma (quadros `D1`/`D2` e `M1`/`M2`/`M4`/`M5`) e no protótipo:
+
+- **Conjunto único**: ícones **Lucide** (mesmo traço arredondado, `fill: none`), um por destino, sem misturar bibliotecas:
+  | Destino | Ícone Lucide | Path de referência |
+  | :--- | :--- | :--- |
+  | Home | `house` | `M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z` + `9 22 9 12 15 12 15 22` |
+  | Evento | `calendar` | `rect 3 4 18 18 rx2` + linhas `16 2→6`, `8 2→6`, `3 10→21` |
+  | Playbook | `book-open` | dois arcos de livro abertos (Lucide `book-open`) |
+  | Jogo | `compass` | `circle cx12 cy12 r10` + `polygon 16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88` |
+  | Elenco | `users` | `M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2` + `circle 9 7 r4` + `M23 21…` + `M16 3.13…` |
+  | Perfil | `user` | `M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2` + `circle 12 7 r4` |
+- **Sidebar desktop (`D1`/`D2`)**: item = ícone `20×20` + rótulo `Oxygen 14px`, gap `8px`, alinhados ao centro vertical (`184×44`); tom inativo `#374151`, ativo `#FFFFFF` sobre a pílula `#0F2D52` (`radius: 13`). Todos os itens de primeiro nível têm ícone (`D1` Staff: 6 itens; `D2` Jogador: 5 itens sem `Elenco`; o submenu de conta em `D2` permanece textual).
+- **Footer mobile (`M1`/`M2`/`M4`/`M5`)**: **somente ícone** `24×24`, sem rótulo visível (`0` nós de texto no Figma); o nome acessível vem de `aria-label`/texto `sr-only` no app e protótipo. Cada aba mantém `>= 44×44px` (`71×44` nas 5 abas de jogador em `M1`/`M2`; `58×44` nas 6 abas de staff em `M4`/`M5`, gap `4px`) e o item ativo usa pílula preenchida (`#0F2D52` no Figma / `--primary` no protótipo) com ícone branco. `M2-Menu` (drill-down de configurações em tela cheia) não exibe `BottomNav`.
+- **Constantes**: espessura de traço proporcional (Figma `1,5px` no `20×20` desktop / `1,8px` no `24×24` mobile; protótipo `2px` via `[data-slot="icon"]`), `stroke-linecap`/`stroke-linejoin: round` e tamanho fixo por contexto (`20×20` desktop / `24×24` mobile).
 
 ---
 

@@ -67,7 +67,7 @@ O protótipo em `docs/design/prototype/index.html` e `styles.css` consome exatam
 | **Controles `Button`, `Input`, `Select`, `Textarea` (`36px` no Figma)** | **Adaptado (`>= 44×44px`)** | Elevados para `min-height: 44px` e `font-size: 16px` para operação de toque em campo e prevenção de auto-zoom no iOS Safari. |
 | **`Badge` (`Set 9892:4091`)** | **Adaptado (Independência de Cor)** | Além das 8 variantes base, inclui as variantes de domínio (`offense`, `defense`, `st`, `new`, `available`, `unavailable`, `injured`, `retired`, `position`) combinando cor + borda distinta + glifo + texto. |
 | **`Banner 10` (`Set 9883:5748`) e `Contact 11` (`Set 9883:8297`)** | **Adotados e Adaptados** | Convertidos no `<PwaInstallBanner>` (Home) e no cartão `"Falar com o Staff"` (Perfil/Evento — História 78). |
-| **`Top Navigation 5` (`Set 9883:12288`)** | **Rejeitado** | Substituído pelo `<AppShell>` com barra inferior fixa no celular (`< 1024px`, respeitando `safe-area-inset-bottom`) e Sidebar fixa no desktop (`>= 1024px`), ocultando a aba **Elenco** quando `papel === 'jogador'`. |
+| **`Top Navigation 5` (`Set 9883:12288`)** | **Rejeitado** | Substituído pelo `<AppShell>` com barra inferior fixa **somente ícone** no celular (`< 1024px`, respeitando `safe-area-inset-bottom`, alvos `>= 44×44px`, nome acessível por `aria-label`) e Sidebar fixa no desktop (`>= 1024px`), com ícone Lucide + rótulo em cada item e a aba **Elenco** oculta quando `papel === 'jogador'`. |
 | **Blocos de Marketing (`Benefits 13`, `FAQ 4` como página, `Footer 4`, `Newsletter Signup 5`, `Testimonial 11`, `Star rating`, `Kbd`)** | **Rejeitados** | Fora do escopo operacional do MVP. |
 
 ---
@@ -76,11 +76,11 @@ O protótipo em `docs/design/prototype/index.html` e `styles.css` consome exatam
 
 O protótipo refeito (`docs/design/prototype/index.html` + `styles.css`) foi inspecionado e validado em:
 1. **Desktop `1440×1024` (`Vega Light` & `Vega Dark`)**:
-   - Sidebar esquerda fixa (`264px`, tokens `--sidebar-*`) com `<ProfileCard>` no rodapé;
+   - Sidebar esquerda fixa (`264px`, tokens `--sidebar-*`) com ícone Lucide `20×20` + rótulo em cada item de navegação, pílula ativa `--sidebar-accent` e `<ProfileCard>` no rodapé;
    - Grids de 2 e 3 colunas e layout mestre-detalhe (`5fr / 7fr`) no Playbook e no Game Plan;
    - Catálogo interativo `Componentes Figma & P0` exibindo todos os swatches, variantes e estados lado a lado;
    - Zero overflow horizontal (`scrollWidth <= clientWidth`).
 2. **Mobile `390×844` (`Vega Light` & `Vega Dark`)**:
-   - Barra de navegação inferior fixa (`[data-slot="bottom-nav"]`) com `env(safe-area-inset-bottom)` e alvos `>= 44×44px`;
+   - Barra de navegação inferior fixa (`[data-slot="bottom-nav"]`) **somente ícone** (`24×24`, rótulo em `sr-only`), com `env(safe-area-inset-bottom)`, alvos `>= 44×44px` e item ativo destacado em pílula;
    - Aba **Elenco** estritamente ausente para `jogador` e visível para `staff`;
    - Empilhamento em 1 coluna sem truncamento e sem barra de rolagem horizontal.

@@ -12,7 +12,9 @@ Histórias do spec atendidas: `8`, `9`, `10`, `13`, `14`, `15`, `16`, `17`, `18`
 
 ## 2. Hierarquia Visual e Layout
 
-### Mobile (`320px–767px`)
+### Mobile (`320px–767px`) — Footer Somente Ícone (Staff • 6 abas)
+
+> O rodapé mobile (`M4`/`M5`) exibe **somente o ícone** (`24×24`, Lucide) de cada destino (Home, Evento, Playbook, Jogo, Elenco, Perfil), sem rótulo visível, mantendo alvo `>= 44×44px` (`58×44` no Figma), nome acessível via `aria-label`/`sr-only` e **Elenco** (`users`) destacado em pílula `#0F2D52` com ícone branco.
 1. **Cabeçalho e Resumo Rápido do Elenco**:
    - Contadores numéricos por **status do elenco**: `38 Disponíveis • 3 Lesionados • 2 Indisponíveis • 2 Reformados`.
    - Botão primário `"+ Registrar jogador no elenco"` (pré-cadastro pelo staff antes de o jogador entrar no app — história 77).
@@ -44,7 +46,8 @@ Histórias do spec atendidas: `8`, `9`, `10`, `13`, `14`, `15`, `16`, `17`, `18`
    - Campo de **Observação** (`<textarea>`, para explicar indisponibilidade pontual, suspensão ou detalhes do afastamento — história 16).
    - Nota informativa: `"Alterar o status do elenco atualiza o cadastro geral do jogador e é distinto da marcação de disponibilidade de um jogo específico."` (história 19).
 
-### Desktop (`>= 1024px`)
+### Desktop (`>= 1024px`) — Sidebar com Ícone + Rótulo (`D1`)
+- Navegação lateral esquerda fixa com **ícone Lucide `20×20` + rótulo `Oxygen 14px`** em cada item (`Home`, `Evento`, `Playbook`, `Jogo`, `Elenco` ativo em pílula `#0F2D52`, `Perfil`).
 - Barra de filtros superior em linha única + tabela densa de alta legibilidade (`tabular-nums`) com colunas para `Jogador`, `Unidades`, `Posições`, `Status do elenco`, `Observação & Retorno previsto`, `Taxa de comparecimento` e `Ações rápidas`, mantendo o painel de aprovação e gestão de staff do head coach à direita.
 
 ---
@@ -76,7 +79,7 @@ Histórias do spec atendidas: `8`, `9`, `10`, `13`, `14`, `15`, `16`, `17`, `18`
 
 ## 5. O que NÃO aparece para Jogador
 
-1. **A aba Elenco na barra inferior (mobile) ou na navegação lateral (desktop)** (regra expressa na seção "Telas do MVP" do spec: *"A aba Elenco não aparece para jogador"*).
+1. **A aba Elenco na barra inferior (mobile, exibida somente como ícone `users`) ou na navegação lateral (desktop, ícone + rótulo)** (regra expressa na seção "Telas do MVP" do spec: *"A aba Elenco não aparece para jogador"*).
 2. **Controles de alteração de status do elenco, edição de observação e edição de data prevista de retorno** (histórias 15, 16, 17).
 3. **Formulário para registrar jogador pré-cadastrado no elenco** (história 77).
 4. **Fila de cadastros de staff pendentes, concessão de subpapel de coordenador de special teams e revogação de papel de staff** (histórias 9, 10, 75, 76).
