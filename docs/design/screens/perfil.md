@@ -47,18 +47,34 @@ Histórias do spec atendidas: `4`, `5`, `6`, `11`, `12`, `20`, `72`, `73`, `74`,
    - Permite cadastrar uma credencial biométrica/dispositivo (`WebAuthn`) para login sem senha na tela de entrada (`"Entrar com Passkey"`).
    - Ação: **`"Ativar Passkey neste aparelho"`** (`min-height: 44px`).
    - Lista as passkeys já cadastradas na conta do usuário (identificação do aparelho/chave e data de registro) com botão **`"Remover"`** por item e feedback acessível (`role="status"` ao ativar/remover ou `role="alert"` em falha/cancelamento).
-6. **Cartão / Seção de Sessão e Privacidade (Histórias 11, 12, 79)**:
+6. **Subtela / Opção `Aparência` (`M2-Menu` → `M3` `26:521` / `D2` → `D3` `26:369`)**:
+   - **Acesso no menu do Perfil**:
+     - No mobile (`M2-Menu`), linha **`Aparência`** (`FullWidthRow: Aparência`, `26:364`, meta `"Do sistema ›"`) na seção `PERFIL`, logo abaixo de `Posições em campo`, abrindo **`M3`** (`390×844`) com `MobileTopbar`, `ContentArea` empilhado em 1 coluna e `BottomNav (Jogador • 5 abas)` **somente ícone `24×24`, `0` nós `TEXT`** (`Perfil` ativo `#0F2D52`).
+     - No desktop (`D2`), item **`Aparência`** (`SubNavItem: Aparência`, `26:362`) no grupo `PERFIL` da `AccountSubSidebar`, abrindo **`D3`** (`1440×960`) com `Aparência` ativo em `#0F2D52`.
+   - **Escopo desta versão**: preferência **local por usuário neste aparelho** (persistida no dispositivo, sem sobrescrever outros usuários nem exigir permissão administrativa global).
+   - **Bloco 1 — Modo de cor (Tema)**: controle segmentado `Control/ThemeSegmented` (`26:330`, altura `>= 44px` por opção, ícones Lucide `Sun`, `Monitor`, `Moon`) com 3 opções: **`Light`**, **`Do sistema`** (padrão — acompanha `prefers-color-scheme` do aparelho) e **`Dark`**.
+   - **Bloco 2 — Cor do clube (Primária e Secundária)**: dois campos `Control/ColorPickerField` (`26:347`) lado a lado no desktop (`D3`) e empilhados no mobile (`M3`), cada um combinando swatch clicável `44×44px` (gatilho do color picker nativo) + input HEX sincronizado (`min-height: 44px`, `font-size: 16px` no mobile) + texto de apoio:
+     - **Cor Primária** (padrão `#0F2D52` — botões principais, aba ativa e marca);
+     - **Cor Secundária** (padrão `#EAB308` — destaques e acentos do clube).
+   - **Bloco 3 — Pré-visualização**: cartão `Card/AppearancePreview` (`26:350`) exibindo `NavigatorsMark`, botão primário com `--club-primary` e selo de destaque com `--club-secondary`.
+   - **Linha Externa de Ação (`ProfileExternalSaveRow`)**: abaixo e por fora do card, com link **`"Restaurar padrão"`** (`Link`, sem caixa/borda, `>= 44px`, retorna para `Do sistema` + `#0F2D52` / `#EAB308`) e botão primário **`"Guardar"`** (`Button Primary`, `min-height: 44px`).
+7. **Cartão / Seção de Sessão e Privacidade (Histórias 11, 12, 79)**:
    - Informação de sessão persistente (`"Você permanece conectado entre visitas neste aparelho"` — história 12).
    - Ação secundária `"Sair da conta"` / `"Terminar sessão"` (para uso em aparelho compartilhado — história 11).
    - Zona de perigo delimitada: ação destrutiva `"Apagar minha conta"` / `"Limpar / Apagar Conta"` que abre diálogo de confirmação exigindo digitar `APAGAR` antes da exclusão definitiva (história 79).
 
-### Desktop (`>= 1024px`) — Sidebar com Ícone + Rótulo (`D2`), Sub-navegação de Conta e `ProfileMainContainer`
+### Desktop (`>= 1024px`) — Sidebar com Ícone + Rótulo (`D2` / `D3`), Sub-navegação de Conta e `ProfileMainContainer`
 - **Navegação Lateral Principal (`Sidebar (Jogador)`)**: 5 itens (`Home`, `Evento`, `Playbook`, `Jogo`, `Perfil` ativo em pílula `#0F2D52`), cada um com **ícone Lucide `20×20` + rótulo `Oxygen 14px`** (sem **Elenco** para jogador).
-- **Coluna / Sub-sidebar de Conta (`AccountSubSidebar`) ou Coluna Lateral**: atalhos de `PERFIL` (`Meu Perfil`, `Posições em campo`), `SEGURANÇA & ACESSO RÁPIDO` (`Passkeys (Biometria)` com status e ação `+ Ativar Passkey neste aparelho`) e `CONTA` (`Terminar sessão`, `Limpar / Apagar Conta`), além de preferências de Notificação e Canal de Contato com o Staff.
+- **Coluna / Sub-sidebar de Conta (`AccountSubSidebar`) ou Coluna Lateral**: atalhos de `PERFIL` (`Meu Perfil`, `Posições em campo`, `Aparência`), `SEGURANÇA & ACESSO RÁPIDO` (`Passkeys (Biometria)` com status e ação `+ Ativar Passkey neste aparelho`) e `CONTA` (`Terminar sessão`, `Limpar / Apagar Conta`), além de preferências de Notificação e Canal de Contato com o Staff.
 - **Área Principal de Conteúdo (`ContentArea`)**:
-  1. `PageHeader` (`Meu Perfil` — `"Consulte seu registro no elenco e gerencie suas posições e acesso"`).
-  2. `ProfileMainContainer` (card branco com `Dados no elenco` e seção `Posições em campo` com chips de posição).
-  3. `ProfileExternalSaveRow` posicionada **abaixo e por fora** do `ProfileMainContainer`, alinhada à direita, contendo o botão primário **`"Guardar"`** para salvamento geral.
+  - Em **`Meu Perfil` (`D2`)**:
+    1. `PageHeader` (`Meu Perfil` — `"Consulte seu registro no elenco e gerencie suas posições e acesso"`).
+    2. `ProfileMainContainer` (card branco com `Dados no elenco` e seção `Posições em campo` com chips de posição).
+    3. `ProfileExternalSaveRow` posicionada **abaixo e por fora** do `ProfileMainContainer`, alinhada à direita, contendo o botão primário **`"Guardar"`** para salvamento geral.
+  - Em **`Aparência` (`D3` `26:369`)**:
+    1. `PageHeader` (`Aparência` — `"Personalize o modo claro/escuro e as cores do clube neste aparelho"`).
+    2. `AppearanceMainContainer` (card branco com **Modo de cor** `Light`/`Do sistema`/`Dark`, **Cor do clube** Primária + Secundária lado a lado e **Pré-visualização**).
+    3. `ProfileExternalSaveRow` abaixo e fora do card, alinhada à direita, com link **`"Restaurar padrão"`** + botão primário **`"Guardar"`**.
 
 ---
 
@@ -68,8 +84,8 @@ Histórias do spec atendidas: `4`, `5`, `6`, `11`, `12`, `20`, `72`, `73`, `74`,
 | :--- | :--- |
 | **Carregando (`loading`)** | Skeleton para o cartão de identidade, chips de posição e chaves de notificação (`aria-busy="true"`). |
 | **Vazio (`empty`)** | Quando um jogador recém-cadastrado ainda não selecionou posições: destaca o cartão de Unidades e Posições com borda de atenção (`--color-accent-new`) e mensagem `"Selecione pelo menos uma unidade e uma posição para personalizar seu playbook."` |
-| **Erro (`error`)** | 1) Tentativa de salvar sem nenhuma posição selecionada: alerta `role="alert"` (`"Escolha ao menos uma posição antes de salvar."`).<br>2) Permissão de Web Push negada no navegador: exibe instrução passo a passo para reabilitar nas configurações do navegador e confirma que o fallback por e-mail está ativo. |
-| **Sucesso (`default`)** | Banner de confirmação `"Suas unidades e posições foram atualizadas. O Playbook já reflete sua escolha."` anunciado via `aria-live="polite"`. |
+| **Erro (`error`)** | 1) Tentativa de salvar sem nenhuma posição selecionada: alerta `role="alert"` (`"Escolha ao menos uma posição antes de salvar."`).<br>2) Permissão de Web Push negada no navegador: exibe instrução passo a passo para reabilitar nas configurações do navegador e confirma que o fallback por e-mail está ativo.<br>3) **Aparência — HEX inválido**: ao digitar um código fora do padrão `#RRGGBB` no campo de Cor Primária ou Secundária, destaca o input com `aria-invalid="true"` (borda `#DC2626`), exibe `<FieldError role="alert">` (`"Informe uma cor hexadecimal válida no formato #RRGGBB."`), preserva o último swatch válido na pré-visualização e impede salvar até correção. |
+| **Sucesso (`default`)** | 1) Posições: banner `"Suas unidades e posições foram atualizadas. O Playbook já reflete sua escolha."` (`aria-live="polite"`).<br>2) **Aparência**: ao acionar `"Guardar"` (ou `"Restaurar padrão"`), aplica imediatamente o tema e `--club-primary`/`--club-secondary` no aparelho e anuncia `"Preferências de aparência salvas neste aparelho."` via `role="status"` / `aria-live="polite"`. |
 
 ---
 

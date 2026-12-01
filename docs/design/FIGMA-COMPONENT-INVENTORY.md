@@ -300,7 +300,7 @@ Inventário dos **8 Free Blocks** inspecionados na página `Free Blocks` (`9880:
 
 ## 8. Biblioteca Component-First no Arquivo `Navs Playbook` (`6Ix8cUX0Xaj2Q44w7A1YQC`, Página `0:1`)
 
-Criada em `2026-12-01` via Plugin API (`[E1-FIGMA-LIVE]`) na nova Section de 1º nível **`Componentes`** (`Node ID: 19:280`, preenchimento `#444444`, posicionada em `x=-4530, y=-2487, w=1578, h=2327`, borda inferior `y=-160`, `200px` acima de `Login` `19:3` sem sobreposição com as 3 Sections de telas existentes). Todos os **109 nós de texto** usam estritamente `Oxygen` (`Regular 400` / `Bold 700`), somando **17 `COMPONENT_SET`s** + **8 `COMPONENT`s** isolados (**25 itens** / **74 variantes**).
+Criada em `2026-12-01` via Plugin API (`[E1-FIGMA-LIVE]`) na nova Section de 1º nível **`Componentes`** (`Node ID: 19:280`, preenchimento `#444444`, posicionada em `x=-4530, y=-2744, w=1578, h=2584`, borda inferior `y=-160`, `200px` acima de `Login` `19:3` sem sobreposição com as 3 Sections de telas existentes). Todos os **132 nós de texto** usam estritamente `Oxygen` (`Regular 400` / `Bold 700`), somando **20 `COMPONENT_SET`s** + **9 `COMPONENT`s** isolados (**29 itens** / **88 variantes**).
 
 ### 8.1. Inventário por Prateleira (`Section Componentes` — `19:280`)
 
@@ -309,15 +309,18 @@ Criada em `2026-12-01` via Plugin API (`[E1-FIGMA-LIVE]`) na nova Section de 1º
 | **1. Identidade & Ícones** | `Brand/NavigatorsMark` | `COMPONENT` | `19:290` | `30×30`, fill `#0F2D52`, radius `7`, `N` `Oxygen Bold` `#FFFFFF` |
 | **1. Identidade & Ícones** | `Brand/Lockup` | `COMPONENT` | `19:294` | Auto-layout horizontal: instância `Brand/NavigatorsMark` + `Navigators` (`Oxygen Bold 18px`) |
 | **1. Identidade & Ícones** | `Icon/Navigation` | `COMPONENT_SET` | `19:412` | **24 variantes**: `Icon` (`Home`, `Evento`, `Playbook`, `Jogo`, `Elenco`, `Perfil`) × `Size` (`20`, `24`) × `Tone` (`Inactive` `#374151`, `Active` `#FFFFFF`) via Lucide SVG |
+| **1. Identidade & Ícones** | `Icon/Appearance` | `COMPONENT_SET` | `26:257` | **8 variantes** (`20×20`, traço `1.5px` Lucide): `Icon` (`Sun`, `Monitor`, `Moon`, `Palette`) × `Tone` (`Inactive` `#374151`, `Active` `#FFFFFF`) |
 | **2. Botões & Ações** | `Button` | `COMPONENT_SET` | `19:435` | **5 variantes** (`h=44`, radius `13`, `Oxygen Bold 14px`): `Primary`, `Secondary`, `Google OAuth` (SVG oficial), `Disabled`, `Destructive` |
 | **2. Botões & Ações** | `MenuToggleBtn` | `COMPONENT_SET` | `19:447` | **2 variantes** (`44×44`): `State=Menu`, `State=Close` |
-| **2. Botões & Ações** | `Link` | `COMPONENT_SET` | `23:672` | **3 variantes** (`minHeight=44`, sem fill e sem stroke, `Oxygen Bold 14px`): `Variant=Default` (`23:666`, `#0F2D52`, `UNDERLINE`), `Variant=Back` (`23:668`, `"← Voltar"`, `#0F2D52`, `NONE`), `Variant=Subtle` (`23:670`, `#374151`, `NONE`). Instanciado nos 4 `"← Voltar"` do Login (`D0-B` `23:675`, `D0-C` `23:678`, `M0-B` `23:681`, `M0-C` `23:684`) |
+| **2. Botões & Ações** | `Link` | `COMPONENT_SET` | `23:672` | **3 variantes** (`minHeight=44`, sem fill e sem stroke, `Oxygen Bold 14px`): `Variant=Default` (`23:666`, `#0F2D52`, `UNDERLINE`), `Variant=Back` (`23:668`, `"← Voltar"`, `#0F2D52`, `NONE`), `Variant=Subtle` (`23:670`, `#374151`, `NONE`). Instanciado nos 4 `"← Voltar"` do Login (`D0-B` `23:675`, `D0-C` `23:678`, `M0-B` `23:681`, `M0-C` `23:684`) e em `"Restaurar padrão"` (`D3`/`M3`) |
 | **3. Campos & Controles** | `Input/TextField` | `COMPONENT_SET` | `19:461` | **3 variantes**: `State=Default` (`h=44`, r=`12`), `State=ReadOnly` (`h=40`, r=`10`), `State=Error` (`h=44`, stroke `#DC2626`) |
 | **3. Campos & Controles** | `Input/Search` | `COMPONENT` | `19:465` | `300×44`, radius `12`, ícone lupa Lucide + placeholder |
 | **3. Campos & Controles** | `Input/FilterSelect` | `COMPONENT` | `19:472` | `h=44`, radius `10`, rótulo + valor ativo `#0F2D52` (padrão `FilterUnidade`/`FilterStatus`) |
 | **3. Campos & Controles** | `Input/OtpDigit` | `COMPONENT_SET` | `19:481` | **2 variantes** (`54×52`, radius `12`): `State=Empty`, `State=Filled` |
 | **3. Campos & Controles** | `Control/PositionToggle` | `COMPONENT_SET` | `19:488` | **2 variantes** (`72×44`, radius `12`): `State=Unselected`, `State=Selected` (`✓` + Navy `#0F2D52`) |
 | **3. Campos & Controles** | `Control/RoleOptionCard` | `COMPONENT_SET` | `19:502` | **2 variantes** (`340×76`, radius `13`): `State=Unselected`, `State=Selected` (`#E0ECFF` / `#0F2D52`) |
+| **3. Campos & Controles** | `Control/ThemeSegmented` | `COMPONENT_SET` | `26:330` | **3 variantes** (container `#F3F4F6`, r=`12`, pad `4px`, opções `h=44`, ícone Lucide + `Oxygen 14px`, ativa `#0F2D52` / `#FFFFFF`): `Selected=Light`, `Selected=Sistema`, `Selected=Dark` |
+| **3. Campos & Controles** | `Control/ColorPickerField` | `COMPONENT_SET` | `26:347` | **2 variantes** (rótulo `Oxygen Bold 13px` + swatch `44×44` r=`10` + input HEX `h=44` r=`12` + apoio): `Role=Primary` (`#0F2D52`), `Role=Secondary` (`#EAB308`) |
 | **4. Badges, Status & Avatar** | `Badge/RosterStatus` | `COMPONENT_SET` | `19:518` | **4 variantes** (radius `999`, glifo + texto + borda): `Disponivel`, `Indisponivel`, `Lesionado`, `Reformado` |
 | **4. Badges, Status & Avatar** | `Badge/Unit` | `COMPONENT_SET` | `19:527` | **3 variantes** (radius `999`): `Ofensiva`, `Defesa`, `Special Teams` |
 | **4. Badges, Status & Avatar** | `Badge/PositionPill` | `COMPONENT_SET` | `19:534` | **2 variantes** (radius `999`): `Status=Aprovada` (`✓ WR — Aprovada`), `Status=Pendente` (`CB — Aguardando validação`) |
@@ -329,6 +332,7 @@ Criada em `2026-12-01` via Plugin API (`[E1-FIGMA-LIVE]`) na nova Section de 1º
 | **5. Navegação** | `Nav/FullWidthMenuRow` | `COMPONENT_SET` | `19:605` | **3 variantes** (`390×55`, `M2-Menu`): `Type=SectionHeader`, `Type=Item`, `Type=ItemWithMeta` |
 | **6. Cartões, Callouts & Estados** | `Card/Container` | `COMPONENT` | `19:614` | `radius: 16`, fill `#FFFFFF`, padding `24px` |
 | **6. Cartões, Callouts & Estados** | `Callout/OrientationBanner` | `COMPONENT` | `19:619` | fill `#EFF6FF`, stroke `#BFDBFE`, radius `10` |
+| **6. Cartões, Callouts & Estados** | `Card/AppearancePreview` | `COMPONENT` | `26:350` | `radius: 12`, stroke `#E5E9EC`, `#FFFFFF`: pré-visualização com `NavigatorsMark`, ação primária (`#0F2D52`) e badge secundário (`#EAB308`) |
 | **6. Cartões, Callouts & Estados** | `Card/RosterRow` | `COMPONENT_SET` | `19:648` | **2 variantes** (`radius: 13`, fill `#FFFFFF`): `Layout=Desktop`, `Layout=Mobile` |
 | **6. Cartões, Callouts & Estados** | `State/FeedbackPanel` | `COMPONENT_SET` | `19:663` | **3 variantes** (`354px`, inspirado em `M5`): `State=Loading`, `State=Empty`, `State=Error` |
 
@@ -336,7 +340,7 @@ Criada em `2026-12-01` via Plugin API (`[E1-FIGMA-LIVE]`) na nova Section de 1º
 
 | Section (1º nível) | Node ID | Bounding Box (`x, y, w, h`) | Quadros / Conteúdo | Sobreposição |
 | :--- | :--- | :--- | :--- | :---: |
-| **`Componentes`** | `19:280` | `[-4530, -2487, 1578, 2327]` (`bottom = -160`) | 6 prateleiras (`17` `COMPONENT_SET` + `8` `COMPONENT`, `74` variantes, `0` fontes não-Oxygen) | `0` |
+| **`Componentes`** | `19:280` | `[-4530, -2744, 1578, 2584]` (`bottom = -160`) | 6 prateleiras (`20` `COMPONENT_SET` + `9` `COMPONENT`, `88` variantes, `0` fontes não-Oxygen) | `0` |
 | **`Login`** | `19:3` | `[-4530, 40, 4510, 2043]` | 6 frames (`D0-A..C`, `M0-A..C`) — inalterada | `0` |
-| **`Painel do Usuário — Meu Perfil`** | `19:11` | `[-4577, 2434, 2956, 1040]` | 4 frames (`D2`, `M1`, `M2`, `M2-Menu`) — inalterada | `0` |
+| **`Painel do Usuário — Meu Perfil`** | `19:11` | `[-4577, 2434, 2956, 2080]` (`right = -1621 < -1441`) | 6 frames: `D2` (`2:1403`, com `SubNavItem: Aparência` `26:362`), `M1` (`2:2670`), `M2` (`2:2729`), `M2-Menu` (`2:2791`, com `FullWidthRow: Aparência` `26:364`), **`D3`** (`26:369`, `1440×960` — Meu Perfil: Aparência) e **`M3`** (`26:521`, `390×844` — Meu Perfil: Aparência, `BottomNav` somente ícone com `0` nós `TEXT`) | `0` |
 | **`Painel do Usuário — Elenco`** | `19:12` | `[-1441, 2434, 2426, 1040]` | 3 frames (`D1`, `M4`, `M5`) — inalterada | `0` |
