@@ -10,7 +10,8 @@ Registro das decisões de produto e de interface em que o spec (`.scratch/playbo
   - As histórias `13` e `14` determinam: *"Como jogador, quero ver o elenco do time com posições e unidades, para saber com quem conto em cada situação"* e *"Como jogador, quero ver o status dos companheiros (disponível, indisponível, lesionado, reformado), para entender quem está apto"*.
   - Ao mesmo tempo, a seção **Telas do MVP** (linha 183) e o **Seam 2** (linha 189) determinam expressamente: *"Elenco (somente staff: status, posições, filtros)... A aba Elenco não aparece para jogador"* e *"Elenco oculto ao jogador"*.
 - **Questão**: Onde o jogador consulta a lista somente leitura dos companheiros (unidades, posições e status do elenco, sem observações internas nem justificativas) já que a aba principal **Elenco** é exclusiva do staff?
-- **Adotado no protótipo**: A aba **Elenco** da barra de navegação principal fica estritamente oculta para o papel `jogador`. Para cumprir as histórias `13` e `14`, o jogador conta com um botão secundário `"Ver companheiros do elenco (somente leitura)"` dentro da tela **Perfil** (e no resumo da tela **Jogo**), que exibe apenas nome, unidade, posições e status do elenco, sem observações do staff e sem controles de edição.
+- **Adotado no protótipo (revisado em 2026-12-01)**: a aba **Elenco** permanece estritamente oculta para o papel `jogador` e passa a ser o **único** acesso à lista de companheiros. A solução anterior — botão secundário `"Ver companheiros do elenco (somente leitura)"` no **Perfil** e no resumo da tela **Jogo**, com modal/gaveta somente leitura — foi **removida por completo por decisão do usuário**, sem link de substituição (quadros `D3` e `M3` apagados no Figma e gatilhos removidos de `D2`, `M1`, `M2` e `M2-Menu`).
+- **Consequência aberta**: as histórias `13` e `14` ficam sem superfície para o jogador; resta decidir se o spec será ajustado (remover as histórias) ou se outro ponto de acesso será especificado no futuro.
 
 ---
 
@@ -36,8 +37,8 @@ Registro das decisões de produto e de interface em que o spec (`.scratch/playbo
 
 - **Contexto no spec**:
   - A história `14` diz que o jogador vê o status dos companheiros (`disponivel`, `indisponivel`, `lesionado`, `reformado`). As histórias `16` e `17` permitem ao staff registrar `observação` no status e `data prevista de retorno` quando `lesionado`. A história `54` protege dados de saúde e vida pessoal nas justificativas de evento.
-- **Questão**: Na visão de jogador (ao ver o status dos companheiros — história 14), o jogador vê apenas o rótulo do status (`disponivel`, `indisponivel`, `lesionado`, `reformado`), ou também vê a `data prevista de retorno` e a `observação` cadastral? No próprio **Perfil** do jogador (história 20), ele vê a observação que o staff registrou sobre ele mesmo?
-- **Adotado no protótipo**: Por simetria com a proteção de privacidade da história `54`, outros jogadores veem apenas o rótulo do status do elenco (`Disponível`, `Indisponível`, `Lesionado`, `Reformado`), enquanto a `observação` detalhada e a `data prevista de retorno` ficam visíveis para o **staff** e para o **próprio jogador** em seu **Perfil**.
+- **Questão**: Como a consulta de companheiros pelo jogador deixou de existir em 2026-12-01 (ver OQ-01), a dúvida remanescente é sobre o **próprio Perfil** do jogador (história 20): ele vê apenas o rótulo do status do elenco (`disponivel`, `indisponivel`, `lesionado`, `reformado`), ou também vê a `data prevista de retorno` e a `observação` que o staff registrou sobre ele mesmo? (Se a lista de companheiros voltar a existir para o jogador, a mesma regra de privacidade se aplica a ela.)
+- **Adotado no protótipo**: Por simetria com a proteção de privacidade da história `54`, qualquer visão de terceiros exibiria apenas o rótulo do status do elenco (`Disponível`, `Indisponível`, `Lesionado`, `Reformado`), enquanto a `observação` detalhada e a `data prevista de retorno` ficam visíveis para o **staff** e para o **próprio jogador** em seu **Perfil** (única superfície existente hoje).
 
 ---
 

@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#FFFFFF" />
   <title>Playbook do Time — Protótipo Vega (shadcncraft v3 &amp; Biblioteca React P0)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Oxygen:wght@400;700&amp;display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body data-role="jogador" data-state="default" data-theme="light">
@@ -1460,7 +1463,7 @@
                 </header>
 
                 <div class="grid-2col">
-                  <!-- Coluna Esquerda: Status em Leitura + Seletor de Unidades/Posições + Companheiros -->
+                  <!-- Coluna Esquerda: Status em Leitura + Seletor de Unidades/Posições -->
                   <div class="stack-md">
                     <div data-slot="card" class="ui-card">
                       <div data-slot="card-header" class="ui-card__header">
@@ -1475,7 +1478,7 @@
                     </div>
 
                     <!-- Unidades e Posições Múltiplas (Histórias 4, 5, 6, 7, 8 — ADR-0007) -->
-                    <div data-slot="card" class="ui-card">
+                    <div id="profile-main-container" data-slot="card" data-figma-node="ProfileMainContainer" class="ui-card">
                       <div data-slot="card-header" class="ui-card__header">
                         <div>
                           <h3 data-slot="card-title" class="ui-card__title">Minhas Posições e Unidades Derivadas (Histórias 4 a 8)</h3>
@@ -1503,7 +1506,7 @@
                       </div>
 
                       <div data-slot="field" class="ui-field">
-                        <span data-slot="field-label" class="ui-field__label">Solicitar correção de posições (Ofensiva e Defesa):</span>
+                        <span data-slot="field-label" class="ui-field__label">Posições em campo (Ofensiva e Defesa):</span>
                         <div class="btn-row" role="group" aria-label="Posições de ofensiva e defesa no perfil" style="margin-top: var(--space-1);">
                           <button type="button" data-slot="button" data-size="sm" data-variant="outline" class="ui-btn position-toggle" style="min-width: 44px;" data-pos="QB" aria-pressed="false" onclick="togglePositionButton(this)"><span class="ui-btn__label">QB</span></button>
                           <button type="button" data-slot="button" data-size="sm" data-variant="outline" class="ui-btn position-toggle" style="min-width: 44px;" data-pos="RB" aria-pressed="false" onclick="togglePositionButton(this)"><span class="ui-btn__label">RB</span></button>
@@ -1517,37 +1520,15 @@
                           <button type="button" data-slot="button" data-size="sm" data-variant="outline" class="ui-btn position-toggle" style="min-width: 44px;" data-pos="S" aria-pressed="false" onclick="togglePositionButton(this)"><span class="ui-btn__label">S</span></button>
                         </div>
                       </div>
+                    </div>
 
-                      <button type="button" data-slot="button" data-variant="default" class="ui-btn ui-btn--block" onclick="alert('Solicitação de atualização de posições enviada para revisão do staff!')">
-                        <span class="ui-btn__label">Solicitar revisão de posições</span>
+                    <!-- Linha externa de salvamento geral (abaixo e por fora do ProfileMainContainer) -->
+                    <div data-slot="profile-external-save-row" data-figma-node="ProfileExternalSaveRow" class="profile-external-save-row">
+                      <button type="button" data-slot="button" data-variant="default" class="ui-btn" onclick="alert('Alterações do perfil guardadas com sucesso!')">
+                        <span class="ui-btn__label">Guardar</span>
                       </button>
                     </div>
 
-                    <!-- Consulta Somente Leitura dos Companheiros pelo Jogador (Histórias 13 e 14) -->
-                    <div data-slot="card" class="ui-card">
-                      <div data-slot="card-header" class="ui-card__header">
-                        <div>
-                          <h3 data-slot="card-title" class="ui-card__title">Companheiros do Time (Consulta Somente Leitura)</h3>
-                          <p data-slot="card-description" class="ui-card__description">
-                            Unidades, posições e status do elenco dos colegas (Histórias 13 e 14), sem observações restritas.
-                          </p>
-                        </div>
-                      </div>
-                      <div class="stack-sm">
-                        <div class="assignment-item" style="grid-template-columns: 1fr auto;">
-                          <div><strong>Gabriel Rocha</strong> • Ofensiva • <span data-slot="badge" data-variant="position" class="ui-badge">QB</span></div>
-                          <span data-slot="badge" data-variant="available" class="ui-badge">✓ Disponível</span>
-                        </div>
-                        <div class="assignment-item" style="grid-template-columns: 1fr auto;">
-                          <div><strong>Lucas Mendes</strong> • Ofensiva • <span data-slot="badge" data-variant="position" class="ui-badge">RB</span></div>
-                          <span data-slot="badge" data-variant="injured" class="ui-badge">+ Lesionado</span>
-                        </div>
-                        <div class="assignment-item" style="grid-template-columns: 1fr auto;">
-                          <div><strong>Matheus Nogueira</strong> • Defesa • <span data-slot="badge" data-variant="position" class="ui-badge">CB</span></div>
-                          <span data-slot="badge" data-variant="unavailable" class="ui-badge">! Indisponível</span>
-                        </div>
-                      </div>
-                    </div>
                   </div>
 
                   <!-- Coluna Direita: Notificações, Contato com Staff (Contact 11) e Sessão -->

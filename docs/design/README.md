@@ -51,7 +51,8 @@ Extraídos diretamente das 3 coleções de variáveis da sessão autenticada do 
 
 ### 2.2. Tipografia
 
-- `--font-sans`: `'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif`
+- `--font-sans`: `'Oxygen', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif` (fonte padrão identificada do InvoiceXpress, pesos `Regular 400` e `Bold 700`)
+- `--font-heading`: `'Oxygen', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif`
 - `--font-mono`: `'JetBrains Mono', 'SFMono-Regular', Consolas, monospace` (usada em códigos de verificação, versão de jogada `v3`, situação de down e distância `3rd & 7`, contadores e prazos)
 - `font-variant-numeric: tabular-nums` aplicado a todas as tabelas, contadores de presença/marcação e cronômetros de prazo.
 
@@ -273,7 +274,7 @@ Todos os componentes seguem a convenção `data-slot="<component>"`, `data-varia
   - [ ] Modal/gaveta de edição de jogador pelo Staff: alterar **status do elenco** (`disponivel`, `indisponivel`, `lesionado`, `reformado`), registrar **observação** (ex.: suspensão ou motivo pontual) e informar **data prevista de retorno** quando `lesionado` (histórias 15–17, 19).
   - [ ] Ação `"Registrar jogador no elenco"` para pré-cadastrar quem ainda não criou conta no app (história 77).
   - [ ] **Exclusivo Head Coach**: fila de cadastros de staff **pendentes** com botões `Aprovar` e `Recusar`, concessão cumulativa do subpapel de **coordenador de special teams** e remoção do papel de staff (histórias 9, 10, 75, 76).
-  - [ ] Nota: a consulta somente leitura do elenco pelos jogadores (histórias 13 e 14: ver companheiros com posições, unidades e status do elenco, sem observações internas nem justificativas) fica acessível a partir de um botão secundário `"Ver companheiros de unidade"` dentro do Perfil/Jogo, mantendo a aba **Elenco** da barra de navegação exclusiva do staff conforme exigido pelo spec ("A aba Elenco não aparece para jogador").
+  - [ ] Nota: por decisão de produto (2026-12-01), a antiga consulta somente leitura do elenco no Perfil/Jogo (botão `"Ver companheiros de unidade"`, histórias 13 e 14) foi **removida por completo**, sem link de substituição; a lista de companheiros existe apenas na tela **Elenco**, cuja aba permanece exclusiva do staff conforme o spec ("A aba Elenco não aparece para jogador"). O impacto nas histórias 13/14 está em `OPEN-QUESTIONS.md` (OQ-01).
 
 - [ ] **6. Perfil (`screens/perfil.md`)**
   - [ ] Exibir dados da conta (nome, e-mail verificado, papel e subpapéis quando staff).

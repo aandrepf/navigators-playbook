@@ -82,10 +82,10 @@
   --space-12: 3rem;     /* 48px */
 
   /* ========================================================================
-     COLLECTION 2: Style — Mode: Vega (VariableCollectionId:9880:18408 / 9880:6)
+     COLLECTION 2: Style — Mode: Vega / InvoiceXpress Clean (Oxygen 400 & 700)
      ======================================================================== */
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-heading: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Oxygen', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-heading: 'Oxygen', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'Geist Mono', 'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, monospace;
 
   /* Vega Radii (radius/*) */
@@ -2331,6 +2331,21 @@ dialog[data-slot='image-zoom-dialog'][open] {
 /* ==========================================================================
    Role Visibility Enforcement (Seam 2 & Spec Rules)
    ========================================================================== */
+.profile-external-save-row {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  width: 100%;
+  min-height: var(--touch-min);
+}
+
+.profile-external-save-row .ui-btn {
+  min-width: 110px;
+  min-height: 44px;
+  padding-inline: 28px;
+  font-weight: 700;
+}
+
 body[data-role='jogador'] .staff-only,
 body[data-role='jogador'] .hc-only {
   display: none !important;

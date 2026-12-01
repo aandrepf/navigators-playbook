@@ -4,43 +4,36 @@ Script de plugin local que organiza os layers de **primeiro nível** da página
 `Card 04 — Elenco e Perfil` em `SECTION`s semânticas, **preservando as posições
 no canvas**.
 
-## Estado aplicado (2026-12-01)
+## Estado aplicado (2026-12-01, atualizado após a remoção da modal)
 
 O agrupamento **já foi aplicado** no arquivo `Navs Playbook`, página `0:1`
-(`Card 04 — Elenco e Perfil`), através do runtime `window.figma` da aba do
-Figma aberta no navegador do Orca (`orca eval --page …`). Resultado verificado
-por leitura independente do canvas:
+(`Card 04 — Elenco e Perfil`), via `orca eval --page …` com a API do plugin
+disponível na aba do Figma. Estado atual verificado por leitura independente:
 
-| SECTION | Node | Filhos | Bounds absolutos |
+| SECTION (primeiro nível) | Node | Membros | Bounds absolutos |
 | :--- | :--- | :--- | :--- |
-| **Login** | `19:3` | 6 | `(-4580, -80)` 4610 × 2044 |
-| **Painéis** (antes “Painel do Usuário”) | `19:4` | 2 sub-sections | `(-80, -80)` 4600 × 2044 |
+| **Login** | `19:3` | `D0-A`, `D0-B`, `D0-C`, `M0-A`, `M0-B`, `M0-C` | `(-4530, 40)` 4510 × 2043 |
+| **Painel do Usuário — Meu Perfil** | `19:11` | `D2`, `M1`, `M2`, `M2-Menu` | `(-4577, 2434)` 2956 × 1040 |
+| **Painel do Usuário — Elenco** | `19:12` | `D1`, `M4`, `M5` | `(-1441, 2434)` 2426 × 1040 |
 
-Sub-sections dentro de **Painéis** (aninhamento suportado pela API):
+Os 13 frames restantes estão todos dentro de uma `SECTION`, sem frames soltos no
+primeiro nível, todas com 40 px de folga em relação aos filhos e sem
+sobreposição entre si. O canvas foi reorganizado manualmente (os quadros ficaram
+em uma única fileira por section e as sections de painel passaram a ser de
+primeiro nível, sem o antigo agrupador `Painéis`); os bounds acima são um
+retrato da leitura de 2026-12-01 e mudam se o canvas for reorganizado de novo.
 
-| Sub-section | Node | Membros | Bounds absolutos |
-| :--- | :--- | :--- | :--- |
-| **Painel do Usuário — Meu Perfil** | `19:11` | `D2`, `D3`, `M1`, `M2`, `M2-Menu` | `(-40, -40)` 4520 × 1964 |
-| **Painel do Usuário — Elenco** | `19:12` | `D1`, `M3`, `M4`, `M5` | `(-40, -40)` 2670 × 1964 |
+### Modal de Companheiros do Elenco removida (2026-12-01)
 
-Todos os 15 frames ficaram dentro de uma `SECTION`, nenhum permaneceu solto no
-primeiro nível, e cada frame manteve exatamente sua posição original
-(`D0-A` em `-4500,0` … `M5` em `2200,1040`; desvio `0,0` em todos).
+Por decisão do usuário, a modal **“Companheiros do Elenco”** foi removida por
+completo do Meu Perfil, sem link de substituição:
 
-### Sobreposição das sub-sections (limitação geométrica)
-
-As duas sub-sections **se sobrepõem**: o bounding box dos frames de Elenco
-(`0..2590 × 0..1884`) está inteiramente contido no de Meu Perfil
-(`0..4440 × 0..1884`), porque na fileira mobile `M1/M2/M2-Menu` (Meu Perfil)
-ficam à esquerda de `M3/M4/M5` (Elenco), enquanto na fileira desktop `D1`
-(Elenco) fica à esquerda de `D2/D3` (Meu Perfil). Com posições preservadas é
-impossível haver dois retângulos disjuntos. Se o canvas precisar ficar sem
-retângulos sobrepostos, a alternativa é trocar as duas sub-sections por
-`GROUP` de mesmo nome dentro de **Painéis** (grupos não desenham borda nem
-rótulo, então não há sobreposição visual).
-
-Este README e o `code.js` continuam válidos como versão reexecutável do mesmo
-agrupamento em outra página/arquivo.
+- quadros `D3` (`2:1514`) e `M3` (`2:1879`) apagados — `D3` era duplicata exata
+  de `D2` + `ModalBackdrop`, e `M3` continha apenas a modal;
+- gatilhos removidos: `Trigger: Ver companheiros do elenco` em `D2` (`2:1447`),
+  `M1` (`2:2699`) e `M2` (`2:2758`), `SubNavItem: Companheiros do elenco` na
+  sidebar de `D2` (`2:2606`) e `FullWidthRow: Companheiros do elenco` no
+  `M2-Menu` (`2:2824`), com os espaços fechados pelo auto-layout.
 
 ## Por que este script existe
 
@@ -61,11 +54,11 @@ rodando no editor (Figma Desktop ou navegador com o arquivo aberto).
 | SECTION | Frames esperados |
 | :--- | :--- |
 | **Login** | `D0-A`, `D0-B`, `D0-C`, `M0-A`, `M0-B`, `M0-C` |
-| **Painel do Usuário** | `D1`, `D2`, `D3`, `M1`, `M2`, `M2-Menu`, `M3`, `M4`, `M5` |
+| **Painel do Usuário — Meu Perfil** | `D2`, `M1`, `M2`, `M2-Menu` |
+| **Painel do Usuário — Elenco** | `D1`, `M4`, `M5` |
 
-Para subdividir o painel em `Painel do Usuário — Meu Perfil` e
-`Painel do Usuário — Elenco`, basta editar a constante `SECTIONS` no topo de
-`code.js` e redistribuir os nomes entre as duas listas.
+As duas seções de painel já existem no arquivo; a constante `SECTIONS` no topo
+de `code.js` reflete exatamente essa divisão atual.
 
 ## Comportamento
 

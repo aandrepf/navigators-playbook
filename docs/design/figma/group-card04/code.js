@@ -23,14 +23,14 @@ const SECTIONS = [
     frames: ['D0-A', 'D0-B', 'D0-C', 'M0-A', 'M0-B', 'M0-C'],
   },
   {
-    // Um único grupo para todo o painel. Se quiser subdividir depois, use
-    // 'Painel do Usuário — Meu Perfil' / 'Painel do Usuário — Elenco'
-    // e redistribua as listas de frames.
-    name: 'Painel do Usuário',
-    frames: [
-      'D1', 'D2', 'D3',
-      'M1', 'M2', 'M2-Menu', 'M3', 'M4', 'M5',
-    ],
+    // O painel já está subdividido no arquivo (2026-12-01). D3 e M3 foram
+    // removidos por completo junto com a modal "Companheiros do Elenco".
+    name: 'Painel do Usuário — Meu Perfil',
+    frames: ['D2', 'M1', 'M2', 'M2-Menu'],
+  },
+  {
+    name: 'Painel do Usuário — Elenco',
+    frames: ['D1', 'M4', 'M5'],
   },
 ];
 

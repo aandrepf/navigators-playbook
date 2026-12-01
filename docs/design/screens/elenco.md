@@ -4,7 +4,7 @@
 
 Oferecer ao **staff** o controle completo e atualizado do **elenco** do time: filtrar jogadores por **unidade**, **posição** e **status do elenco** (`disponivel`, `indisponivel`, `lesionado`, `reformado`), alterar o status do elenco de qualquer jogador com **observação** e **data prevista de retorno** (quando `lesionado`), acompanhar a taxa de comparecimento em treinos, pré-cadastrar jogadores que ainda não criaram conta no app e — exclusivamente para o **head coach** — aprovar ou recusar cadastros de staff **pendentes**, conceder cumulativamente o subpapel de **coordenador de special teams** e remover o papel de staff.
 
-> **Regra de navegação do spec**: A aba **Elenco** não aparece na barra de navegação para o papel **jogador**. Para atender às histórias `13` e `14` (onde o jogador consulta os companheiros do elenco com posições, unidades e status do elenco sem dados sensíveis), o jogador acessa uma gaveta somente leitura `"Ver companheiros do time"` a partir da tela de **Perfil** ou **Jogo**, enquanto a rota e a aba principal **Elenco** permanecem exclusivas do **staff**.
+> **Regra de navegação do spec**: A aba **Elenco** não aparece na barra de navegação para o papel **jogador** e é a **única** porta de entrada para a lista de companheiros — a consulta somente leitura que existia no **Perfil** (e no resumo da tela **Jogo**) foi **removida por completo** em 2026-12-01, sem link de substituição. Consequência registrada em `OPEN-QUESTIONS.md` (OQ-01): as histórias `13` e `14` deixam de ter superfície para o jogador.
 
 Histórias do spec atendidas: `8`, `9`, `10`, `13`, `14`, `15`, `16`, `17`, `18`, `19`, `56`, `71`, `75`, `76`, `77`.
 
@@ -70,7 +70,7 @@ Histórias do spec atendidas: `8`, `9`, `10`, `13`, `14`, `15`, `16`, `17`, `18`
   - Visualizam a lista de membros do staff em modo leitura (os botões de aprovar/recusar staff e alterar subpapéis são exclusivos do head coach).
 - **Jogador**:
   - **Não vê a aba Elenco na navegação principal.**
-  - Quando consulta a lista de companheiros do time pelo atalho somente leitura no Perfil/Jogo (histórias 13, 14), vê apenas `Nome`, `Unidades`, `Posições` e `Status do elenco` (`Disponível`, `Indisponível`, `Lesionado`, `Reformado`), sem controles de edição e sem o painel de administração de staff.
+  - **Não tem mais** atalho de consulta ao elenco no Perfil/Jogo: a lista de companheiros (`Nome`, `Unidades`, `Posições` e `Status do elenco`) deixou de ser exposta ao jogador junto com a remoção do modal/gaveta (2026-12-01).
 
 ---
 
