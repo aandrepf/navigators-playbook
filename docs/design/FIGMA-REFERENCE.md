@@ -67,14 +67,16 @@ O protótipo em `docs/design/prototype/index.html` e `styles.css` consome exatam
 | **Controles `Button`, `Input`, `Select`, `Textarea` (`36px` no Figma)** | **Adaptado (`>= 44×44px`)** | Elevados para `min-height: 44px` e `font-size: 16px` para operação de toque em campo e prevenção de auto-zoom no iOS Safari. |
 | **`Badge` (`Set 9892:4091`)** | **Adaptado (Independência de Cor)** | Além das 8 variantes base, inclui as variantes de domínio (`offense`, `defense`, `st`, `new`, `available`, `unavailable`, `injured`, `retired`, `position`) combinando cor + borda distinta + glifo + texto. |
 | **`Banner 10` (`Set 9883:5748`) e `Contact 11` (`Set 9883:8297`)** | **Adotados e Adaptados** | Convertidos no `<PwaInstallBanner>` (Home) e no cartão `"Falar com o Staff"` (Perfil/Evento — História 78). |
-| **`Top Navigation 5` (`Set 9883:12288`)** | **Rejeitado** | Substituído pelo `<AppShell>` com barra inferior fixa no celular (`< 1024px`, respeitando `safe-area-inset-bottom`) e Sidebar fixa no desktop (`>= 1024px`), ocultando a aba **Elenco** quando `papel === 'jogador'`. |
+| **`Top Navigation 5` (`Set 9883:12288`)** | **Rejeitado** | Substituído pelo `<AppShell>` com barra inferior fixa **somente ícone** no celular (`< 1024px`, respeitando `safe-area-inset-bottom`, alvos `>= 44×44px`, nome acessível por `aria-label`) e Sidebar fixa no desktop (`>= 1024px`), com ícone Lucide + rótulo em cada item e a aba **Elenco** oculta quando `papel === 'jogador'`. |
 | **Blocos de Marketing (`Benefits 13`, `FAQ 4` como página, `Footer 4`, `Newsletter Signup 5`, `Testimonial 11`, `Star rating`, `Kbd`)** | **Rejeitados** | Fora do escopo operacional do MVP. |
 
 ---
 
-## 4. Validação Responsiva Realizada (`Desktop 1440×1024` e `Mobile 390×844`)
+## 4. Validação Responsiva Realizada no Protótipo Legado (`Cards 01–03`) e Referência Ativa (`Card 04+`)
 
-O protótipo refeito (`docs/design/prototype/index.html` + `styles.css`) foi inspecionado e validado em:
+> **Nota (Card 04 em diante)**: o protótipo HTML em `docs/design/prototype/` está **congelado como legado (Cards 01–03)** e não recebe edições do Card 04. A fonte visual ativa para navegação com ícones (`D1`/`D2`), footer mobile somente ícone (`M1`/`M2`/`M4`/`M5`) e biblioteca de componentes é o arquivo **Figma `Navs Playbook`** (`6Ix8cUX0Xaj2Q44w7A1YQC`, página `0:1`, Section `Componentes` `19:280`).
+
+A validação histórica do protótipo legado (`docs/design/prototype/index.html` + `styles.css`, Cards 01–03) cobriu:
 1. **Desktop `1440×1024` (`Vega Light` & `Vega Dark`)**:
    - Sidebar esquerda fixa (`264px`, tokens `--sidebar-*`) com `<ProfileCard>` no rodapé;
    - Grids de 2 e 3 colunas e layout mestre-detalhe (`5fr / 7fr`) no Playbook e no Game Plan;
@@ -84,3 +86,44 @@ O protótipo refeito (`docs/design/prototype/index.html` + `styles.css`) foi ins
    - Barra de navegação inferior fixa (`[data-slot="bottom-nav"]`) com `env(safe-area-inset-bottom)` e alvos `>= 44×44px`;
    - Aba **Elenco** estritamente ausente para `jogador` e visível para `staff`;
    - Empilhamento em 1 coluna sem truncamento e sem barra de rolagem horizontal.
+
+---
+
+## 5. Alinhamento ao InvoiceXpress em Produção (`Inputs`, `Botões` e Colapso da Sidebar)
+
+A partir do **Card 04**, os controles de formulário, botões e a transição do menu lateral em **Perfil** seguem exatamente os computed styles extraídos em produção do InvoiceXpress (`/settings/my-profile` e `/dashboard`), aplicados primeiro nos componentes mestre da Section `Componentes` (`19:280`) do Figma `Navs Playbook`:
+
+### 5.1. Inputs (`Input/TextField` `19:461`, `Input/Search` `19:465`, `Input/FilterSelect` `19:472`)
+- **Geometria e tipografia**: `min-height: 44px`, `border-radius: 12px` (`rounded-xl`), padding `10px 20px`, `Oxygen Regular 14px` (`16px` mínimo no mobile para evitar auto-zoom no iOS), transição `100ms cubic-bezier(0.4, 0, 0.2, 1)`.
+- **Default**: fundo `#FFFFFF` (Dark `#222A38`), borda `1px solid #D1D5DB` (Dark `#353C47`), texto `#374151` (Dark `#B6BCC7`), placeholder `#6B7280`.
+- **Focus (`54:619`)**: borda mantida em `1px solid #D1D5DB` com sombra/halo suave externo `box-shadow: 0 0 8px rgba(192, 193, 196, 1)` (`#C0C1C4`), sem anel grosso escuro.
+- **Disabled (`54:621`) e ReadOnly (`19:457`)**: fundo sólido `#E7EAEE` (Dark `#2A3244`), borda `1px solid #E3E7EC` (Dark `#353C47`), texto `#6B7280`, **`opacity: 1`** (nunca lavado com opacidade reduzida).
+- **Error (`19:459`)**: borda `1px solid #DC2626` + sombra suave `0 0 8px rgba(220, 38, 38, 0.25)`.
+
+### 5.2. Botões (`Button` `19:435`)
+- **Base**: `min-height: 44px`, `border-radius: 12px` (`rounded-xl`), padding `12px 24px`, `Oxygen Bold 14px`, sombra `drop-shadow(0 3px 1px rgba(0, 0, 0, 0.15))`.
+- **Primary (`19:420`)**: fundo `var(--club-primary)` (`#0F2D52`), texto `#FFFFFF`, sem borda, com `drop-shadow`.
+- **Secondary (`19:422`)**: fundo `#FFFFFF` (Dark `#222A38`), texto `var(--club-primary)` (`#0F2D52`), borda `1px solid #E3E7EC` (Dark `#353C47`), hover `#F6F8FA` (Dark `#2A3244`), com `drop-shadow`.
+- **Destructive (`19:433`)**: fundo `#DC2626` (hover `#B91C1C`), texto `#FFFFFF`, sem borda, com `drop-shadow`.
+- **Disabled (`19:431`)**: fundo sólido **`#E7EAEE`** (Dark `#2A3244`), texto **`#6B7280`** (Dark `#868D9A`), sem borda, **`opacity: 1`** (idêntico ao botão `Guardar` desabilitado do InvoiceXpress), mantendo `drop-shadow(0 3px 1px rgba(0, 0, 0, 0.15))` e `cursor: not-allowed`.
+- **Google OAuth (`19:424`) e Link (`23:672`)**: preservados conforme especificação própria.
+
+### 5.3. Animação de Colapso da Sidebar ao Entrar em Perfil (Desktop)
+- **Fora de `/perfil`**: sidebar principal expandida (`~220px`, ícones `20×20` + rótulos) com sombra direita (`3px 0 6px rgba(0, 0, 0, 0.5)`); `AccountSubSidebar` desmontada.
+- **Ao entrar em `/perfil`**: a sidebar principal colapsa suavemente de `~220px` para trilho **somente ícone (`~75px`)** em **`500ms cubic-bezier(0.4, 0, 0.2, 1)`** perdendo a sombra direita, enquanto o menu extra (`AccountSubSidebar`) assume a sombra lateral (`3px 0 6px rgba(0, 0, 0, 0.5)`) e desliza junto à esquerda conforme o trilho principal encolhe.
+- **Ao sair de `/perfil`**: o menu extra fecha/desmonta e a sidebar principal volta a expandir para `~220px` em `500ms` (respeitando `prefers-reduced-motion: reduce`).
+
+### 5.4. Dropdowns Básicos (`Input/Dropdown` `54:667` + `Input/DropdownItem` `54:638`)
+Alinhados ao dropdown `"Opções"` usado dentro de `"Datas"` em Orçamentos no InvoiceXpress:
+- **Trigger fechado (`54:641`)**: `h=44px` (`min-height: 44px`), `border-radius: 12px`, padding `10px 12px 10px 16px`, `Oxygen Regular 14px` (`16px` no mobile), Light `#FFFFFF` / borda `1px #D1D5DB` / texto `#374151`, Dark `#222A38` / borda `1px #353C47` / texto `#B6BCC7`, chevron SVG `14×14` (`viewBox="0 0 20 20"`, path `M6 8l4 4 4-4`, `stroke-width: 1.25px`, `#6B7280`), sem sombra.
+- **Trigger aberto / focado (`54:645`)**: mesma borda `1px` + halo suave `0 0 8px rgba(192, 193, 196, 1)` e rotação do chevron `180°` em `100ms`.
+- **Menu popover (`margin-top: 4px`)**: `border-radius: 12px`, padding interno `4px`, Light `#FFFFFF` / `1px #D1D5DB`, Dark `#222A38` / `1px #353C47`, sombra `0 4px 6px -1px rgba(0, 0, 0, 0.10), 0 2px 4px -1px rgba(0, 0, 0, 0.06)`.
+- **Itens (`Input/DropdownItem` `54:638`)**: padding `8px 12px`, `border-radius: 8px`, `Oxygen 14px`:
+  - `Default`: transparente, `#374151` (Dark `#B6BCC7`);
+  - `Hover` / `Selected`: pílula `var(--club-primary)` (`#0F2D52`) com texto `var(--club-primary-foreground)` (`#FFFFFF`), `Regular` no hover e `Bold` (ou `500`) no selecionado;
+  - `Disabled`: transparente, `#9CA3AF`.
+- **Estados `Disabled` (`54:659`) e `Error` (`54:663`)**: `Disabled` usa fill sólido `#E7EAEE` (Dark `#2A3244`), borda `1px #E3E7EC` (Dark `#353C47`), texto `#6B7280`, chevron `#9CA3AF` e `opacity: 1`; `Error` usa borda `1px #DC2626` + halo `0 0 8px rgba(220, 38, 38, 0.25)`.
+- **Acessibilidade e interação (handoff `apps/web`)**:
+  - Semântica ARIA: trigger com `role="combobox"` (ou `<button aria-haspopup="listbox">`), `aria-expanded`, `aria-controls` e `aria-activedescendant`; lista com `role="listbox"` e opções com `role="option"` + `aria-selected="true|false"` + `aria-disabled="true"` quando desabilitada.
+  - Teclado completo: `ArrowDown` / `ArrowUp` navegam entre opções habilitadas, `Home` / `End` saltam para a primeira/última opção, `Enter` / `Space` abrem ou confirmam a seleção, `Escape` fecha devolvendo o foco ao trigger.
+  - Clique externo (`pointerdown` fora do container) fecha o popover; rotação do chevron `180°` em `100ms` respeitando `prefers-reduced-motion: reduce`.

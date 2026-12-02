@@ -1,21 +1,46 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { TopBar } from './TopBar'
-import { Badge, Avatar } from './ui'
+import { NavIcon, NavigatorsMark, type NavIconName } from './NavIcons'
+import { ProfileMenuContext, type ProfileMenuState } from './ProfileMenuContext'
+import { Avatar, Badge } from './ui'
 
-const PLAYER_NAV = [
-  { to: '/', label: 'Home' },
-  { to: '/evento', label: 'Evento' },
-  { to: '/playbook', label: 'Playbook' },
-  { to: '/jogo', label: 'Jogo' },
-  { to: '/perfil', label: 'Perfil' },
-] as const
+type NavItem = {
+  to: string
+  label: string
+  icon: NavIconName
+}
 
-const STAFF_NAV = [
-  ...PLAYER_NAV.slice(0, 4),
-  { to: '/elenco', label: 'Elenco' },
-  { to: '/perfil', label: 'Perfil' },
-] as const
+const SUBROLE_LABELS: Record<string, string> = {
+  head_coach: 'Head Coach',
+  coordenador_ofensivo: 'Coordenador Ofensivo',
+  coordenador_defensivo: 'Coordenador Defensivo',
+  coordenador_special_teams: 'Coordenador de Special Teams',
+}
+
+const CAMPO_NAV: readonly NavItem[] = [
+  { to: '/', label: 'Home', icon: 'home' },
+  { to: '/evento', label: 'Evento', icon: 'evento' },
+  { to: '/playbook', label: 'Playbook', icon: 'playbook' },
+  { to: '/jogo', label: 'Jogo', icon: 'jogo' },
+]
+
+const TIME_NAV: readonly NavItem[] = [{ to: '/elenco', label: 'Elenco', icon: 'elenco' }]
+
+const CONTA_NAV: readonly NavItem[] = [{ to: '/perfil', label: 'Perfil', icon: 'perfil' }]
+
+const PLAYER_NAV: readonly NavItem[] = [...CAMPO_NAV, ...CONTA_NAV]
+const STAFF_NAV: readonly NavItem[] = [...CAMPO_NAV, ...TIME_NAV, ...CONTA_NAV]
+
+const MENU_EXIT_DURATION_MS = 220
+
+function prefersReducedMotion(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return false
+  }
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
 
 function isActive(to: string, pathname: string) {
   if (to === '/') {
@@ -27,90 +52,199 @@ function isActive(to: string, pathname: string) {
 export function AppShell() {
   const { state } = useAuth()
   const location = useLocation()
+  const [menuOpenedOnPath, setMenuOpenedOnPath] = useState<string | null>(null)
+  const [isClosing, setIsClosing] = useState(false)
+  const closeTimerRef = useRef<number | null>(null)
+
+  const isProfileRoute = location.pathname.startsWith('/perfil')
+  const isMenuMounted = isProfileRoute && menuOpenedOnPath === location.pathname
+  const menuState: ProfileMenuState = !isMenuMounted
+    ? 'closed'
+    : isClosing
+      ? 'closing'
+      : 'open'
+  const isProfileMenuOpen = menuState === 'open'
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current)
+      }
+    }
+  }, [])
+
+  const setOpen = useCallback(
+    (open: boolean) => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current)
+        closeTimerRef.current = null
+      }
+
+      if (open) {
+        setIsClosing(false)
+        setMenuOpenedOnPath(location.pathname)
+        return
+      }
+
+      if (menuOpenedOnPath !== location.pathname) {
+        setIsClosing(false)
+        setMenuOpenedOnPath(null)
+        return
+      }
+
+      if (prefersReducedMotion()) {
+        setIsClosing(false)
+        setMenuOpenedOnPath(null)
+        return
+      }
+
+      setIsClosing(true)
+      closeTimerRef.current = window.setTimeout(() => {
+        setMenuOpenedOnPath(null)
+        setIsClosing(false)
+        closeTimerRef.current = null
+      }, MENU_EXIT_DURATION_MS)
+    },
+    [location.pathname, menuOpenedOnPath],
+  )
+
+  const toggle = useCallback(() => {
+    setOpen(!isProfileMenuOpen)
+  }, [isProfileMenuOpen, setOpen])
+
+  const profileMenuValue = useMemo(
+    () => ({
+      isOpen: isProfileMenuOpen,
+      menuState,
+      setOpen,
+      toggle,
+    }),
+    [isProfileMenuOpen, menuState, setOpen, toggle],
+  )
 
   const user = state.status === 'authenticated' ? state.user : null
   const isStaff = user?.role === 'staff'
   const isPending = user?.approvalState === 'pendente'
   const navItems = isStaff ? STAFF_NAV : PLAYER_NAV
 
-  return (
-    <div className="app-shell" data-slot="app-shell">
-      <a href="#conteudo-principal" className="skip-link">
-        Pular para o conteúdo principal
-      </a>
+  const roleSummary = user
+    ? user.role === 'staff'
+      ? user.subRoles.length > 0
+        ? user.subRoles.map((role) => SUBROLE_LABELS[role] ?? role).join(', ')
+        : 'Staff'
+      : 'Jogador'
+    : 'Carregando...'
 
-      <nav className="app-sidebar" data-slot="sidebar" aria-label="Navegação principal desktop">
-        <div>
-          <div className="sidebar-team-header">
-            <div className="sidebar-team-name">
-              <span aria-hidden="true">⚓</span>
-              <span>Navigators</span>
+  const sidebarGroups: Array<{ label: string; items: readonly NavItem[] }> = isStaff
+    ? [
+        { label: 'CAMPO', items: CAMPO_NAV },
+        { label: 'TIME', items: TIME_NAV },
+        { label: 'CONTA', items: CONTA_NAV },
+      ]
+    : [
+        { label: 'CAMPO', items: CAMPO_NAV },
+        { label: 'CONTA', items: CONTA_NAV },
+      ]
+
+  const shellClassName = isProfileMenuOpen ? 'app-shell app-shell--menu-open' : 'app-shell'
+  const sidebarClassName = isProfileRoute ? 'app-sidebar app-sidebar--collapsed' : 'app-sidebar'
+
+  return (
+    <ProfileMenuContext.Provider value={profileMenuValue}>
+      <div className={shellClassName} data-slot="app-shell">
+        <a href="#conteudo-principal" className="skip-link">
+          Pular para o conteúdo principal
+        </a>
+
+        <nav
+          className={sidebarClassName}
+          data-slot="sidebar"
+          data-collapsed={isProfileRoute ? 'true' : 'false'}
+          aria-label="Navegação principal desktop"
+        >
+          <div className="sidebar-top">
+            <div className="sidebar-team-header">
+              <div className="sidebar-team-name" title="Navigators">
+                <NavigatorsMark />
+                <span className="sidebar-team-name__label">Navigators</span>
+              </div>
             </div>
-            <div className="sidebar-user-meta">
-              {user ? (
-                <>
-                  Papel: {user.role === 'staff' ? 'Staff' : 'Jogador'}
-                  {isPending && ' • Cadastro Pendente'}
-                </>
-              ) : (
-                'Carregando...'
+
+            <div className="sidebar-nav-groups">
+              {sidebarGroups.map((group) => (
+                <div key={group.label} className="sidebar-nav-group">
+                  <p className="sidebar-nav-group-label">{group.label}</p>
+                  <ul className="sidebar-nav-list">
+                    {group.items.map((item) => (
+                      <li key={item.to}>
+                        <NavLink
+                          to={item.to}
+                          className="nav-item-btn"
+                          aria-label={item.label}
+                          title={item.label}
+                          aria-current={isActive(item.to, location.pathname) ? 'page' : undefined}
+                        >
+                          <NavIcon name={item.icon} size={20} strokeWidth={1.5} />
+                          <span className="nav-item-btn__label">{item.label}</span>
+                        </NavLink>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {user && (
+            <div
+              className="sidebar-profile-card"
+              data-slot="profile-card"
+              title={user.name ?? user.email}
+            >
+              <Avatar alt={user.name ?? user.email} size="default" />
+              <div data-slot="profile-card-details">
+                <span data-slot="profile-card-name">{user.name ?? user.email}</span>
+                <span data-slot="profile-card-body">{roleSummary}</span>
+              </div>
+              {isPending && (
+                <span className="sidebar-profile-card__badge">
+                  <Badge variant="unavailable">Pendente</Badge>
+                </span>
               )}
             </div>
-          </div>
+          )}
+        </nav>
 
-          <ul className="sidebar-nav-list">
-            {navItems.map((item) => (
-              <li key={item.to}>
-                <NavLink
-                  to={item.to}
-                  className="nav-item-btn"
-                  aria-current={isActive(item.to, location.pathname) ? 'page' : undefined}
-                >
-                  <span className="nav-item-btn__label">{item.label}</span>
-                </NavLink>
-              </li>
-            ))}
-          </ul>
+        <div className="app-main-wrapper">
+          <TopBar />
+          <main
+            id="conteudo-principal"
+            className={isProfileRoute ? 'app-main app-main--flush' : 'app-main'}
+            tabIndex={-1}
+          >
+            <Outlet />
+          </main>
         </div>
 
-        {user && (
-          <div className="sidebar-profile-card" data-slot="profile-card">
-            <Avatar alt={user.name ?? user.email} size="default" />
-            <div data-slot="profile-card-details">
-              <span data-slot="profile-card-name">{user.name ?? user.email}</span>
-              <span data-slot="profile-card-body">
-                {user.role === 'staff' ? 'Staff' : 'Jogador'}
-                {user.subRoles.length > 0 && ` • ${user.subRoles.join(', ')}`}
-              </span>
-            </div>
-            {isPending ? (
-              <Badge variant="unavailable">Pendente</Badge>
-            ) : (
-              <Badge variant="available">Ativo</Badge>
-            )}
-          </div>
-        )}
-      </nav>
-
-      <div className="app-main-wrapper">
-        <TopBar />
-        <main id="conteudo-principal" className="app-main" tabIndex={-1}>
-          <Outlet />
-        </main>
+        <nav
+          className="app-bottom-nav"
+          data-slot="bottom-nav"
+          aria-label="Navegação principal mobile"
+        >
+          {navItems.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              className="bottom-nav-btn"
+              aria-label={item.label}
+              aria-current={isActive(item.to, location.pathname) ? 'page' : undefined}
+            >
+              <NavIcon name={item.icon} size={24} strokeWidth={1.8} />
+              <span className="sr-only">{item.label}</span>
+            </NavLink>
+          ))}
+        </nav>
       </div>
-
-      <nav className="app-bottom-nav" data-slot="bottom-nav" aria-label="Navegação principal mobile">
-        {navItems.map((item) => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            className="bottom-nav-btn"
-            aria-current={isActive(item.to, location.pathname) ? 'page' : undefined}
-          >
-            <span>{item.label}</span>
-          </NavLink>
-        ))}
-      </nav>
-    </div>
+    </ProfileMenuContext.Provider>
   )
 }

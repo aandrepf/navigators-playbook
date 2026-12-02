@@ -65,7 +65,8 @@ test.describe('Operação por teclado', () => {
     await page.keyboard.press('Enter')
 
     await expect(page).toHaveURL(/\/perfil$/)
-    await expect(page.getByRole('button', { name: 'Sair da conta' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Meu Perfil', exact: true })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Meu Perfil' })).toBeVisible()
   })
 })
 
@@ -74,10 +75,17 @@ test.describe('Landmarks e títulos', () => {
     await openAs(page, jogador)
     await expect(page.getByRole('heading', { name: 'Próximos Eventos' })).toBeVisible()
 
-    await expect(page.getByRole('banner')).toBeVisible()
+    const viewport = page.viewportSize()
+    if (viewport && viewport.width >= 1024) {
+      await expect(page.getByRole('navigation', { name: 'Navegação principal desktop' })).toContainText(
+        'Navigators',
+      )
+    } else {
+      await expect(page.getByRole('banner')).toBeVisible()
+      await expect(page.getByRole('heading', { level: 1, name: 'Navigators' })).toBeVisible()
+    }
     await expect(page.getByRole('main')).toBeVisible()
     await expect(page.getByRole('navigation', { name: /Navegação principal/ })).toBeVisible()
-    await expect(page.getByRole('heading', { level: 1, name: 'SnapIn' })).toBeVisible()
     await expect(page.getByRole('heading', { level: 2, name: 'Playbook' })).toBeVisible()
   })
 

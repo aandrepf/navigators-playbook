@@ -34,6 +34,7 @@ export type AuthContextValue = {
   }) => Promise<User>
   loginWithPasskey: (credential: unknown) => Promise<User>
   requestEmailCode: (email: string) => Promise<void>
+  updatePositions: (positions: string[]) => Promise<User>
   logout: () => Promise<void>
 }
 
@@ -94,6 +95,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [],
   )
 
+  const updatePositions = useCallback(async (positions: string[]) => {
+    const { user } = await api.me.updatePositions(positions)
+    setState({ status: 'authenticated', user })
+    return user
+  }, [])
+
   const logout = useCallback(async () => {
     await api.auth.logout()
     setState({ status: 'unauthenticated' })
@@ -107,9 +114,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       completeGoogleOnboarding,
       loginWithPasskey,
       requestEmailCode,
+      updatePositions,
       logout,
     }),
-    [state, refresh, loginWithEmail, completeGoogleOnboarding, loginWithPasskey, requestEmailCode, logout],
+    [
+      state,
+      refresh,
+      loginWithEmail,
+      completeGoogleOnboarding,
+      loginWithPasskey,
+      requestEmailCode,
+      updatePositions,
+      logout,
+    ],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

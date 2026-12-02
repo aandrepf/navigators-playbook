@@ -49,9 +49,25 @@ Extraídos diretamente das 3 coleções de variáveis da sessão autenticada do 
 > 2. Rótulo textual explícito em português;
 > 3. Borda com estilo diferenciado (sólida para confirmado/disponível, tracejada para pendente/sem resposta, dupla/acentuada para lesionado/erro).
 
+#### 2.1.1. Preferência de Aparência (Modo `light` / `system` / `dark` e Cores do Clube)
+
+Configurável em **Perfil → Aparência** (`D3` `26:369` / `M3` `26:521`, salva localmente por usuário neste aparelho):
+
+| Token Customizável | Valor Padrão | Uso e Garantia de Contraste WCAG 2.1 AA |
+| :--- | :--- | :--- |
+| `--club-primary` | `#0F2D52` | Botões primários, pílula da aba/item ativo na navegação e marca `NavigatorsMark`. O texto sobre `--club-primary` (`--club-primary-foreground`) deve ser calculado por luminância relativa (escolhendo `#FFFFFF` ou `#111827`) garantindo razão `>= 4.5:1` (WCAG AA). |
+| `--club-secondary` | `#EAB308` | Destaques, badges e acentos visuais do clube. O texto sobre `--club-secondary` (`--club-secondary-foreground`) também é resolvido por luminância (`#111827` sobre `#EAB308`, contraste `> 10:1` AAA) sem alterar cores semânticas de status (`disponivel`, `indisponivel`, `lesionado`, `reformado`, erro). |
+
+- **Resolução do modo de cor (`themePreference`: `'light' | 'system' | 'dark'` — rótulos na UI: `Light`, `Sistema`, `Dark`)**:
+  - `light` (`Light`) → aplica `[data-theme="light"]`;
+  - `dark` (`Dark`) → aplica `[data-theme="dark"]`;
+  - `system` (`Sistema`, *padrão*) → observa `window.matchMedia('(prefers-color-scheme: dark)')` e resolve dinamicamente para `[data-theme="dark"]` ou `[data-theme="light"]`, preservando os pares de contraste AA em ambos os modos.
+- **Restaurar padrão**: retorna `themePreference = 'system'`, `--club-primary = #0F2D52` e `--club-secondary = #EAB308`.
+
 ### 2.2. Tipografia
 
-- `--font-sans`: `'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif`
+- `--font-sans`: `'Oxygen', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif` (fonte padrão identificada do InvoiceXpress, pesos `Regular 400` e `Bold 700`)
+- `--font-heading`: `'Oxygen', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif`
 - `--font-mono`: `'JetBrains Mono', 'SFMono-Regular', Consolas, monospace` (usada em códigos de verificação, versão de jogada `v3`, situação de down e distância `3rd & 7`, contadores e prazos)
 - `font-variant-numeric: tabular-nums` aplicado a todas as tabelas, contadores de presença/marcação e cronômetros de prazo.
 
@@ -110,9 +126,9 @@ Extraídos diretamente das 3 coleções de variáveis da sessão autenticada do 
 
 | Breakpoint | Faixa | Navegação Principal | Grade de Conteúdo |
 | :--- | :--- | :--- | :--- |
-| **Mobile (Base)** | `320px – 767px` | Barra inferior fixa (`height: calc(64px + env(safe-area-inset-bottom))`) | 1 coluna fluida, margem lateral `16px`, gap `12px` |
+| **Mobile (Base)** | `320px – 767px` | Barra inferior fixa **somente ícone** (`height: calc(64px + env(safe-area-inset-bottom))`), um ícone por destino e alvo `>= 44×44px` | 1 coluna fluida, margem lateral `16px`, gap `12px` |
 | **Tablet** | `768px – 1023px` | Barra inferior fixa ou rail compacto | 8 colunas, margem `24px`, cartões em 2 colunas |
-| **Desktop** | `>= 1024px` | Navegação lateral esquerda fixa (`width: 264px`) | 12 colunas (`max-width: 1200px`), gap `24px`, mestre-detalhe para Playbook e Game Plan |
+| **Desktop** | `>= 1024px` | Navegação lateral esquerda fixa (`width: 264px`), cada item com **ícone + rótulo** | 12 colunas (`max-width: 1200px`), gap `24px`, mestre-detalhe para Playbook e Game Plan |
 
 ### 3.2. Áreas Seguras do iOS (PWA `standalone`)
 
@@ -137,6 +153,33 @@ No modo instalado na tela inicial (`display: standalone`), o layout aplica:
   4. **Jogo** (disponibilidade consolidada cruzada com status do elenco + montagem e ordenação do game plan com notas)
   5. **Elenco** *(exclusivo staff)* (lista completa do elenco, filtros por unidade/posição/status, edição de status do elenco, observação, data prevista de retorno para lesionado, pré-cadastro de jogador e fila de aprovação de staff para head coach)
   6. **Perfil** (subpapéis atribuídos, notificações, contato e sessão)
+
+### 3.4. Ícones de Navegação (Sidebar Desktop e Footer Mobile)
+
+Regra aplicada no **Figma `Navs Playbook`** (`6Ix8cUX0Xaj2Q44w7A1YQC`, página `0:1` — quadros `D1`/`D2` e `M1`/`M2`/`M4`/`M5` + biblioteca na Section `Componentes` `19:280`):
+
+- **Conjunto único**: ícones **Lucide** (`Icon/Navigation` `19:412`, mesmo traço arredondado, `fill: none`), um por destino, sem misturar bibliotecas:
+
+| Destino | Ícone Lucide | Path de referência |
+| :--- | :--- | :--- |
+| Home | `house` | `M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z` + `9 22 9 12 15 12 15 22` |
+| Evento | `calendar` | `rect 3 4 18 18 rx2` + linhas `16 2→6`, `8 2→6`, `3 10→21` |
+| Playbook | `book-open` | dois arcos de livro abertos (Lucide `book-open`) |
+| Jogo | `compass` | `circle cx12 cy12 r10` + `polygon 16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88` |
+| Elenco | `users` | `M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2` + `circle 9 7 r4` + `M23 21…` + `M16 3.13…` |
+| Perfil | `user` | `M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2` + `circle 12 7 r4` |
+
+- **Sidebar desktop (`D1`/`D2` e `Nav/SidebarItem` `19:558`)**: item = ícone `20×20` + rótulo `Oxygen 14px`, gap `8px`, alinhados ao centro vertical (`184×44`); tom inativo `#374151`, ativo `#FFFFFF` sobre a pílula `#0F2D52` (`radius: 13`). Todos os itens de primeiro nível têm ícone (`D1` Staff: 6 itens; `D2` Jogador: 5 itens sem `Elenco`; o submenu de conta em `D2` permanece textual).
+- **Footer mobile (`M1`/`M2`/`M4`/`M5` e `Nav/BottomNavTab` `19:569`)**: **somente ícone** `24×24`, sem rótulo visível (`0` nós `TEXT` no Figma); o nome acessível no app vem de `aria-label`/texto `sr-only`. Cada aba mantém `>= 44×44px` (`71×44` nas 5 abas de jogador em `M1`/`M2`; `58×44` nas 6 abas de staff em `M4`/`M5`, gap `4px`) e o item ativo usa pílula preenchida `#0F2D52` com ícone branco `#FFFFFF`. `M2-Menu` (drill-down de configurações em tela cheia) não exibe `BottomNav`.
+- **Constantes**: espessura de traço proporcional (`1,5px` no `20×20` desktop / `1,8px` no `24×24` mobile), `stroke-linecap`/`stroke-linejoin: round` e tamanho fixo por contexto (`20×20` desktop / `24×24` mobile).
+
+### 3.5. Fluxo Obrigatório Component-First no Figma (`Navs Playbook`)
+
+A partir do **Card 04**, o arquivo Figma **`Navs Playbook`** (`6Ix8cUX0Xaj2Q44w7A1YQC`, página `0:1`) adota estritamente o fluxo **Component-First**:
+
+1. **Antes de criar ou alterar qualquer nova tela ou bloco de UI**, crie ou atualize primeiro os componentes reutilizáveis necessários dentro da Section **`Componentes`** (`19:280`) como `COMPONENT` ou `COMPONENT_SET` reais do Figma (com tipografia `Oxygen` 400/700 e tokens oficiais).
+2. **Monte ou evolua as telas usando instâncias** desses componentes, preservando consistência de variantes, estados (`Default`, `Active`, `Disabled`, `Error`, `Loading`, `Empty`) e alvos de toque `>= 44×44px`.
+3. **Registre os Node IDs reais** de novos componentes ou variantes em [`FIGMA-COMPONENT-INVENTORY.md`](./FIGMA-COMPONENT-INVENTORY.md).
 
 ---
 
@@ -200,9 +243,12 @@ Antes de entregar qualquer protótipo ou especificação de tela para implementa
 - [x] **Motion restraint, transições específicas e imagens**: durações curtas (`150ms`/`220ms`), `@media (prefers-reduced-motion: reduce)` ativo, zero ocorrências de `transition: all`, diagramas/imagens com proporção reservada (sem CLS), contorno interno sutil e zoom via `<dialog>` nativo acessível.
 - [x] **Veredito do Gate**: **`Approve`** (`S0 = 0`, `S1 = 0`, `S2 <= 2`), sem introduzir Tailwind, Motion ou dependências externas.
 
-### 6.1. Como abrir o protótipo navegável
+### 6.1. Fonte Visual Ativa (Figma `Navs Playbook`) e Protótipo HTML Legado Congelado
 
-O protótipo em `docs/design/prototype/` é HTML + CSS puro, sem etapa de build e sem dependências externas. Para abrir diretamente no navegador:
+> **Decisão oficial (Card 04 em diante)**: o arquivo **Figma `Navs Playbook`** (`6Ix8cUX0Xaj2Q44w7A1YQC`, página `0:1` — incluindo a Section `Componentes` `19:280` e as Sections de telas) é a **única fonte visual ativa** do projeto.
+> O diretório `docs/design/prototype/` permanece preservado apenas como **legado congelado (Cards 01–03)** para referência histórica e não recebe mais alterações de UI.
+
+Para consultar localmente o protótipo HTML/CSS legado (Cards 01–03), sem build e sem dependências externas:
 
 ```sh
 # Opção 1: abrir o arquivo diretamente no navegador padrão (macOS)
@@ -273,7 +319,7 @@ Todos os componentes seguem a convenção `data-slot="<component>"`, `data-varia
   - [ ] Modal/gaveta de edição de jogador pelo Staff: alterar **status do elenco** (`disponivel`, `indisponivel`, `lesionado`, `reformado`), registrar **observação** (ex.: suspensão ou motivo pontual) e informar **data prevista de retorno** quando `lesionado` (histórias 15–17, 19).
   - [ ] Ação `"Registrar jogador no elenco"` para pré-cadastrar quem ainda não criou conta no app (história 77).
   - [ ] **Exclusivo Head Coach**: fila de cadastros de staff **pendentes** com botões `Aprovar` e `Recusar`, concessão cumulativa do subpapel de **coordenador de special teams** e remoção do papel de staff (histórias 9, 10, 75, 76).
-  - [ ] Nota: a consulta somente leitura do elenco pelos jogadores (histórias 13 e 14: ver companheiros com posições, unidades e status do elenco, sem observações internas nem justificativas) fica acessível a partir de um botão secundário `"Ver companheiros de unidade"` dentro do Perfil/Jogo, mantendo a aba **Elenco** da barra de navegação exclusiva do staff conforme exigido pelo spec ("A aba Elenco não aparece para jogador").
+  - [ ] Nota: por decisão de produto (2026-12-01), a antiga consulta somente leitura do elenco no Perfil/Jogo (botão `"Ver companheiros de unidade"`, histórias 13 e 14) foi **removida por completo**, sem link de substituição; a lista de companheiros existe apenas na tela **Elenco**, cuja aba permanece exclusiva do staff conforme o spec ("A aba Elenco não aparece para jogador"). O impacto nas histórias 13/14 está em `OPEN-QUESTIONS.md` (OQ-01).
 
 - [ ] **6. Perfil (`screens/perfil.md`)**
   - [ ] Exibir dados da conta (nome, e-mail verificado, papel e subpapéis quando staff).

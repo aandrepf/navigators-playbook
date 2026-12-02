@@ -1,9 +1,9 @@
 // Servidor do web para a suíte E2E.
 //
-// Reaproveita o projeto `apps/web` sem alterá-lo e adiciona o proxy de /auth e
-// /staff para a API. O app chama a API por caminho relativo (mesmo origin,
-// cookie httpOnly), então em dev o proxy é o que faz o browser falar com a API.
-// Sem este proxy o Vite responde o index.html para /auth/session.
+// Reaproveita o projeto `apps/web` sem alterá-lo e adiciona o proxy de /auth,
+// /staff, /roster, /me e /health para a API. O app chama a API por caminho
+// relativo (mesmo origin, cookie httpOnly), então em dev o proxy é o que faz
+// o browser falar com a API. Sem este proxy o Vite responde o index.html.
 
 import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
@@ -20,6 +20,8 @@ export default defineConfig({
     proxy: {
       '/auth': { target: API_URL, changeOrigin: false },
       '/staff': { target: API_URL, changeOrigin: false },
+      '/roster': { target: API_URL, changeOrigin: false },
+      '/me': { target: API_URL, changeOrigin: false },
       '/health': { target: API_URL, changeOrigin: false },
     },
   },

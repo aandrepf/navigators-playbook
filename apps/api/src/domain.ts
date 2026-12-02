@@ -61,6 +61,17 @@ export function isRole(value: unknown): value is Role {
   return typeof value === 'string' && (ROLES as readonly string[]).includes(value);
 }
 
+export function isUnit(value: unknown): value is Unit {
+  return typeof value === 'string' && (UNITS as readonly string[]).includes(value);
+}
+
+export function isRosterStatus(value: unknown): value is RosterStatus {
+  return (
+    typeof value === 'string' &&
+    (ROSTER_STATUSES as readonly string[]).includes(value)
+  );
+}
+
 /** Representação pública de um usuário (nunca inclui justificativa nem segredos). */
 export interface PublicUser {
   id: string;
@@ -72,6 +83,23 @@ export interface PublicUser {
   isAdmin: boolean;
   /** Subpapéis do staff (vazio para jogador). */
   subRoles: StaffSubrole[];
+  positions: PlayerPosition[];
+  units: Unit[];
+  /** Status no elenco (`null` para staff). */
+  rosterStatus: RosterStatus | null;
+  rosterNote: string | null;
+  expectedReturnAt: string | null;
+}
+
+/** Jogador do elenco retornado em `GET /roster` (nunca inclui justificativas nem segredos). */
+export interface RosterPlayer {
+  id: string;
+  userId: string;
+  name: string | null;
+  email: string;
+  rosterStatus: RosterStatus;
+  note: string | null;
+  expectedReturnAt: string | null;
   positions: PlayerPosition[];
   units: Unit[];
 }

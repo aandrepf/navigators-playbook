@@ -20,6 +20,16 @@ export default defineConfig(({ mode }) => {
           changeOrigin: true,
           secure: false,
         },
+        '/roster': {
+          target: apiTarget,
+          changeOrigin: true,
+          secure: false,
+        },
+        '/me': {
+          target: apiTarget,
+          changeOrigin: true,
+          secure: false,
+        },
       },
     },
     test: {

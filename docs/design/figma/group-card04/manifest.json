@@ -1,0 +1,8 @@
+{
+  "name": "Card 04 — Agrupar frames em Sections",
+  "id": "card04-group-frames-local",
+  "api": "1.0.0",
+  "main": "code.js",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page"
+}

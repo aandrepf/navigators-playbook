@@ -12,6 +12,7 @@ import type { Database } from './db/types.js';
 import { HttpError } from './errors.js';
 import { createMailer, type Mailer } from './mail/mailer.js';
 import { setupAuth } from './plugins/auth.js';
+import { rosterRoutes } from './roster/routes.js';
 import { staffRoutes } from './staff/routes.js';
 
 export interface BuildAppOptions {
@@ -75,6 +76,7 @@ export async function buildApp(opts: BuildAppOptions): Promise<FastifyInstance> 
 
   await app.register(authRoutes, { db, config, mailer, google, passkey });
   await app.register(staffRoutes, { db, config });
+  await app.register(rosterRoutes, { db, config });
 
   return app;
 }

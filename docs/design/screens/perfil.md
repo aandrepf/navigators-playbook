@@ -2,29 +2,35 @@
 
 ## 1. Objetivo
 
-Permitir que qualquer membro do time gerencie seus próprios dados e preferências de uso: para o **jogador**, consultar como seu **status do elenco** está registrado pelo staff, visualizar e corrigir suas **unidades** (`Ofensiva`, `Defesa` ou `Ambas`) e suas **posições** (múltiplas), e consultar a lista somente leitura de companheiros do elenco; para **jogador e staff**, controlar quais **notificações** recebe por Web Push (com aviso de instalação na tela inicial e e-mail como fallback), entrar em contato com o staff quando não consegue responder a um evento, **sair da conta** em aparelho compartilhado ou **apagar a própria conta**.
+Permitir que qualquer membro do time gerencie seus próprios dados e preferências de uso: para o **jogador**, consultar como seu **status do elenco** está registrado pelo staff, visualizar e corrigir suas **unidades** (`Ofensiva`, `Defesa` ou `Ambas`) e suas **posições** (múltiplas); para **jogador e staff**, controlar quais **notificações** recebe por Web Push (com aviso de instalação na tela inicial e e-mail como fallback), entrar em contato com o staff quando não consegue responder a um evento, **sair da conta** em aparelho compartilhado ou **apagar a própria conta**.
 
-Histórias do spec atendidas: `4`, `5`, `6`, `11`, `12`, `13`, `14`, `20`, `72`, `73`, `74`, `78`, `79`.
+Histórias do spec atendidas: `4`, `5`, `6`, `11`, `12`, `20`, `72`, `73`, `74`, `78`, `79`.
+
+> **Decisão de produto (2026-12-01)**: a consulta à lista de companheiros foi **removida por completo** do Perfil — não existe mais modal, gaveta nem link de substituição. Companheiros do elenco passam a ser acessados **apenas** pela tela **Elenco** (`screens/elenco.md`). Com isso, as histórias `13` e `14` deixam de ser atendidas para o jogador (a aba Elenco continua exclusiva do staff); ver `OPEN-QUESTIONS.md`.
 
 ---
 
 ## 2. Hierarquia Visual e Layout
 
-### Mobile (`320px–767px`) — Cartões Temáticos Empilhados
-1. **Cartão de Identidade e Papel**:
-   - Nome completo, e-mail verificado (`✓ Confirmado`), método de acesso vinculado (`Código por e-mail` / `Conta Google`), **papel** (`Jogador` ou `Staff`) e, quando staff, seus **subpapéis** ativos (ex.: `Coordenador Ofensivo + Coordenador de Special Teams`).
-2. **Cartão de Meu Status do Elenco (Visível para Jogador — História 20)**:
-   - Exibe em destaque e em modo somente leitura o **status do elenco** atual atribuído pelo staff (`✓ Disponível`, `! Indisponível`, `+ Lesionado` com data prevista de retorno, ou `— Reformado`) e a eventual observação cadastral.
-   - Nota explicativa: `"Seu status do elenco é atualizado pelo staff. Caso precise comunicar uma lesão ou mudança cadastral, fale com o staff abaixo."`
-3. **Cartão de Unidades e Posições em Campo (Editável pelo Jogador — Histórias 4, 5, 6)**:
-   - Seletor de **Unidade de atuação**: `Ofensiva`, `Defesa` ou `Ambas (Ofensiva e Defesa)` + indicação automática de que `Special teams` faz parte do playbook aberto a todo o time.
-   - Seletor múltiplo de **Posições** (chips selecionáveis com `min-height: 44px` e `aria-pressed="true|false"`):
-     - Ofensiva: `QB`, `RB`, `FB`, `WR`, `TE`, `OL (LT/LG/C/RG/RT)`
-     - Defesa: `DL (DE/DT/NT)`, `LB (MLB/OLB)`, `CB`, `S (FS/SS)`
-     - Special teams: `K`, `P`, `LS`, `KR/PR`, `Gunner`
-   - Botão `"Salvar unidades e posições"` (atualiza imediatamente quais jogadas do playbook são exibidas para o jogador).
-   - Botão secundário `"Ver companheiros do elenco (posições e status)"` que abre a lista somente leitura do elenco para o jogador (atendendo às histórias `13` e `14` sem expor a aba administrativa de Elenco).
-4. **Cartão de Notificações Web Push e E-mail (Histórias 72, 73, 74)**:
+> **Tipografia**: Toda a tela e o sistema utilizam a família tipográfica **`Oxygen`** (pesos `Regular 400` e `Bold 700`), padrão visual do InvoiceXpress adotado no design do Navs Playbook.
+
+### Mobile (`320px–767px`) — Cartões Temáticos Empilhados, Botão Externo `"Guardar"` e Footer Somente Ícone
+
+> O rodapé mobile usa navegação **somente por ícone** (Home, Evento, Playbook, Jogo, Perfil), com `>= 44×44px` por aba e **Perfil** destacado em pílula `#0F2D52`; o rótulo permanece apenas como nome acessível (`aria-label`/`sr-only`).
+1. **Cartão Principal de Perfil (`ProfileMainContainer`) — Dados no Elenco + Posições em Campo**:
+   - **Seção 1 — Dados no elenco (Somente Leitura — História 20)**:
+     - Exibe em destaque e em modo somente leitura o **status do elenco** atual atribuído pelo staff (`✓ Disponível`, `! Indisponível`, `+ Lesionado` com data prevista de retorno, ou `— Reformado`).
+     - Campos em leitura: Nome completo, e-mail verificado (`✓ Confirmado`), **papel** (`Jogador` ou `Staff`, com seus **subpapéis** ativos quando staff) e **unidades liberadas** derivadas das posições aprovadas (`Ofensiva`, `Defesa` e `Special teams` aberta a todo o time).
+   - **Seção 2 — Posições em campo (Editável pelo Jogador — Histórias 4, 5, 6, 7, 8)**:
+     - Pílulas de estado de validação das posições atuais (ex.: `✓ WR — Aprovada`, `CB — Aguardando validação`).
+     - Seletor múltiplo de **Posições** (chips selecionáveis com `min-height: 44px` e `aria-pressed="true|false"`):
+       - Ofensiva: `QB`, `RB`, `FB`, `WR`, `TE`, `OL (LT/LG/C/RG/RT)`
+       - Defesa: `DL (DE/DT/NT)`, `LB (MLB/OLB)`, `CB`, `S (FS/SS)`
+       - Special teams: `K`, `P`, `LS`, `KR/PR`, `Gunner` (atribuídas pelo staff; `Special teams` é sempre aberta a todo o time).
+2. **Linha de Salvamento Geral Fora do Card (`ProfileExternalSaveRow`)**:
+   - Posicionada **abaixo e por fora** do `ProfileMainContainer` (`ProfileExternalSaveRow`, alinhada à direita).
+   - Contém o botão primário **`"Guardar"`** (`min-height: 44px`, fonte `Oxygen Bold 700`), que atua como salvamento geral das alterações de Meu Perfil (como seleção/solicitação de posições e preferências editáveis) sem ficar preso dentro de uma subseção do card.
+3. **Cartão de Notificações Web Push e E-mail (Histórias 72, 73, 74)**:
    - Indicador do estado do dispositivo atual:
      - Se ainda não instalado como PWA na tela inicial (especialmente iOS): banner informativo `"Para receber notificações push no celular, instale o app na tela inicial"` com botão `"Como instalar na tela inicial"`.
      - Botão de gesto explícito: `"Ativar notificações push neste aparelho"`.
@@ -35,20 +41,46 @@ Histórias do spec atendidas: `4`, `5`, `6`, `11`, `12`, `13`, `14`, `20`, `72`,
      - *(Exclusivo Staff)* `Jogador respondeu ou justificou ausência em evento` (história 70)
      - *(Exclusivo Head Coach)* `Novo cadastro de staff aguardando aprovação` (história 71)
    - Nota sobre rede de segurança: `"Quando o Web Push não estiver disponível no seu aparelho, os avisos importantes serão enviados por e-mail."` (história 73).
-5. **Cartão de Suporte e Canal com o Staff (História 78)**:
+4. **Cartão de Suporte e Canal com o Staff (História 78)**:
    - Bloco `"Não conseguiu responder a um evento ou precisa falar com o staff?"` com campo de mensagem curta / assunto e botão `"Enviar mensagem ao staff"`.
-6. **Cartão de Acesso Rápido (Passkey — WebAuthn / Card 03)**:
+5. **Cartão / Seção de Acesso Rápido (Passkey — WebAuthn / Card 03)**:
    - Permite cadastrar uma credencial biométrica/dispositivo (`WebAuthn`) para login sem senha na tela de entrada (`"Entrar com Passkey"`).
-   - Botão primário/secundário de ação: **`"Ativar Passkey neste aparelho"`** (`min-height: 44px`).
+   - Ação: **`"Ativar Passkey neste aparelho"`** (`min-height: 44px`).
    - Lista as passkeys já cadastradas na conta do usuário (identificação do aparelho/chave e data de registro) com botão **`"Remover"`** por item e feedback acessível (`role="status"` ao ativar/remover ou `role="alert"` em falha/cancelamento).
-7. **Cartão de Sessão e Privacidade (Histórias 11, 12, 79)**:
+6. **Subtela / Opção `Aparência` (`M2-Menu` → `M3` `26:521` / `D2` → `D3` `26:369`)**:
+   - **Acesso no menu do Perfil**:
+     - No mobile (`M2-Menu`), linha **`Aparência`** (`FullWidthRow: Aparência`, `26:364`, meta `"Sistema ›"`) na seção `PERFIL`, logo abaixo de `Posições em campo`, abrindo **`M3`** (`390×844`) com `MobileTopbar`, `ContentArea` empilhado em 1 coluna e `BottomNav (Jogador • 5 abas)` **somente ícone `24×24`, `0` nós `TEXT`** (`Perfil` ativo `#0F2D52`).
+     - No desktop (`D2`), item **`Aparência`** (`SubNavItem: Aparência`, `26:362`) no grupo `PERFIL` da `AccountSubSidebar`, abrindo **`D3`** (`1440×960`) com `Aparência` ativo em `#0F2D52`.
+   - **Escopo desta versão**: preferência **local por usuário neste aparelho** (persistida no dispositivo, sem sobrescrever outros usuários nem exigir permissão administrativa global).
+   - **Bloco 1 — Modo de cor (Tema)**: controle segmentado `Control/ThemeSegmented` (`26:330`, altura `>= 44px` por opção, ícones Lucide `Sun`, `Monitor`, `Moon`) com 3 opções: **`Light`**, **`Sistema`** (padrão — acompanha `prefers-color-scheme` do aparelho) e **`Dark`**.
+   - **Bloco 2 — Cor do clube (Primária e Secundária)**: dois campos `Control/ColorPickerField` (`26:347`) lado a lado no desktop (`D3`) e empilhados no mobile (`M3`), cada um combinando swatch clicável `44×44px` (gatilho do color picker nativo) + input HEX sincronizado (`min-height: 44px`, `font-size: 16px` no mobile) + texto de apoio:
+     - **Cor Primária** (padrão `#0F2D52` — botões principais, aba ativa e marca);
+     - **Cor Secundária** (padrão `#EAB308` — destaques e acentos do clube).
+   - **Bloco 3 — Pré-visualização**: cartão `Card/AppearancePreview` (`26:350`) exibindo `NavigatorsMark`, botão primário com `--club-primary` e selo de destaque com `--club-secondary`.
+   - **Linha Externa de Ação (`ProfileExternalSaveRow`)**: abaixo e por fora do card, com link **`"Restaurar padrão"`** (`Link`, sem caixa/borda, `>= 44px`, retorna para `Sistema` + `#0F2D52` / `#EAB308`) e botão primário **`"Guardar"`** (`Button Primary`, `min-height: 44px`).
+7. **Cartão / Seção de Sessão e Privacidade (Histórias 11, 12, 79)**:
    - Informação de sessão persistente (`"Você permanece conectado entre visitas neste aparelho"` — história 12).
-   - Botão secundário `"Sair da conta"` (para uso em aparelho compartilhado — história 11).
-   - Zona de perigo delimitada: botão destrutivo `"Apagar minha conta"` que abre diálogo de confirmação exigindo digitar `APAGAR` antes da exclusão definitiva (história 79).
+   - Ação secundária `"Sair da conta"` / `"Terminar sessão"` (para uso em aparelho compartilhado — história 11).
+   - Zona de perigo delimitada: ação destrutiva `"Apagar minha conta"` / `"Limpar / Apagar Conta"` que abre diálogo de confirmação exigindo digitar `APAGAR` antes da exclusão definitiva (história 79).
 
-### Desktop (`>= 1024px`) — Grade em 2 Colunas (6 + 6 colunas)
-- **Coluna Esquerda**: Identidade, Meu Status do Elenco, Unidades e Posições (ou Subpapéis do Staff) e consulta somente leitura de companheiros.
-- **Coluna Direita**: Preferências de Notificação (Web Push + E-mail), Canal de Contato com o Staff, **Acesso rápido (Passkey)** e Sessão / Exclusão de Conta.
+### Desktop (`>= 1024px`) — Sidebar Colapsável (`D2` / `D3`), Sub-navegação de Conta e `ProfileMainContainer`
+- **Navegação Lateral Principal (`Sidebar`) e Animação de Colapso (padrão InvoiceXpress)**:
+  - Fora de `/perfil`, a sidebar principal fica expandida (`~220px`, 5 itens para jogador / 6 para staff, cada um com **ícone Lucide `20×20` + rótulo `Oxygen 14px`**) e exibe a sombra lateral direita (`3px 0 6px rgba(0, 0, 0, 0.5)`).
+  - **Ao entrar em `/perfil` (`D2` / `D3`)**: a sidebar principal colapsa suavemente de **`~220px`** (com rótulos) para trilho **icon-only (`~75px`)** em **`500ms cubic-bezier(0.4, 0, 0.2, 1)`** sem sombra direita, enquanto o menu extra (**`AccountSubSidebar`**) assume a sombra lateral (`3px 0 6px rgba(0, 0, 0, 0.5)`) e desliza junto à esquerda acompanhando o encolhimento do trilho principal.
+  - **Ao sair de `/perfil`**: o menu extra (`AccountSubSidebar`) fecha e a sidebar principal volta a expandir para `~220px` com rótulos em **`500ms cubic-bezier(0.4, 0, 0.2, 1)`** (com duração reduzida sob `prefers-reduced-motion: reduce`).
+- **Coluna / Sub-sidebar de Conta (`AccountSubSidebar`)**: assume a sombra direita (`3px 0 6px rgba(0, 0, 0, 0.5)`) com atalhos de `PERFIL` (`Meu Perfil`, `Posições em campo`, `Aparência`), `SEGURANÇA & ACESSO RÁPIDO` (`Passkeys (Biometria)` com status e ação `+ Ativar Passkey neste aparelho`) e `CONTA` (`Terminar sessão`, `Limpar / Apagar Conta`), além de preferências de Notificação e Canal de Contato com o Staff.
+- **Estilo de Inputs e Botões (`InvoiceXpress`)**:
+  - **Inputs**: `min-height: 44px`, `border-radius: 12px`, padding `10px 20px`, `#FFFFFF` / borda `1px #D1D5DB`, foco com halo suave `0 0 8px #C0C1C4` (sem anel grosso escuro), e campos somente leitura / desabilitados com fill sólido `#E7EAEE`, borda `1px #E3E7EC`, texto `#6B7280` e **`opacity: 1`**.
+  - **Botão `"Guardar"` (`ProfileExternalSaveRow`)**: `min-height: 44px`, `border-radius: 12px`, padding `12px 24px`, `Oxygen Bold 14px`, sombra `drop-shadow(0 3px 1px rgba(0, 0, 0, 0.15))`. Enquanto não houver alterações pendentes (`disabled`), usa fill sólido **`#E7EAEE`** + texto **`#6B7280`** com **`opacity: 1`** (nunca lavado) mantendo a sombra; ao editar qualquer campo, habilita no estado `Primary` (`--club-primary` `#0F2D52` + texto `#FFFFFF`).
+- **Área Principal de Conteúdo (`ContentArea`)**:
+  - Em **`Meu Perfil` (`D2`)**:
+    1. `PageHeader` (`Meu Perfil` — `"Consulte seu registro no elenco e gerencie suas posições e acesso"`).
+    2. `ProfileMainContainer` (card branco com `Dados no elenco` e seção `Posições em campo` com chips de posição).
+    3. `ProfileExternalSaveRow` posicionada **abaixo e por fora** do `ProfileMainContainer`, alinhada à direita, contendo o botão primário **`"Guardar"`** para salvamento geral.
+  - Em **`Aparência` (`D3` `26:369`)**:
+    1. `PageHeader` (`Aparência` — `"Personalize o modo claro/escuro e as cores do clube neste aparelho"`).
+    2. `AppearanceMainContainer` (card branco com **Modo de cor** `Light`/`Sistema`/`Dark`, **Cor do clube** Primária + Secundária lado a lado e **Pré-visualização**).
+    3. `ProfileExternalSaveRow` abaixo e fora do card, alinhada à direita, com link **`"Restaurar padrão"`** + botão primário **`"Guardar"`**.
 
 ---
 
@@ -58,8 +90,8 @@ Histórias do spec atendidas: `4`, `5`, `6`, `11`, `12`, `13`, `14`, `20`, `72`,
 | :--- | :--- |
 | **Carregando (`loading`)** | Skeleton para o cartão de identidade, chips de posição e chaves de notificação (`aria-busy="true"`). |
 | **Vazio (`empty`)** | Quando um jogador recém-cadastrado ainda não selecionou posições: destaca o cartão de Unidades e Posições com borda de atenção (`--color-accent-new`) e mensagem `"Selecione pelo menos uma unidade e uma posição para personalizar seu playbook."` |
-| **Erro (`error`)** | 1) Tentativa de salvar sem nenhuma posição selecionada: alerta `role="alert"` (`"Escolha ao menos uma posição antes de salvar."`).<br>2) Permissão de Web Push negada no navegador: exibe instrução passo a passo para reabilitar nas configurações do navegador e confirma que o fallback por e-mail está ativo. |
-| **Sucesso (`default`)** | Banner de confirmação `"Suas unidades e posições foram atualizadas. O Playbook já reflete sua escolha."` anunciado via `aria-live="polite"`. |
+| **Erro (`error`)** | 1) Tentativa de salvar sem nenhuma posição selecionada: alerta `role="alert"` (`"Escolha ao menos uma posição antes de salvar."`).<br>2) Permissão de Web Push negada no navegador: exibe instrução passo a passo para reabilitar nas configurações do navegador e confirma que o fallback por e-mail está ativo.<br>3) **Aparência — HEX inválido**: ao digitar um código fora do padrão `#RRGGBB` no campo de Cor Primária ou Secundária, destaca o input com `aria-invalid="true"` (borda `#DC2626`), exibe `<FieldError role="alert">` (`"Informe uma cor hexadecimal válida no formato #RRGGBB."`), preserva o último swatch válido na pré-visualização e impede salvar até correção. |
+| **Sucesso (`default`)** | 1) Posições: banner `"Suas unidades e posições foram atualizadas. O Playbook já reflete sua escolha."` (`aria-live="polite"`).<br>2) **Aparência**: ao acionar `"Guardar"` (ou `"Restaurar padrão"`), aplica imediatamente o tema e `--club-primary`/`--club-secondary` no aparelho e anuncia `"Preferências de aparência salvas neste aparelho."` via `role="status"` / `aria-live="polite"`. |
 
 ---
 
@@ -68,7 +100,7 @@ Histórias do spec atendidas: `4`, `5`, `6`, `11`, `12`, `13`, `14`, `20`, `72`,
 - **Jogador**:
   - Visualiza seu próprio **status do elenco** em modo leitura (história 20).
   - Edita livremente suas **unidades** (`Ofensiva`, `Defesa` ou `Ambas`) e suas **posições** múltiplas (histórias 4, 5, 6).
-  - Consulta a lista somente leitura de companheiros do time com posições, unidades e status do elenco (histórias 13, 14).
+  - **Não** consulta companheiros pelo Perfil: a consulta ao elenco (posições, unidades e status dos companheiros) existe apenas na tela **Elenco**, exclusiva do staff.
   - Configura as 3 preferências de notificação de jogador.
 - **Staff (Coordenadores e Head Coach)**:
   - Visualiza seu papel `Staff` e seus **subpapéis** ativos (`Head Coach`, `Coordenador Ofensivo`, `Coordenador Defensivo`, `Coordenador de Special Teams`).
@@ -81,3 +113,4 @@ Histórias do spec atendidas: `4`, `5`, `6`, `11`, `12`, `13`, `14`, `20`, `72`,
 1. **Controles para editar o próprio status do elenco** (o jogador vê seu status do elenco no perfil em modo somente leitura; apenas o staff pode alterá-lo na tela Elenco — histórias 15, 20).
 2. **Chaves de notificação exclusivas do staff** (`"Receber push quando um jogador justifica ausência"` e `"Receber push quando um cadastro de staff aguarda aprovação"` — histórias 70, 71).
 3. **Seletor administrativo de subpapéis do staff**.
+4. **Qualquer acesso à lista de companheiros do elenco** (botão "Ver companheiros do elenco", modal, gaveta ou entrada de sub-navegação): removido por completo do Perfil em 2026-12-01.

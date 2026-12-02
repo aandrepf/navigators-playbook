@@ -1,5 +1,18 @@
 import { http, HttpResponse } from 'msw'
-import type { User } from '../api/client'
+import type { PlayerPosition, RosterPlayer, User } from '../api/client'
+
+const OFFENSE_POSITIONS = ['QB', 'RB', 'FB', 'WR', 'TE', 'OL'] as const
+const DEFENSE_POSITIONS = ['DL', 'LB', 'CB', 'S'] as const
+
+function mapPositionToUnit(position: string): 'ofensiva' | 'defesa' | null {
+  if ((OFFENSE_POSITIONS as readonly string[]).includes(position)) {
+    return 'ofensiva'
+  }
+  if ((DEFENSE_POSITIONS as readonly string[]).includes(position)) {
+    return 'defesa'
+  }
+  return null
+}
 
 export const mockUser: User = {
   id: 'usr-1',
@@ -12,6 +25,9 @@ export const mockUser: User = {
   subRoles: [],
   positions: [{ unit: 'ofensiva', position: 'WR', approvalState: 'aprovada' }],
   units: ['ofensiva'],
+  rosterStatus: 'disponivel',
+  rosterNote: null,
+  expectedReturnAt: null,
 }
 
 export const mockStaff: User = {
@@ -25,6 +41,9 @@ export const mockStaff: User = {
   subRoles: ['head_coach'],
   positions: [],
   units: [],
+  rosterStatus: null,
+  rosterNote: null,
+  expectedReturnAt: null,
 }
 
 export const mockPendingStaff: User = {
@@ -38,7 +57,60 @@ export const mockPendingStaff: User = {
   subRoles: [],
   positions: [],
   units: [],
+  rosterStatus: null,
+  rosterNote: null,
+  expectedReturnAt: null,
 }
+
+export const mockRosterPlayers: RosterPlayer[] = [
+  {
+    id: 'roster-1',
+    userId: 'usr-1',
+    name: 'Rafael Costa',
+    email: 'jogador@navigators.fa',
+    rosterStatus: 'disponivel',
+    note: null,
+    expectedReturnAt: null,
+    positions: [{ unit: 'ofensiva', position: 'WR', approvalState: 'aprovada' }],
+    units: ['ofensiva'],
+  },
+  {
+    id: 'roster-2',
+    userId: 'usr-4',
+    name: 'Diego Almeida',
+    email: 'diego@navigators.fa',
+    rosterStatus: 'lesionado',
+    note: 'Entorse no tornozelo esquerdo em fisioterapia',
+    expectedReturnAt: '2026-12-15T00:00:00.000Z',
+    positions: [{ unit: 'defesa', position: 'LB', approvalState: 'aprovada' }],
+    units: ['defesa'],
+  },
+  {
+    id: 'roster-3',
+    userId: 'usr-5',
+    name: 'Lucas Mendes',
+    email: 'lucas@navigators.fa',
+    rosterStatus: 'indisponivel',
+    note: 'Viagem a trabalho até sexta-feira',
+    expectedReturnAt: null,
+    positions: [{ unit: 'ofensiva', position: 'QB', approvalState: 'aprovada' }],
+    units: ['ofensiva'],
+  },
+  {
+    id: 'roster-4',
+    userId: 'usr-6',
+    name: 'Bruno Ferreira',
+    email: 'bruno@navigators.fa',
+    rosterStatus: 'reformado',
+    note: 'Acompanha treinos como veterano',
+    expectedReturnAt: null,
+    positions: [
+      { unit: 'ofensiva', position: 'OL', approvalState: 'aprovada' },
+      { unit: 'special_teams', position: 'LS', approvalState: 'aprovada' },
+    ],
+    units: ['ofensiva', 'special_teams'],
+  },
+]
 
 export const handlers = [
   http.get('/auth/session', () => {
@@ -68,6 +140,9 @@ export const handlers = [
             subRoles: [],
             positions: [],
             units: [],
+            rosterStatus: null,
+            rosterNote: null,
+            expectedReturnAt: null,
           }
         : mockUser
 
@@ -97,6 +172,70 @@ export const handlers = [
         },
       ],
     })
+  }),
+
+  http.get('/roster', ({ request }) => {
+    const url = new URL(request.url)
+    const search = url.searchParams.get('search')?.trim().toLowerCase() ?? ''
+    const unit = url.searchParams.get('unit') ?? ''
+    const status = url.searchParams.get('status') ?? ''
+
+    const filtered = mockRosterPlayers.filter((player) => {
+      if (unit && !player.units.includes(unit as RosterPlayer['units'][number])) {
+        return false
+      }
+      if (status && player.rosterStatus !== status) {
+        return false
+      }
+      if (search) {
+        const nameMatch = (player.name ?? '').toLowerCase().includes(search)
+        const emailMatch = player.email.toLowerCase().includes(search)
+        const posMatch = player.positions.some((p) => p.position.toLowerCase().includes(search))
+        if (!nameMatch && !emailMatch && !posMatch) {
+          return false
+        }
+      }
+      return true
+    })
+
+    return HttpResponse.json({ players: filtered })
+  }),
+
+  http.put('/me/positions', async ({ request }) => {
+    const body = (await request.json()) as { positions?: string[] }
+    const requested = Array.isArray(body.positions) ? body.positions : []
+
+    if (requested.length === 0) {
+      return HttpResponse.json(
+        { error: 'Escolha ao menos uma posição antes de salvar.' },
+        { status: 400 },
+      )
+    }
+
+    const unique = Array.from(new Set(requested))
+    const mappedPositions: PlayerPosition[] = []
+    for (const pos of unique) {
+      const unit = mapPositionToUnit(pos)
+      if (!unit) {
+        return HttpResponse.json({ error: `Posição inválida: ${pos}` }, { status: 400 })
+      }
+      const existing = mockUser.positions.find((p) => p.position === pos)
+      mappedPositions.push({
+        unit,
+        position: pos,
+        approvalState: existing ? existing.approvalState : 'pendente',
+      })
+    }
+
+    const units = Array.from(new Set(mappedPositions.map((p) => p.unit)))
+
+    const updatedUser: User = {
+      ...mockUser,
+      positions: mappedPositions,
+      units,
+    }
+
+    return HttpResponse.json({ user: updatedUser })
   }),
 
   http.get('/auth/google/pending', () => {
@@ -129,6 +268,9 @@ export const handlers = [
             subRoles: [],
             positions: [],
             units: [],
+            rosterStatus: null,
+            rosterNote: null,
+            expectedReturnAt: null,
           }
         : {
             id: 'usr-google-jogador',
@@ -148,6 +290,9 @@ export const handlers = [
                 approvalState: 'pendente' as const,
               })) ?? [],
             units: [],
+            rosterStatus: 'disponivel',
+            rosterNote: null,
+            expectedReturnAt: null,
           }
 
     return HttpResponse.json({ user })

@@ -4,7 +4,7 @@
 
 Oferecer ao **staff** o controle completo e atualizado do **elenco** do time: filtrar jogadores por **unidade**, **posição** e **status do elenco** (`disponivel`, `indisponivel`, `lesionado`, `reformado`), alterar o status do elenco de qualquer jogador com **observação** e **data prevista de retorno** (quando `lesionado`), acompanhar a taxa de comparecimento em treinos, pré-cadastrar jogadores que ainda não criaram conta no app e — exclusivamente para o **head coach** — aprovar ou recusar cadastros de staff **pendentes**, conceder cumulativamente o subpapel de **coordenador de special teams** e remover o papel de staff.
 
-> **Regra de navegação do spec**: A aba **Elenco** não aparece na barra de navegação para o papel **jogador**. Para atender às histórias `13` e `14` (onde o jogador consulta os companheiros do elenco com posições, unidades e status do elenco sem dados sensíveis), o jogador acessa uma gaveta somente leitura `"Ver companheiros do time"` a partir da tela de **Perfil** ou **Jogo**, enquanto a rota e a aba principal **Elenco** permanecem exclusivas do **staff**.
+> **Regra de navegação do spec**: A aba **Elenco** não aparece na barra de navegação para o papel **jogador** e é a **única** porta de entrada para a lista de companheiros — a consulta somente leitura que existia no **Perfil** (e no resumo da tela **Jogo**) foi **removida por completo** em 2026-12-01, sem link de substituição. Consequência registrada em `OPEN-QUESTIONS.md` (OQ-01): as histórias `13` e `14` deixam de ter superfície para o jogador.
 
 Histórias do spec atendidas: `8`, `9`, `10`, `13`, `14`, `15`, `16`, `17`, `18`, `19`, `56`, `71`, `75`, `76`, `77`.
 
@@ -12,7 +12,9 @@ Histórias do spec atendidas: `8`, `9`, `10`, `13`, `14`, `15`, `16`, `17`, `18`
 
 ## 2. Hierarquia Visual e Layout
 
-### Mobile (`320px–767px`)
+### Mobile (`320px–767px`) — Footer Somente Ícone (Staff • 6 abas)
+
+> O rodapé mobile (`M4`/`M5`) exibe **somente o ícone** (`24×24`, Lucide) de cada destino (Home, Evento, Playbook, Jogo, Elenco, Perfil), sem rótulo visível, mantendo alvo `>= 44×44px` (`58×44` no Figma), nome acessível via `aria-label`/`sr-only` e **Elenco** (`users`) destacado em pílula `#0F2D52` com ícone branco.
 1. **Cabeçalho e Resumo Rápido do Elenco**:
    - Contadores numéricos por **status do elenco**: `38 Disponíveis • 3 Lesionados • 2 Indisponíveis • 2 Reformados`.
    - Botão primário `"+ Registrar jogador no elenco"` (pré-cadastro pelo staff antes de o jogador entrar no app — história 77).
@@ -23,10 +25,11 @@ Histórias do spec atendidas: `8`, `9`, `10`, `13`, `14`, `15`, `16`, `17`, `18`
    - Seção expansível `"Membros do Staff Ativos"`:
      - Lista cada membro do staff com seu subpapel atual, botão/toggle `"+ Conceder Coordenador de Special Teams (aditivo)"` (história 10) e ação secundária `"Remover papel de staff"` com confirmação (história 75).
 3. **Barra de Busca e Filtros Combináveis do Elenco (História 18)**:
-   - Busca textual por nome do jogador.
-   - Filtro por **Unidade**: `Todas`, `Ofensiva`, `Defesa`, `Special teams`.
-   - Filtro por **Posição**: `Todas`, `QB`, `RB`, `WR`, `TE`, `OL`, `DL`, `LB`, `CB`, `S`, `K/P/LS`.
-   - Filtro por **Status do elenco**: `Todos`, `Disponível`, `Indisponível`, `Lesionado`, `Reformado`.
+   - Busca textual por nome do jogador (`Input/Search` `19:465`, `h=44px`, `radius=12px`, `#FFFFFF`, `1px #D1D5DB`).
+   - Filtros dropdown básicos (`Input/Dropdown` `54:667` / `Input/FilterSelect` `19:472`, padrão InvoiceXpress `"Opções"`, `h=44px`, `radius=12px`, chevron `14×14` com rotação `180°` em `100ms`, popover `4px` abaixo com `Input/DropdownItem` `54:638` destacando hover/selecionado em `var(--club-primary)`/`#FFFFFF`, navegação completa por teclado e `role="combobox"`/`role="listbox"`/`role="option"`):
+     - **Unidade**: `Todas`, `Ofensiva`, `Defesa`, `Special teams`.
+     - **Posição**: `Todas`, `QB`, `RB`, `WR`, `TE`, `OL`, `DL`, `LB`, `CB`, `S`, `K/P/LS`.
+     - **Status do elenco**: `Todos`, `Disponível`, `Indisponível`, `Lesionado`, `Reformado`.
 4. **Lista de Cartões de Jogador do Elenco**:
    - Cada cartão exibe:
      - Nome do jogador (e selo `"Pré-cadastrado — aguardando entrar no app"` se ainda não concluiu cadastro — história 77).
@@ -44,7 +47,8 @@ Histórias do spec atendidas: `8`, `9`, `10`, `13`, `14`, `15`, `16`, `17`, `18`
    - Campo de **Observação** (`<textarea>`, para explicar indisponibilidade pontual, suspensão ou detalhes do afastamento — história 16).
    - Nota informativa: `"Alterar o status do elenco atualiza o cadastro geral do jogador e é distinto da marcação de disponibilidade de um jogo específico."` (história 19).
 
-### Desktop (`>= 1024px`)
+### Desktop (`>= 1024px`) — Sidebar com Ícone + Rótulo (`D1`)
+- Navegação lateral esquerda fixa com **ícone Lucide `20×20` + rótulo `Oxygen 14px`** em cada item (`Home`, `Evento`, `Playbook`, `Jogo`, `Elenco` ativo em pílula `#0F2D52`, `Perfil`).
 - Barra de filtros superior em linha única + tabela densa de alta legibilidade (`tabular-nums`) com colunas para `Jogador`, `Unidades`, `Posições`, `Status do elenco`, `Observação & Retorno previsto`, `Taxa de comparecimento` e `Ações rápidas`, mantendo o painel de aprovação e gestão de staff do head coach à direita.
 
 ---
@@ -70,13 +74,13 @@ Histórias do spec atendidas: `8`, `9`, `10`, `13`, `14`, `15`, `16`, `17`, `18`
   - Visualizam a lista de membros do staff em modo leitura (os botões de aprovar/recusar staff e alterar subpapéis são exclusivos do head coach).
 - **Jogador**:
   - **Não vê a aba Elenco na navegação principal.**
-  - Quando consulta a lista de companheiros do time pelo atalho somente leitura no Perfil/Jogo (histórias 13, 14), vê apenas `Nome`, `Unidades`, `Posições` e `Status do elenco` (`Disponível`, `Indisponível`, `Lesionado`, `Reformado`), sem controles de edição e sem o painel de administração de staff.
+  - **Não tem mais** atalho de consulta ao elenco no Perfil/Jogo: a lista de companheiros (`Nome`, `Unidades`, `Posições` e `Status do elenco`) deixou de ser exposta ao jogador junto com a remoção do modal/gaveta (2026-12-01).
 
 ---
 
 ## 5. O que NÃO aparece para Jogador
 
-1. **A aba Elenco na barra inferior (mobile) ou na navegação lateral (desktop)** (regra expressa na seção "Telas do MVP" do spec: *"A aba Elenco não aparece para jogador"*).
+1. **A aba Elenco na barra inferior (mobile, exibida somente como ícone `users`) ou na navegação lateral (desktop, ícone + rótulo)** (regra expressa na seção "Telas do MVP" do spec: *"A aba Elenco não aparece para jogador"*).
 2. **Controles de alteração de status do elenco, edição de observação e edição de data prevista de retorno** (histórias 15, 16, 17).
 3. **Formulário para registrar jogador pré-cadastrado no elenco** (história 77).
 4. **Fila de cadastros de staff pendentes, concessão de subpapel de coordenador de special teams e revogação de papel de staff** (histórias 9, 10, 75, 76).
