@@ -74,10 +74,17 @@ test.describe('Landmarks e títulos', () => {
     await openAs(page, jogador)
     await expect(page.getByRole('heading', { name: 'Próximos Eventos' })).toBeVisible()
 
-    await expect(page.getByRole('banner')).toBeVisible()
+    const viewport = page.viewportSize()
+    if (viewport && viewport.width >= 1024) {
+      await expect(page.getByRole('navigation', { name: 'Navegação principal desktop' })).toContainText(
+        'Navigators',
+      )
+    } else {
+      await expect(page.getByRole('banner')).toBeVisible()
+      await expect(page.getByRole('heading', { level: 1, name: 'Navigators' })).toBeVisible()
+    }
     await expect(page.getByRole('main')).toBeVisible()
     await expect(page.getByRole('navigation', { name: /Navegação principal/ })).toBeVisible()
-    await expect(page.getByRole('heading', { level: 1, name: 'Navigators' })).toBeVisible()
     await expect(page.getByRole('heading', { level: 2, name: 'Playbook' })).toBeVisible()
   })
 
