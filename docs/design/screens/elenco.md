@@ -25,10 +25,11 @@ Histórias do spec atendidas: `8`, `9`, `10`, `13`, `14`, `15`, `16`, `17`, `18`
    - Seção expansível `"Membros do Staff Ativos"`:
      - Lista cada membro do staff com seu subpapel atual, botão/toggle `"+ Conceder Coordenador de Special Teams (aditivo)"` (história 10) e ação secundária `"Remover papel de staff"` com confirmação (história 75).
 3. **Barra de Busca e Filtros Combináveis do Elenco (História 18)**:
-   - Busca textual por nome do jogador.
-   - Filtro por **Unidade**: `Todas`, `Ofensiva`, `Defesa`, `Special teams`.
-   - Filtro por **Posição**: `Todas`, `QB`, `RB`, `WR`, `TE`, `OL`, `DL`, `LB`, `CB`, `S`, `K/P/LS`.
-   - Filtro por **Status do elenco**: `Todos`, `Disponível`, `Indisponível`, `Lesionado`, `Reformado`.
+   - Busca textual por nome do jogador (`Input/Search` `19:465`, `h=44px`, `radius=12px`, `#FFFFFF`, `1px #D1D5DB`).
+   - Filtros dropdown básicos (`Input/Dropdown` `54:667` / `Input/FilterSelect` `19:472`, padrão InvoiceXpress `"Opções"`, `h=44px`, `radius=12px`, chevron `14×14` com rotação `180°` em `100ms`, popover `4px` abaixo com `Input/DropdownItem` `54:638` destacando hover/selecionado em `var(--club-primary)`/`#FFFFFF`, navegação completa por teclado e `role="combobox"`/`role="listbox"`/`role="option"`):
+     - **Unidade**: `Todas`, `Ofensiva`, `Defesa`, `Special teams`.
+     - **Posição**: `Todas`, `QB`, `RB`, `WR`, `TE`, `OL`, `DL`, `LB`, `CB`, `S`, `K/P/LS`.
+     - **Status do elenco**: `Todos`, `Disponível`, `Indisponível`, `Lesionado`, `Reformado`.
 4. **Lista de Cartões de Jogador do Elenco**:
    - Cada cartão exibe:
      - Nome do jogador (e selo `"Pré-cadastrado — aguardando entrar no app"` se ainda não concluiu cadastro — história 77).
