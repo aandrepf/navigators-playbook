@@ -7,7 +7,9 @@ import { ErrorState } from '../components/ErrorState'
 import { EmptyState } from '../components/EmptyState'
 import { RosterStatusBadge } from '../components/RosterStatusBadge'
 import { UnitBadge } from '../components/UnitBadge'
+import { SearchIcon } from '../components/NavIcons'
 import {
+  Avatar,
   Badge,
   Button,
   Card,
@@ -195,17 +197,20 @@ export function Elenco() {
         ))}
       </div>
 
-      <Card>
+      <Card className="roster-filters-card">
         <div className="roster-filters">
           <Field>
             <FieldLabel htmlFor="elenco-search">Buscar jogador</FieldLabel>
-            <Input
-              type="search"
-              id="elenco-search"
-              placeholder="Buscar jogador"
-              value={search}
-              onChange={(event) => handleSearchChange(event.target.value)}
-            />
+            <div className="search-input-wrap">
+              <SearchIcon size={18} className="search-input-wrap__icon" />
+              <Input
+                type="search"
+                id="elenco-search"
+                placeholder="Buscar jogador"
+                value={search}
+                onChange={(event) => handleSearchChange(event.target.value)}
+              />
+            </div>
           </Field>
 
           <Field>
@@ -259,9 +264,12 @@ export function Elenco() {
             const returnDate = formatReturnDate(player.expectedReturnAt)
             return (
               <article key={player.id} className="roster-row" data-slot="card">
-                <div>
-                  <div className="roster-row__name">{player.name || player.email}</div>
-                  {player.name && <div className="roster-row__email">{player.email}</div>}
+                <div className="roster-row__identity">
+                  <Avatar alt={player.name || player.email} size="default" />
+                  <div className="roster-row__identity-text">
+                    <div className="roster-row__name">{player.name || player.email}</div>
+                    {player.name && <div className="roster-row__email">{player.email}</div>}
+                  </div>
                 </div>
 
                 <div className="roster-row__meta-group">
@@ -288,7 +296,13 @@ export function Elenco() {
                   <RosterStatusBadge status={player.rosterStatus} returnDate={returnDate} />
                 </div>
 
-                <p className="roster-row__note">{player.note || 'Sem observação'}</p>
+                <p
+                  className={
+                    player.note ? 'roster-row__note' : 'roster-row__note roster-row__note--empty'
+                  }
+                >
+                  {player.note || 'Sem observação'}
+                </p>
               </article>
             )
           })}
