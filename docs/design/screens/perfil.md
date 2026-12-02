@@ -63,9 +63,15 @@ Histórias do spec atendidas: `4`, `5`, `6`, `11`, `12`, `20`, `72`, `73`, `74`,
    - Ação secundária `"Sair da conta"` / `"Terminar sessão"` (para uso em aparelho compartilhado — história 11).
    - Zona de perigo delimitada: ação destrutiva `"Apagar minha conta"` / `"Limpar / Apagar Conta"` que abre diálogo de confirmação exigindo digitar `APAGAR` antes da exclusão definitiva (história 79).
 
-### Desktop (`>= 1024px`) — Sidebar com Ícone + Rótulo (`D2` / `D3`), Sub-navegação de Conta e `ProfileMainContainer`
-- **Navegação Lateral Principal (`Sidebar (Jogador)`)**: 5 itens (`Home`, `Evento`, `Playbook`, `Jogo`, `Perfil` ativo em pílula `#0F2D52`), cada um com **ícone Lucide `20×20` + rótulo `Oxygen 14px`** (sem **Elenco** para jogador).
-- **Coluna / Sub-sidebar de Conta (`AccountSubSidebar`) ou Coluna Lateral**: atalhos de `PERFIL` (`Meu Perfil`, `Posições em campo`, `Aparência`), `SEGURANÇA & ACESSO RÁPIDO` (`Passkeys (Biometria)` com status e ação `+ Ativar Passkey neste aparelho`) e `CONTA` (`Terminar sessão`, `Limpar / Apagar Conta`), além de preferências de Notificação e Canal de Contato com o Staff.
+### Desktop (`>= 1024px`) — Sidebar Colapsável (`D2` / `D3`), Sub-navegação de Conta e `ProfileMainContainer`
+- **Navegação Lateral Principal (`Sidebar`) e Animação de Colapso (padrão InvoiceXpress)**:
+  - Fora de `/perfil`, a sidebar principal fica expandida (`~220px`, 5 itens para jogador / 6 para staff, cada um com **ícone Lucide `20×20` + rótulo `Oxygen 14px`**) e exibe a sombra lateral direita (`3px 0 6px rgba(0, 0, 0, 0.5)`).
+  - **Ao entrar em `/perfil` (`D2` / `D3`)**: a sidebar principal colapsa suavemente de **`~220px`** (com rótulos) para trilho **icon-only (`~75px`)** em **`500ms cubic-bezier(0.4, 0, 0.2, 1)`** sem sombra direita, enquanto o menu extra (**`AccountSubSidebar`**) assume a sombra lateral (`3px 0 6px rgba(0, 0, 0, 0.5)`) e desliza junto à esquerda acompanhando o encolhimento do trilho principal.
+  - **Ao sair de `/perfil`**: o menu extra (`AccountSubSidebar`) fecha e a sidebar principal volta a expandir para `~220px` com rótulos em **`500ms cubic-bezier(0.4, 0, 0.2, 1)`** (com duração reduzida sob `prefers-reduced-motion: reduce`).
+- **Coluna / Sub-sidebar de Conta (`AccountSubSidebar`)**: assume a sombra direita (`3px 0 6px rgba(0, 0, 0, 0.5)`) com atalhos de `PERFIL` (`Meu Perfil`, `Posições em campo`, `Aparência`), `SEGURANÇA & ACESSO RÁPIDO` (`Passkeys (Biometria)` com status e ação `+ Ativar Passkey neste aparelho`) e `CONTA` (`Terminar sessão`, `Limpar / Apagar Conta`), além de preferências de Notificação e Canal de Contato com o Staff.
+- **Estilo de Inputs e Botões (`InvoiceXpress`)**:
+  - **Inputs**: `min-height: 44px`, `border-radius: 12px`, padding `10px 20px`, `#FFFFFF` / borda `1px #D1D5DB`, foco com halo suave `0 0 8px #C0C1C4` (sem anel grosso escuro), e campos somente leitura / desabilitados com fill sólido `#E7EAEE`, borda `1px #E3E7EC`, texto `#6B7280` e **`opacity: 1`**.
+  - **Botão `"Guardar"` (`ProfileExternalSaveRow`)**: `min-height: 44px`, `border-radius: 12px`, padding `12px 24px`, `Oxygen Bold 14px`, sombra `drop-shadow(0 3px 1px rgba(0, 0, 0, 0.15))`. Enquanto não houver alterações pendentes (`disabled`), usa fill sólido **`#E7EAEE`** + texto **`#6B7280`** com **`opacity: 1`** (nunca lavado) mantendo a sombra; ao editar qualquer campo, habilita no estado `Primary` (`--club-primary` `#0F2D52` + texto `#FFFFFF`).
 - **Área Principal de Conteúdo (`ContentArea`)**:
   - Em **`Meu Perfil` (`D2`)**:
     1. `PageHeader` (`Meu Perfil` — `"Consulte seu registro no elenco e gerencie suas posições e acesso"`).
