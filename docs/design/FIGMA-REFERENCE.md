@@ -86,3 +86,29 @@ A validação histórica do protótipo legado (`docs/design/prototype/index.html
    - Barra de navegação inferior fixa (`[data-slot="bottom-nav"]`) com `env(safe-area-inset-bottom)` e alvos `>= 44×44px`;
    - Aba **Elenco** estritamente ausente para `jogador` e visível para `staff`;
    - Empilhamento em 1 coluna sem truncamento e sem barra de rolagem horizontal.
+
+---
+
+## 5. Alinhamento ao InvoiceXpress em Produção (`Inputs`, `Botões` e Colapso da Sidebar)
+
+A partir do **Card 04**, os controles de formulário, botões e a transição do menu lateral em **Perfil** seguem exatamente os computed styles extraídos em produção do InvoiceXpress (`/settings/my-profile` e `/dashboard`), aplicados primeiro nos componentes mestre da Section `Componentes` (`19:280`) do Figma `Navs Playbook`:
+
+### 5.1. Inputs (`Input/TextField` `19:461`, `Input/Search` `19:465`, `Input/FilterSelect` `19:472`)
+- **Geometria e tipografia**: `min-height: 44px`, `border-radius: 12px` (`rounded-xl`), padding `10px 20px`, `Oxygen Regular 14px` (`16px` mínimo no mobile para evitar auto-zoom no iOS), transição `100ms cubic-bezier(0.4, 0, 0.2, 1)`.
+- **Default**: fundo `#FFFFFF` (Dark `#222A38`), borda `1px solid #D1D5DB` (Dark `#353C47`), texto `#374151` (Dark `#B6BCC7`), placeholder `#6B7280`.
+- **Focus (`54:619`)**: borda mantida em `1px solid #D1D5DB` com sombra/halo suave externo `box-shadow: 0 0 8px rgba(192, 193, 196, 1)` (`#C0C1C4`), sem anel grosso escuro.
+- **Disabled (`54:621`) e ReadOnly (`19:457`)**: fundo sólido `#E7EAEE` (Dark `#2A3244`), borda `1px solid #E3E7EC` (Dark `#353C47`), texto `#6B7280`, **`opacity: 1`** (nunca lavado com opacidade reduzida).
+- **Error (`19:459`)**: borda `1px solid #DC2626` + sombra suave `0 0 8px rgba(220, 38, 38, 0.25)`.
+
+### 5.2. Botões (`Button` `19:435`)
+- **Base**: `min-height: 44px`, `border-radius: 12px` (`rounded-xl`), padding `12px 24px`, `Oxygen Bold 14px`, sombra `drop-shadow(0 3px 1px rgba(0, 0, 0, 0.15))`.
+- **Primary (`19:420`)**: fundo `var(--club-primary)` (`#0F2D52`), texto `#FFFFFF`, sem borda, com `drop-shadow`.
+- **Secondary (`19:422`)**: fundo `#FFFFFF` (Dark `#222A38`), texto `var(--club-primary)` (`#0F2D52`), borda `1px solid #E3E7EC` (Dark `#353C47`), hover `#F6F8FA` (Dark `#2A3244`), com `drop-shadow`.
+- **Destructive (`19:433`)**: fundo `#DC2626` (hover `#B91C1C`), texto `#FFFFFF`, sem borda, com `drop-shadow`.
+- **Disabled (`19:431`)**: fundo sólido **`#E7EAEE`** (Dark `#2A3244`), texto **`#6B7280`** (Dark `#868D9A`), sem borda, **`opacity: 1`** (idêntico ao botão `Guardar` desabilitado do InvoiceXpress), mantendo `drop-shadow(0 3px 1px rgba(0, 0, 0, 0.15))` e `cursor: not-allowed`.
+- **Google OAuth (`19:424`) e Link (`23:672`)**: preservados conforme especificação própria.
+
+### 5.3. Animação de Colapso da Sidebar ao Entrar em Perfil (Desktop)
+- **Fora de `/perfil`**: sidebar principal expandida (`~220px`, ícones `20×20` + rótulos) com sombra direita (`3px 0 6px rgba(0, 0, 0, 0.5)`); `AccountSubSidebar` desmontada.
+- **Ao entrar em `/perfil`**: a sidebar principal colapsa suavemente de `~220px` para trilho **somente ícone (`~75px`)** em **`500ms cubic-bezier(0.4, 0, 0.2, 1)`** perdendo a sombra direita, enquanto o menu extra (`AccountSubSidebar`) assume a sombra lateral (`3px 0 6px rgba(0, 0, 0, 0.5)`) e desliza junto à esquerda conforme o trilho principal encolhe.
+- **Ao sair de `/perfil`**: o menu extra fecha/desmonta e a sidebar principal volta a expandir para `~220px` em `500ms` (respeitando `prefers-reduced-motion: reduce`).

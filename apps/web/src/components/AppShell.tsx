@@ -147,6 +147,7 @@ export function AppShell() {
       ]
 
   const shellClassName = isProfileMenuOpen ? 'app-shell app-shell--menu-open' : 'app-shell'
+  const sidebarClassName = isProfileRoute ? 'app-sidebar app-sidebar--collapsed' : 'app-sidebar'
 
   return (
     <ProfileMenuContext.Provider value={profileMenuValue}>
@@ -155,12 +156,17 @@ export function AppShell() {
           Pular para o conteúdo principal
         </a>
 
-        <nav className="app-sidebar" data-slot="sidebar" aria-label="Navegação principal desktop">
+        <nav
+          className={sidebarClassName}
+          data-slot="sidebar"
+          data-collapsed={isProfileRoute ? 'true' : 'false'}
+          aria-label="Navegação principal desktop"
+        >
           <div className="sidebar-top">
             <div className="sidebar-team-header">
-              <div className="sidebar-team-name">
+              <div className="sidebar-team-name" title="Navigators">
                 <NavigatorsMark />
-                <span>Navigators</span>
+                <span className="sidebar-team-name__label">Navigators</span>
               </div>
             </div>
 
@@ -174,6 +180,8 @@ export function AppShell() {
                         <NavLink
                           to={item.to}
                           className="nav-item-btn"
+                          aria-label={item.label}
+                          title={item.label}
                           aria-current={isActive(item.to, location.pathname) ? 'page' : undefined}
                         >
                           <NavIcon name={item.icon} size={20} strokeWidth={1.5} />
@@ -188,13 +196,21 @@ export function AppShell() {
           </div>
 
           {user && (
-            <div className="sidebar-profile-card" data-slot="profile-card">
+            <div
+              className="sidebar-profile-card"
+              data-slot="profile-card"
+              title={user.name ?? user.email}
+            >
               <Avatar alt={user.name ?? user.email} size="default" />
               <div data-slot="profile-card-details">
                 <span data-slot="profile-card-name">{user.name ?? user.email}</span>
                 <span data-slot="profile-card-body">{roleSummary}</span>
               </div>
-              {isPending && <Badge variant="unavailable">Pendente</Badge>}
+              {isPending && (
+                <span className="sidebar-profile-card__badge">
+                  <Badge variant="unavailable">Pendente</Badge>
+                </span>
+              )}
             </div>
           )}
         </nav>
