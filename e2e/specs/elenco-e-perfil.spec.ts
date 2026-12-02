@@ -14,11 +14,12 @@ async function openAppearanceSection(page: Page): Promise<void> {
   if (viewport && viewport.width >= 1024) {
     const subSidebar = page.getByRole('complementary', { name: 'Sub-navegação de conta' })
     await expect(subSidebar).toBeVisible()
-    await subSidebar.getByRole('button', { name: 'Aparência', exact: true }).click()
+    await subSidebar.getByRole('tab', { name: 'Aparência', exact: true }).click()
   } else {
-    const mobileTabs = page.getByRole('tablist', { name: 'Seções do Perfil' })
-    await expect(mobileTabs).toBeVisible()
-    await mobileTabs.getByRole('tab', { name: 'Aparência', exact: true }).click()
+    await page.getByRole('button', { name: 'Abrir menu da conta', exact: true }).click()
+    const mobileMenu = page.getByRole('navigation', { name: 'Menu da conta' })
+    await expect(mobileMenu).toBeVisible()
+    await mobileMenu.getByRole('button', { name: /^Aparência\b/ }).click()
   }
   await expect(page.getByRole('heading', { name: 'Aparência', exact: true })).toBeVisible()
 }
@@ -315,17 +316,17 @@ test.describe('Aparência no menu do Perfil', () => {
     page,
     jogador,
   }) => {
-    // Desktop 1440×960
+    // Desktop 1440×960: AccountSubSidebar com tablist Seções do Perfil
     await page.setViewportSize({ width: 1440, height: 960 })
     await openAs(page, jogador, '/perfil')
     await expect(page.getByRole('heading', { name: 'Meu Perfil', exact: true })).toBeVisible()
 
     const desktopSubNav = page.getByRole('complementary', { name: 'Sub-navegação de conta' })
-    const mobileTabs = page.getByRole('tablist', { name: 'Seções do Perfil' })
+    const openMenuButton = page.getByRole('button', { name: 'Abrir menu da conta', exact: true })
     await expect(desktopSubNav).toBeVisible()
-    await expect(mobileTabs).toBeHidden()
+    await expect(openMenuButton).toBeHidden()
 
-    await desktopSubNav.getByRole('button', { name: 'Aparência', exact: true }).click()
+    await desktopSubNav.getByRole('tab', { name: 'Aparência', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Aparência', exact: true })).toBeVisible()
 
     const radioGroup = page.getByRole('radiogroup', { name: 'Modo de cor' })
@@ -333,15 +334,24 @@ test.describe('Aparência no menu do Perfil', () => {
     await expect(radioGroup.getByRole('radio')).toHaveText(['Light', 'Sistema', 'Dark'])
     await expect(page.getByText(/do sistema/i)).toHaveCount(0)
 
-    // Mobile 390×844
+    // Mobile 390×844: M2-Menu drill-down acionado pelo botão na TopBar (oculta bottom nav)
     await page.setViewportSize({ width: 390, height: 844 })
-    await expect(mobileTabs).toBeVisible()
     await expect(desktopSubNav).toBeHidden()
+    await expect(openMenuButton).toBeVisible()
 
-    await mobileTabs.getByRole('tab', { name: 'Meu Perfil', exact: true }).click()
+    await openMenuButton.click()
+    const mobileMenu = page.getByRole('navigation', { name: 'Menu da conta' })
+    await expect(mobileMenu).toBeVisible()
+    await expect(
+      page.getByRole('navigation', { name: 'Navegação principal mobile' }),
+    ).toBeHidden()
+
+    await mobileMenu.getByRole('button', { name: 'Meu Perfil', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Meu Perfil', exact: true })).toBeVisible()
 
-    await mobileTabs.getByRole('tab', { name: 'Aparência', exact: true }).click()
+    await openMenuButton.click()
+    await expect(mobileMenu).toBeVisible()
+    await mobileMenu.getByRole('button', { name: /^Aparência\b/ }).click()
     await expect(page.getByRole('heading', { name: 'Aparência', exact: true })).toBeVisible()
     await expect(radioGroup.getByRole('radio')).toHaveCount(3)
     await expect(radioGroup.getByRole('radio')).toHaveText(['Light', 'Sistema', 'Dark'])
