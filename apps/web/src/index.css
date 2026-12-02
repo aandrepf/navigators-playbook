@@ -52,7 +52,7 @@
   --sidebar-item-fg: #374151;
   --avatar-bg: #e0ecff;
   --avatar-fg: #0f2d52;
-  --readonly-bg: #f5f7f9;
+  --readonly-bg: #e7eaee;
   --callout-info-bg: #eff6ff;
   --callout-info-border: #bfdbfe;
   --callout-info-fg: #1e3a8a;
@@ -65,6 +65,23 @@
   --pill-pending-border: #fcd34d;
   --error-surface-bg: #fef2f2;
   --error-surface-border: #fca5a5;
+
+  /* InvoiceXpress control & sidebar tokens (Light) */
+  --ix-sidebar-shadow: 3px 0 6px rgba(0, 0, 0, 0.14);
+  --ix-global-shadow: 0 3px 1px rgba(0, 0, 0, 0.15);
+  --ix-focus-input-shadow: 0 0 8px rgba(192, 193, 196, 1);
+  --ix-error-input-shadow: 0 0 8px rgba(220, 38, 38, 0.25);
+  --ix-input-bg: #ffffff;
+  --ix-input-border: #d1d5db;
+  --ix-input-fg: #374151;
+  --ix-input-placeholder: #6b7280;
+  --ix-disabled-bg: #e7eaee;
+  --ix-disabled-border: #e3e7ec;
+  --ix-disabled-fg: #6b7280;
+  --ix-btn-secondary-bg: #ffffff;
+  --ix-btn-secondary-hover-bg: #f6f8fa;
+  --ix-btn-secondary-border: #e3e7ec;
+  --ix-btn-secondary-fg: var(--club-primary);
 }
 
 /* Figma Navs Playbook Dark (alternative) */
@@ -111,7 +128,7 @@
   --sidebar-item-fg: #cbd5e1;
   --avatar-bg: rgba(59, 130, 246, 0.22);
   --avatar-fg: #93c5fd;
-  --readonly-bg: #0f172a;
+  --readonly-bg: #2a3244;
   --callout-info-bg: rgba(30, 58, 138, 0.32);
   --callout-info-border: rgba(96, 165, 250, 0.45);
   --callout-info-fg: #dbeafe;
@@ -124,6 +141,23 @@
   --pill-pending-border: rgba(251, 191, 36, 0.45);
   --error-surface-bg: rgba(127, 29, 29, 0.28);
   --error-surface-border: rgba(248, 113, 113, 0.5);
+
+  /* InvoiceXpress control & sidebar tokens (Dark) */
+  --ix-sidebar-shadow: 3px 0 10px rgba(0, 0, 0, 0.45);
+  --ix-global-shadow: 0 3px 1px rgba(0, 0, 0, 0.35);
+  --ix-focus-input-shadow: 0 0 8px rgba(134, 141, 154, 0.45);
+  --ix-error-input-shadow: 0 0 8px rgba(248, 113, 113, 0.35);
+  --ix-input-bg: #222a38;
+  --ix-input-border: #353c47;
+  --ix-input-fg: #b6bcc7;
+  --ix-input-placeholder: #868d9a;
+  --ix-disabled-bg: #2a3244;
+  --ix-disabled-border: #353c47;
+  --ix-disabled-fg: #868d9a;
+  --ix-btn-secondary-bg: #222a38;
+  --ix-btn-secondary-hover-bg: #2a3244;
+  --ix-btn-secondary-border: #353c47;
+  --ix-btn-secondary-fg: #e8eaee;
 
   --color-accent-new: #fbbf24;
   --color-accent-new-bg: rgba(70, 25, 1, 0.78);
@@ -326,21 +360,78 @@ button {
   background: var(--color-bg-canvas);
 }
 
-/* Sidebar (Hidden on Mobile, Fixed Left 220px on Desktop >= 1024px) */
+/* Sidebar (Hidden on Mobile, Fixed Left 220px -> 75px icon rail on /perfil) */
 .app-sidebar {
   display: none;
   width: 220px;
   flex-shrink: 0;
   background: var(--sidebar);
   border-right: 1px solid var(--sidebar-border);
+  box-shadow: var(--ix-sidebar-shadow);
   padding: 20px 18px;
   flex-direction: column;
   justify-content: space-between;
   position: sticky;
   top: 0;
+  z-index: 20;
   height: 100vh;
   height: 100dvh;
   overflow-y: auto;
+  overflow-x: hidden;
+  transition:
+    width 500ms cubic-bezier(0.4, 0, 0.2, 1),
+    padding 500ms cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow 300ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.app-sidebar--collapsed {
+  width: 75px;
+  padding: 20px 12px;
+  box-shadow: none;
+}
+
+.app-sidebar--collapsed .sidebar-team-name {
+  justify-content: center;
+  gap: 0;
+}
+
+.app-sidebar--collapsed .sidebar-team-name__label,
+.app-sidebar--collapsed .sidebar-nav-group-label,
+.app-sidebar--collapsed .nav-item-btn__label,
+.app-sidebar--collapsed .sidebar-profile-card [data-slot='profile-card-details'],
+.app-sidebar--collapsed .sidebar-profile-card__badge {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.app-sidebar--collapsed .sidebar-nav-groups {
+  gap: 12px;
+}
+
+.app-sidebar--collapsed .sidebar-nav-group + .sidebar-nav-group {
+  padding-top: 12px;
+  border-top: 1px solid var(--sidebar-border);
+}
+
+.app-sidebar--collapsed .nav-item-btn {
+  width: 44px;
+  height: 44px;
+  margin: 0 auto;
+  padding: 0;
+  justify-content: center;
+  gap: 0;
+}
+
+.app-sidebar--collapsed .sidebar-profile-card {
+  justify-content: center;
+  gap: 0;
 }
 
 .sidebar-top {
@@ -1698,12 +1789,12 @@ dialog[data-slot='image-zoom-dialog'][open] {
   }
 }
 
-/* Button (Figma 19:435: h=44, radius 13, Oxygen Bold 14px) */
+/* Button (InvoiceXpress style: h=44, radius 12, pad 12px 24px, Oxygen Bold 14px) */
 .ui-btn {
   min-height: var(--touch-min);
   min-width: var(--touch-min);
-  padding: 0 18px;
-  border-radius: var(--radius-13);
+  padding: 12px 24px;
+  border-radius: var(--radius-12);
   font-family: var(--font-sans);
   font-size: var(--text-sm);
   font-weight: 700;
@@ -1719,7 +1810,8 @@ dialog[data-slot='image-zoom-dialog'][open] {
     background-color var(--duration-fast) var(--ease-standard),
     border-color var(--duration-fast) var(--ease-standard),
     color var(--duration-fast) var(--ease-standard),
-    box-shadow var(--duration-fast) var(--ease-standard);
+    box-shadow var(--duration-fast) var(--ease-standard),
+    filter var(--duration-fast) var(--ease-standard);
 }
 
 .ui-btn__spinner {
@@ -1741,11 +1833,13 @@ dialog[data-slot='image-zoom-dialog'][open] {
 .ui-btn[data-variant='primary'] {
   background: var(--club-primary);
   color: var(--club-primary-foreground);
+  border-color: transparent;
+  box-shadow: var(--ix-global-shadow);
 }
 
 .ui-btn[data-variant='default']:hover:not(:disabled),
 .ui-btn[data-variant='primary']:hover:not(:disabled) {
-  filter: brightness(1.08);
+  filter: brightness(0.92);
 }
 
 .ui-btn:focus-visible {
@@ -1754,30 +1848,24 @@ dialog[data-slot='image-zoom-dialog'][open] {
   box-shadow: 0 0 0 3px var(--ring-focus);
 }
 
-.ui-btn[data-variant='secondary'] {
-  background: var(--color-bg-elevated);
-  color: var(--color-text-primary);
-  border-color: var(--color-border-strong);
-}
-
-.ui-btn[data-variant='secondary']:hover:not(:disabled) {
-  border-color: var(--color-brand-primary);
-}
-
+.ui-btn[data-variant='secondary'],
 .ui-btn[data-variant='outline'] {
-  background: transparent;
-  color: var(--color-text-primary);
-  border-color: var(--color-border-strong);
+  background: var(--ix-btn-secondary-bg);
+  color: var(--ix-btn-secondary-fg);
+  border-color: var(--ix-btn-secondary-border);
+  box-shadow: var(--ix-global-shadow);
 }
 
+.ui-btn[data-variant='secondary']:hover:not(:disabled),
 .ui-btn[data-variant='outline']:hover:not(:disabled) {
-  background: var(--color-bg-elevated);
-  border-color: var(--color-brand-primary);
+  background: var(--ix-btn-secondary-hover-bg);
+  border-color: var(--ix-btn-secondary-border);
 }
 
 .ui-btn[data-variant='ghost'] {
   background: transparent;
   color: var(--color-text-secondary);
+  box-shadow: none;
 }
 
 .ui-btn[data-variant='ghost']:hover:not(:disabled) {
@@ -1791,22 +1879,25 @@ dialog[data-slot='image-zoom-dialog'][open] {
   text-decoration: underline;
   padding-left: var(--space-2);
   padding-right: var(--space-2);
+  box-shadow: none;
 }
 
 .ui-btn[data-variant='destructive'] {
-  background: rgba(251, 113, 133, 0.16);
-  color: var(--color-status-injured);
-  border-color: var(--color-status-injured);
+  background: #dc2626;
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: var(--ix-global-shadow);
 }
 
 .ui-btn[data-variant='destructive']:hover:not(:disabled) {
-  background: rgba(251, 113, 133, 0.28);
+  background: #b91c1c;
 }
 
 .ui-btn[data-variant='success'] {
   background: rgba(52, 211, 153, 0.18);
   color: var(--color-status-available);
   border-color: var(--color-status-available);
+  box-shadow: none;
 }
 
 .ui-btn[data-variant='success']:hover:not(:disabled) {
@@ -1815,7 +1906,7 @@ dialog[data-slot='image-zoom-dialog'][open] {
 
 .ui-btn[data-size='sm'] {
   min-height: var(--touch-min);
-  padding: var(--space-1) var(--space-3);
+  padding: 8px 16px;
   font-size: var(--text-sm);
 }
 
@@ -1831,6 +1922,7 @@ dialog[data-slot='image-zoom-dialog'][open] {
   border: 1px solid var(--color-border-strong);
   font-size: var(--text-sm);
   font-weight: 700;
+  box-shadow: none;
 }
 
 .ui-btn.position-toggle[aria-pressed='true'] {
@@ -1842,20 +1934,36 @@ dialog[data-slot='image-zoom-dialog'][open] {
 }
 
 .ui-btn[data-size='lg'] {
-  padding: var(--space-3) var(--space-6);
+  padding: 14px 28px;
 }
 
 .ui-btn[data-size='icon'] {
   width: var(--touch-min);
   height: var(--touch-min);
   padding: 0;
+  box-shadow: none;
 }
 
 .ui-btn:disabled,
 .ui-btn[aria-disabled='true'] {
-  opacity: 0.52;
+  opacity: 1;
+  background: var(--ix-disabled-bg);
+  color: var(--ix-disabled-fg);
+  border-color: transparent;
+  box-shadow: var(--ix-global-shadow);
   cursor: not-allowed;
+  filter: none;
+}
+
+a.ui-btn[aria-disabled='true'] {
   pointer-events: none;
+}
+
+.ui-btn[data-variant='ghost']:disabled,
+.ui-btn[data-variant='link']:disabled,
+.ui-btn[data-size='icon']:disabled,
+.ui-btn.position-toggle:disabled {
+  box-shadow: none;
 }
 
 .ui-btn[aria-busy='true'] {
@@ -2018,26 +2126,26 @@ dialog[data-slot='image-zoom-dialog'][open] {
   padding: 4px 12px;
 }
 
-/* Input & Select (Figma 19:461 r=12 / 19:472 r=10) */
+/* Input & Select (InvoiceXpress style: h=44, r=12, pad 10px 20px, Oxygen 400) */
 .ui-input,
 .ui-select {
   min-height: var(--touch-min);
   width: 100%;
-  padding: 8px 12px;
-  background: var(--color-bg-input);
-  color: var(--color-text-primary);
-  border: 1px solid var(--color-border-strong);
+  padding: 10px 20px;
+  background: var(--ix-input-bg);
+  color: var(--ix-input-fg);
+  border: 1px solid var(--ix-input-border);
   border-radius: var(--radius-12);
   font-family: var(--font-sans);
   font-size: var(--text-base);
+  font-weight: 400;
   line-height: 1.4;
-  transition:
-    border-color var(--duration-fast) var(--ease-standard),
-    box-shadow var(--duration-fast) var(--ease-standard);
+  transition: all 100ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.ui-select {
-  border-radius: var(--radius-10);
+.ui-input::placeholder {
+  color: var(--ix-input-placeholder);
+  opacity: 1;
 }
 
 @media (min-width: 1024px) {
@@ -2047,37 +2155,36 @@ dialog[data-slot='image-zoom-dialog'][open] {
   }
 }
 
-.ui-input:hover:not(:disabled),
-.ui-select:hover:not(:disabled) {
-  border-color: var(--color-brand-primary);
-}
-
 .ui-input:focus,
 .ui-select:focus {
-  border-color: var(--ring);
-  box-shadow: 0 0 0 3px var(--ring-focus);
+  outline: none;
+  border-color: var(--ix-input-border);
+  box-shadow: var(--ix-focus-input-shadow);
 }
 
 .ui-input:disabled,
+.ui-input[readonly],
 .ui-select:disabled {
-  opacity: 0.52;
+  opacity: 1;
+  background: var(--ix-disabled-bg);
+  border-color: var(--ix-disabled-border);
+  color: var(--ix-disabled-fg);
   cursor: not-allowed;
 }
 
 .ui-input[data-state='error'],
 .ui-select[data-state='error'] {
-  border-color: var(--color-status-injured);
-  border-width: 2px;
-  box-shadow: 0 0 0 3px rgba(251, 113, 133, 0.28);
+  border: 1px solid #dc2626;
+  box-shadow: var(--ix-error-input-shadow);
 }
 
 /* Select chevron via native appearance handled by browser; keep consistent */
 .ui-select {
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right var(--space-3) center;
-  padding-right: var(--space-8);
+  background-position: right 14px center;
+  padding-right: 40px;
 }
 
 /* Card (Figma Card/Container 19:614: radius 16, fill #FFFFFF, padding 24px) */
@@ -2500,13 +2607,13 @@ dialog[data-slot='image-zoom-dialog'][open] {
 
 .search-input-wrap__icon {
   position: absolute;
-  left: 12px;
-  color: var(--color-text-muted);
+  left: 16px;
+  color: var(--ix-input-placeholder);
   pointer-events: none;
 }
 
 .search-input-wrap .ui-input {
-  padding-left: 38px;
+  padding-left: 44px;
 }
 
 /* Elenco Responsive List (Cards on Mobile M4, 5-column row cards on Desktop D1) */
@@ -2575,15 +2682,13 @@ dialog[data-slot='image-zoom-dialog'][open] {
   gap: 6px;
 }
 
-/* Perfil + 3-Column Desktop Layout (Sidebar 220 + AccountSubSidebar 250 + ContentArea) */
+/* Perfil + 3-Column Desktop Layout (Sidebar 75px icon rail + AccountSubSidebar 250px + ContentArea) */
 @keyframes account-sub-sidebar-enter {
   from {
     opacity: 0;
-    transform: translateX(-12px);
   }
   to {
     opacity: 1;
-    transform: translateX(0);
   }
 }
 
@@ -2724,7 +2829,7 @@ dialog[data-slot='image-zoom-dialog'][open] {
   color: var(--color-text-muted);
 }
 
-/* Desktop AccountSubSidebar (250px in-flow, Figma D2/D3 + Nav/SubNavItem 19:576) */
+/* Desktop AccountSubSidebar (250px in-flow with InvoiceXpress right shadow, Figma D2/D3) */
 .account-sub-sidebar {
   display: none;
   flex-direction: column;
@@ -2732,13 +2837,15 @@ dialog[data-slot='image-zoom-dialog'][open] {
   padding: 28px 16px;
   background: var(--color-bg-surface);
   border-right: 1px solid var(--color-border-subtle);
+  box-shadow: var(--ix-sidebar-shadow);
   position: sticky;
   top: 0;
+  z-index: 15;
   height: 100vh;
   height: 100dvh;
   overflow-y: auto;
-  animation: account-sub-sidebar-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  will-change: opacity, transform;
+  animation: account-sub-sidebar-enter 220ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  will-change: opacity;
 }
 
 .account-sub-sidebar__group-title {
@@ -2867,11 +2974,12 @@ dialog[data-slot='image-zoom-dialog'][open] {
 }
 
 .profile-readonly-value--field {
-  min-height: 40px;
-  padding: 8px 12px;
-  background: var(--readonly-bg);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-10);
+  min-height: var(--touch-min);
+  padding: 10px 20px;
+  background: var(--ix-disabled-bg);
+  border: 1px solid var(--ix-disabled-border);
+  border-radius: var(--radius-12);
+  color: var(--ix-disabled-fg);
 }
 
 /* M1 Callout/OrientationBanner (Figma 19:619: fill #EFF6FF, stroke #BFDBFE, radius 10) */
@@ -3153,6 +3261,8 @@ dialog[data-slot='image-zoom-dialog'][open] {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .app-sidebar,
+  .app-sidebar--collapsed,
   .account-sub-sidebar,
   .profile-mobile-menu,
   .profile-mobile-menu[data-state='closing'],
