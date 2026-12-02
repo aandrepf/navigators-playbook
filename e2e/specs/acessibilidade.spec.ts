@@ -65,7 +65,8 @@ test.describe('Operação por teclado', () => {
     await page.keyboard.press('Enter')
 
     await expect(page).toHaveURL(/\/perfil$/)
-    await expect(page.getByRole('button', { name: 'Sair da conta' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Meu Perfil', exact: true })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Meu Perfil' })).toBeVisible()
   })
 })
 

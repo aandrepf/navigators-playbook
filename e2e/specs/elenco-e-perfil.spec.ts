@@ -1,27 +1,12 @@
-import type { Page } from '@playwright/test'
 import { createAccount } from '../support/accounts'
 import { expect, openAs, test } from '../support/fixtures'
+import { openProfileSection } from '../support/shell'
 
 let tagCounter = 0
 
 function uniqueTag(): string {
   tagCounter += 1
   return `T${Date.now().toString(36)}${tagCounter}${Math.random().toString(36).slice(2, 6)}`
-}
-
-async function openAppearanceSection(page: Page): Promise<void> {
-  const viewport = page.viewportSize()
-  if (viewport && viewport.width >= 1024) {
-    const subSidebar = page.getByRole('complementary', { name: 'Sub-navegação de conta' })
-    await expect(subSidebar).toBeVisible()
-    await subSidebar.getByRole('tab', { name: 'Aparência', exact: true }).click()
-  } else {
-    await page.getByRole('button', { name: 'Abrir menu da conta', exact: true }).click()
-    const mobileMenu = page.getByRole('navigation', { name: 'Menu da conta' })
-    await expect(mobileMenu).toBeVisible()
-    await mobileMenu.getByRole('button', { name: /^Aparência\b/ }).click()
-  }
-  await expect(page.getByRole('heading', { name: 'Aparência', exact: true })).toBeVisible()
 }
 
 test.describe('Tela Elenco para Staff', () => {
@@ -309,6 +294,86 @@ test.describe('Perfil próprio do jogador', () => {
       'true',
     )
   })
+
+  test('seções de Passkeys, Sessão e Zona de Perigo não aparecem inline em Meu Perfil e abrem em espaços dedicados (desktop e mobile)', async ({
+    page,
+    jogador,
+  }) => {
+    const expectDefaultProfileClean = async () => {
+      await expect(page.getByRole('heading', { name: 'Meu Perfil', exact: true })).toBeVisible()
+      await expect(page.getByTestId('profile-main-container')).toBeVisible()
+      await expect(
+        page.getByRole('heading', { name: 'Acesso rápido (Passkey)', exact: true }),
+      ).toHaveCount(0)
+      await expect(
+        page.getByRole('heading', { name: 'Sessão e Privacidade', exact: true }),
+      ).toHaveCount(0)
+      await expect(page.getByRole('heading', { name: 'Zona de Perigo', exact: true })).toHaveCount(
+        0,
+      )
+      await expect(
+        page.getByRole('button', { name: 'Ativar Passkey neste aparelho', exact: true }),
+      ).toHaveCount(0)
+      await expect(page.getByRole('button', { name: 'Sair da conta', exact: true })).toHaveCount(0)
+      await expect(
+        page.getByRole('button', { name: 'Apagar minha conta', exact: true }),
+      ).toHaveCount(0)
+    }
+
+    // Desktop 1440×960 via AccountSubSidebar
+    await page.setViewportSize({ width: 1440, height: 960 })
+    await openAs(page, jogador, '/perfil')
+    await expectDefaultProfileClean()
+
+    await openProfileSection(page, 'passkeys')
+    await expect(page.getByTestId('passkeys-main-container')).toBeVisible()
+    await expect(
+      page.getByRole('button', { name: 'Ativar Passkey neste aparelho', exact: true }),
+    ).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Meu Perfil', exact: true })).toHaveCount(0)
+
+    await openProfileSection(page, 'sessao')
+    await expect(page.getByTestId('session-main-container')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Sair da conta', exact: true })).toBeVisible()
+    await expect(
+      page.getByRole('heading', { name: 'Acesso rápido (Passkey)', exact: true }),
+    ).toHaveCount(0)
+
+    await openProfileSection(page, 'zona-de-perigo')
+    await expect(page.getByTestId('danger-zone-main-container')).toBeVisible()
+    await expect(
+      page.getByRole('button', { name: 'Apagar minha conta', exact: true }),
+    ).toBeVisible()
+    await expect(
+      page.getByRole('heading', { name: 'Sessão e Privacidade', exact: true }),
+    ).toHaveCount(0)
+
+    await openProfileSection(page, 'perfil')
+    await expectDefaultProfileClean()
+
+    // Mobile 390×844 via M2-Menu drill-down
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expectDefaultProfileClean()
+
+    await openProfileSection(page, 'passkeys')
+    await expect(page.getByTestId('passkeys-main-container')).toBeVisible()
+    await expect(
+      page.getByRole('button', { name: 'Ativar Passkey neste aparelho', exact: true }),
+    ).toBeVisible()
+
+    await openProfileSection(page, 'sessao')
+    await expect(page.getByTestId('session-main-container')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Sair da conta', exact: true })).toBeVisible()
+
+    await openProfileSection(page, 'zona-de-perigo')
+    await expect(page.getByTestId('danger-zone-main-container')).toBeVisible()
+    await expect(
+      page.getByRole('button', { name: 'Apagar minha conta', exact: true }),
+    ).toBeVisible()
+
+    await openProfileSection(page, 'perfil')
+    await expectDefaultProfileClean()
+  })
 })
 
 test.describe('Aparência no menu do Perfil', () => {
@@ -339,19 +404,24 @@ test.describe('Aparência no menu do Perfil', () => {
     await expect(desktopSubNav).toBeHidden()
     await expect(openMenuButton).toBeVisible()
 
+    const mobileMenuSlot = page.locator('[data-slot="profile-mobile-menu"]')
     await openMenuButton.click()
     const mobileMenu = page.getByRole('navigation', { name: 'Menu da conta' })
     await expect(mobileMenu).toBeVisible()
+    await expect(mobileMenu).toHaveAttribute('data-state', 'open')
     await expect(
       page.getByRole('navigation', { name: 'Navegação principal mobile' }),
     ).toBeHidden()
 
     await mobileMenu.getByRole('button', { name: 'Meu Perfil', exact: true }).click()
+    await expect(mobileMenuSlot).toHaveCount(0)
     await expect(page.getByRole('heading', { name: 'Meu Perfil', exact: true })).toBeVisible()
 
     await openMenuButton.click()
     await expect(mobileMenu).toBeVisible()
+    await expect(mobileMenu).toHaveAttribute('data-state', 'open')
     await mobileMenu.getByRole('button', { name: /^Aparência\b/ }).click()
+    await expect(mobileMenuSlot).toHaveCount(0)
     await expect(page.getByRole('heading', { name: 'Aparência', exact: true })).toBeVisible()
     await expect(radioGroup.getByRole('radio')).toHaveCount(3)
     await expect(radioGroup.getByRole('radio')).toHaveText(['Light', 'Sistema', 'Dark'])
@@ -365,7 +435,7 @@ test.describe('Aparência no menu do Perfil', () => {
     await openAs(page, jogador, '/perfil')
     await expect(page.getByRole('heading', { name: 'Meu Perfil', exact: true })).toBeVisible()
 
-    await openAppearanceSection(page)
+    await openProfileSection(page, 'aparencia')
 
     const radioGroup = page.getByRole('radiogroup', { name: 'Modo de cor' })
     await expect(radioGroup.getByRole('radio')).toHaveText(['Light', 'Sistema', 'Dark'])
@@ -422,7 +492,7 @@ test.describe('Aparência no menu do Perfil', () => {
     })
 
     // Abre Aparência novamente e clica em Restaurar padrão + Guardar
-    await openAppearanceSection(page)
+    await openProfileSection(page, 'aparencia')
     await expect(darkRadio).toHaveAttribute('aria-checked', 'true')
     await expect(primaryHex).toHaveValue('#123456')
     await expect(secondaryHex).toHaveValue('#F59E0B')
