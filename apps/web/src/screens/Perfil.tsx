@@ -38,7 +38,7 @@ import {
   SectionHeading,
 } from '../components/ui'
 
-type ProfileSection = 'perfil' | 'aparencia'
+type ProfileSection = 'perfil' | 'aparencia' | 'passkeys' | 'sessao' | 'zona-de-perigo'
 
 const OFFENSE_POSITIONS = ['QB', 'RB', 'FB', 'WR', 'TE', 'OL'] as const
 const DEFENSE_POSITIONS = ['DL', 'LB', 'CB', 'S'] as const
@@ -62,10 +62,18 @@ const THEME_LABELS: Record<ThemeMode, string> = {
   dark: 'Dark',
 }
 
+const SECTION_ARIA_LABELS: Record<ProfileSection, string> = {
+  perfil: 'Meu Perfil',
+  aparencia: 'Aparência',
+  passkeys: 'Acesso rápido (Passkey)',
+  sessao: 'Sessão e Privacidade',
+  'zona-de-perigo': 'Zona de Perigo',
+}
+
 export function Perfil() {
   const { state, logout, updatePositions } = useAuth()
   const { preferences, saveAppearance, resetAppearance } = useAppearance()
-  const { isOpen: isMobileMenuOpen, setOpen: setMobileMenuOpen } = useProfileMenu()
+  const { isOpen: isMobileMenuOpen, menuState, setOpen: setMobileMenuOpen } = useProfileMenu()
 
   const [activeSection, setActiveSection] = useState<ProfileSection>('perfil')
 
@@ -312,21 +320,18 @@ export function Perfil() {
   const previewPrimaryFg = getContrastForeground(previewPrimary)
   const previewSecondaryFg = getContrastForeground(previewSecondary)
 
-  const contentAreaClass = isMobileMenuOpen
-    ? 'profile-content-area profile-content-area--hidden-mobile'
-    : 'profile-content-area'
+  const showMobileMenu = menuState !== 'closed'
 
   return (
-    <section
-      aria-label={activeSection === 'perfil' ? 'Meu Perfil' : 'Aparência'}
-      className="profile-shell"
-    >
+    <section aria-label={SECTION_ARIA_LABELS[activeSection]} className="profile-shell">
       {/* Mobile Drill-Down Menu (Figma M2-Menu 2:2791, full-width, without BottomNav) */}
-      {isMobileMenuOpen && (
+      {showMobileMenu && (
         <nav
           className="profile-mobile-menu"
           data-slot="profile-mobile-menu"
+          data-state={menuState}
           aria-label="Menu da conta"
+          aria-hidden={!isMobileMenuOpen || undefined}
         >
           <div className="fullwidth-menu-section">
             <p className="fullwidth-menu-header">Perfil</p>
@@ -368,7 +373,8 @@ export function Perfil() {
             <button
               type="button"
               className="fullwidth-menu-row"
-              onClick={() => handleSelectSection('perfil', 'perfil-passkeys')}
+              aria-current={activeSection === 'passkeys' ? 'true' : undefined}
+              onClick={() => handleSelectSection('passkeys')}
             >
               <span>Passkeys (Biometria)</span>
               <span className="fullwidth-menu-row__meta">
@@ -385,17 +391,19 @@ export function Perfil() {
             <button
               type="button"
               className="fullwidth-menu-row"
-              onClick={() => void handleLogout()}
+              aria-current={activeSection === 'sessao' ? 'true' : undefined}
+              onClick={() => handleSelectSection('sessao')}
             >
-              <span>Sair da conta</span>
+              <span>Sessão e Privacidade</span>
               <ChevronRightIcon size={18} />
             </button>
             <button
               type="button"
               className="fullwidth-menu-row fullwidth-menu-row--danger"
-              onClick={() => handleSelectSection('perfil', 'perfil-conta')}
+              aria-current={activeSection === 'zona-de-perigo' ? 'true' : undefined}
+              onClick={() => handleSelectSection('zona-de-perigo')}
             >
-              <span>Apagar minha conta</span>
+              <span>Zona de Perigo</span>
               <ChevronRightIcon size={18} />
             </button>
           </div>
@@ -406,11 +414,7 @@ export function Perfil() {
       <aside className="account-sub-sidebar" aria-label="Sub-navegação de conta">
         <div>
           <p className="account-sub-sidebar__group-title">Perfil</p>
-          <div
-            className="account-sub-sidebar__list"
-            role="tablist"
-            aria-label="Seções do Perfil"
-          >
+          <div className="account-sub-sidebar__list" role="tablist" aria-label="Seções do Perfil">
             <button
               type="button"
               role="tab"
@@ -443,11 +447,17 @@ export function Perfil() {
 
         <div>
           <p className="account-sub-sidebar__group-title">Segurança &amp; Acesso Rápido</p>
-          <div className="account-sub-sidebar__list">
+          <div
+            className="account-sub-sidebar__list"
+            role="tablist"
+            aria-label="Segurança e Acesso Rápido"
+          >
             <button
               type="button"
+              role="tab"
+              aria-selected={activeSection === 'passkeys'}
               className="account-sub-nav-item"
-              onClick={() => handleSelectSection('perfil', 'perfil-passkeys')}
+              onClick={() => handleSelectSection('passkeys')}
             >
               Passkeys (Biometria)
             </button>
@@ -456,18 +466,22 @@ export function Perfil() {
 
         <div>
           <p className="account-sub-sidebar__group-title">Conta</p>
-          <div className="account-sub-sidebar__list">
+          <div className="account-sub-sidebar__list" role="tablist" aria-label="Opções da Conta">
             <button
               type="button"
+              role="tab"
+              aria-selected={activeSection === 'sessao'}
               className="account-sub-nav-item"
-              onClick={() => handleSelectSection('perfil', 'perfil-conta')}
+              onClick={() => handleSelectSection('sessao')}
             >
               Sessão e Privacidade
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={activeSection === 'zona-de-perigo'}
               className="account-sub-nav-item account-sub-nav-item--danger"
-              onClick={() => handleSelectSection('perfil', 'perfil-conta')}
+              onClick={() => handleSelectSection('zona-de-perigo')}
             >
               Zona de Perigo
             </button>
@@ -476,8 +490,9 @@ export function Perfil() {
       </aside>
 
       {/* Main Content Area */}
-      <div className={contentAreaClass}>
-        {activeSection === 'perfil' ? (
+      <div className="profile-content-area">
+        <div key={activeSection} className="profile-section-panel">
+        {activeSection === 'perfil' && (
           <div className="stack-md">
             <SectionHeading
               id="perfil-title"
@@ -658,87 +673,10 @@ export function Perfil() {
                 </Button>
               </div>
             )}
-
-            <div className="grid-2col">
-              <Card id="perfil-passkeys">
-                <CardTitle>Acesso rápido (Passkey)</CardTitle>
-                <CardDescription style={{ marginTop: 'var(--space-2)' }}>
-                  Use biometria ou chave de segurança para entrar sem senha.
-                </CardDescription>
-                <CardContent className="stack-sm" style={{ marginTop: 'var(--space-3)' }}>
-                  {passkeyMessage && (
-                    <p
-                      role={passkeyMessage.type === 'alert' ? 'alert' : 'status'}
-                      className={
-                        passkeyMessage.type === 'alert'
-                          ? 'auth-resend-status auth-resend-status--error'
-                          : 'auth-resend-status auth-resend-status--success'
-                      }
-                    >
-                      {passkeyMessage.text}
-                    </p>
-                  )}
-                  <Button
-                    variant="secondary"
-                    onClick={() => void handleRegisterPasskey()}
-                    loading={passkeyLoading}
-                    loadingLabel="Ativando Passkey..."
-                  >
-                    Ativar Passkey neste aparelho
-                  </Button>
-                  {passkeys.length > 0 && (
-                    <ul className="stack-sm" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-                      {passkeys.map((passkey) => (
-                        <li
-                          key={passkey.id}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            gap: 'var(--space-2)',
-                          }}
-                        >
-                          <span>{passkey.deviceName || 'Passkey'}</span>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => void handleDeletePasskey(passkey.id)}
-                          >
-                            Remover
-                          </Button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </CardContent>
-              </Card>
-
-              <div className="stack-md" id="perfil-conta">
-                <Card>
-                  <CardTitle>Sessão e Privacidade</CardTitle>
-                  <CardDescription style={{ marginTop: 'var(--space-2)' }}>
-                    Você permanece conectado entre visitas neste aparelho.
-                  </CardDescription>
-                  <CardContent style={{ marginTop: 'var(--space-3)' }}>
-                    <Button variant="secondary" onClick={() => void handleLogout()}>
-                      Sair da conta
-                    </Button>
-                  </CardContent>
-                </Card>
-
-                <Card variant="danger">
-                  <CardTitle>Zona de Perigo</CardTitle>
-                  <CardDescription style={{ marginTop: 'var(--space-2)' }}>
-                    A exclusão da conta é irreversível.
-                  </CardDescription>
-                  <CardContent style={{ marginTop: 'var(--space-3)' }}>
-                    <Button variant="destructive">Apagar minha conta</Button>
-                  </CardContent>
-                </Card>
-              </div>
-            </div>
           </div>
-        ) : (
+        )}
+
+        {activeSection === 'aparencia' && (
           <div className="stack-md">
             <SectionHeading
               id="aparencia-title"
@@ -899,6 +837,133 @@ export function Perfil() {
             </div>
           </div>
         )}
+
+        {activeSection === 'passkeys' && (
+          <div className="stack-md">
+            <SectionHeading
+              id="passkeys-title"
+              title="Acesso rápido (Passkey)"
+              body="Use biometria ou chave de segurança para entrar sem senha."
+            />
+
+            <Card
+              id="perfil-passkeys"
+              className="profile-main-container"
+              data-testid="passkeys-main-container"
+            >
+              <div className="profile-section-block">
+                <CardTitle>Credenciais neste aparelho</CardTitle>
+                <CardDescription>
+                  Cadastre uma Passkey para autenticar rapidamente com Face ID, Touch ID ou chave de
+                  segurança.
+                </CardDescription>
+
+                <CardContent className="stack-sm">
+                  {passkeyMessage && (
+                    <p
+                      role={passkeyMessage.type === 'alert' ? 'alert' : 'status'}
+                      className={
+                        passkeyMessage.type === 'alert'
+                          ? 'auth-resend-status auth-resend-status--error'
+                          : 'auth-resend-status auth-resend-status--success'
+                      }
+                    >
+                      {passkeyMessage.text}
+                    </p>
+                  )}
+
+                  <div>
+                    <Button
+                      variant="default"
+                      onClick={() => void handleRegisterPasskey()}
+                      loading={passkeyLoading}
+                      loadingLabel="Ativando Passkey..."
+                    >
+                      Ativar Passkey neste aparelho
+                    </Button>
+                  </div>
+
+                  {passkeys.length > 0 ? (
+                    <ul className="passkey-list">
+                      {passkeys.map((passkey) => (
+                        <li key={passkey.id} className="passkey-list__item">
+                          <span>{passkey.deviceName || 'Passkey'}</span>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => void handleDeletePasskey(passkey.id)}
+                          >
+                            Remover
+                          </Button>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <FieldHint>Nenhuma passkey cadastrada ainda.</FieldHint>
+                  )}
+                </CardContent>
+              </div>
+            </Card>
+          </div>
+        )}
+
+        {activeSection === 'sessao' && (
+          <div className="stack-md">
+            <SectionHeading
+              id="sessao-title"
+              title="Sessão e Privacidade"
+              body="Gerencie como sua conta permanece conectada neste aparelho."
+            />
+
+            <Card
+              id="perfil-sessao"
+              className="profile-main-container"
+              data-testid="session-main-container"
+            >
+              <div className="profile-section-block">
+                <CardTitle>Sessão neste aparelho</CardTitle>
+                <CardDescription>
+                  Você permanece conectado entre visitas neste aparelho. Caso esteja usando um
+                  dispositivo compartilhado, termine a sessão abaixo.
+                </CardDescription>
+                <CardContent>
+                  <Button variant="secondary" onClick={() => void handleLogout()}>
+                    Sair da conta
+                  </Button>
+                </CardContent>
+              </div>
+            </Card>
+          </div>
+        )}
+
+        {activeSection === 'zona-de-perigo' && (
+          <div className="stack-md">
+            <SectionHeading
+              id="zona-de-perigo-title"
+              title="Zona de Perigo"
+              body="Ações irreversíveis que removem permanentemente seus dados de acesso."
+            />
+
+            <Card
+              id="perfil-zona-de-perigo"
+              variant="danger"
+              className="profile-main-container"
+              data-testid="danger-zone-main-container"
+            >
+              <div className="profile-section-block">
+                <CardTitle>Apagar conta</CardTitle>
+                <CardDescription>
+                  A exclusão da conta é irreversível e remove seu acesso ao playbook e aos eventos do
+                  time.
+                </CardDescription>
+                <CardContent>
+                  <Button variant="destructive">Apagar minha conta</Button>
+                </CardContent>
+              </div>
+            </Card>
+          </div>
+        )}
+        </div>
       </div>
     </section>
   )

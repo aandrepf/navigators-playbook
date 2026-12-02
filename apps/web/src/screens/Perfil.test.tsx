@@ -47,42 +47,73 @@ describe('Perfil', () => {
     window.localStorage.removeItem(APPEARANCE_STORAGE_KEY)
   })
 
-  it('renders profile information and logout button', async () => {
+  it('renders only Dados no elenco, Posições em campo and Guardar on default Meu Perfil view', async () => {
     renderWithAuth(<Perfil />, { route: '/perfil' })
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: /perfil/i })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: /meu perfil/i })).toBeInTheDocument()
     })
 
     expect(screen.getByText(/rafael costa/i)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /sair da conta/i })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /apagar minha conta/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /dados no elenco/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /posições em campo/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^guardar$/i })).toBeInTheDocument()
     expect(screen.queryByText(/companheiros do elenco/i)).not.toBeInTheDocument()
+
+    // Blocos dedicados NÃO aparecem inline na visão padrão Meu Perfil
+    expect(screen.queryByRole('heading', { name: /acesso rápido \(passkey\)/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: /sessão e privacidade/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: /zona de perigo/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /ativar passkey neste aparelho/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /sair da conta/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /apagar minha conta/i })).not.toBeInTheDocument()
   })
 
-  it('logs out when logout button is clicked', async () => {
+  it('navigates to dedicated Sessão e Privacidade and Zona de Perigo sections', async () => {
     const user = userEvent.setup()
     renderWithAuth(<Perfil />, { route: '/perfil' })
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /sair da conta/i })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: /meu perfil/i })).toBeInTheDocument()
     })
 
+    await user.click(screen.getByRole('tab', { name: /sessão e privacidade/i }))
+    expect(screen.getByRole('heading', { name: /sessão e privacidade/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /sair da conta/i })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('tab', { name: /zona de perigo/i }))
+    expect(screen.getByRole('heading', { name: /zona de perigo/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /apagar minha conta/i })).toBeInTheDocument()
+  })
+
+  it('logs out when logout button is clicked in Sessão e Privacidade', async () => {
+    const user = userEvent.setup()
+    renderWithAuth(<Perfil />, { route: '/perfil' })
+
+    await waitFor(() => {
+      expect(screen.getByRole('tab', { name: /sessão e privacidade/i })).toBeInTheDocument()
+    })
+
+    await user.click(screen.getByRole('tab', { name: /sessão e privacidade/i }))
     await user.click(screen.getByRole('button', { name: /sair da conta/i }))
     expect(screen.getByRole('button', { name: /sair da conta/i })).toBeInTheDocument()
   })
 
-  it('registers a Passkey from the profile screen', async () => {
+  it('registers a Passkey from the dedicated Passkeys section', async () => {
     mockNavigatorCredentials(createMockPublicKeyCredential())
     const user = userEvent.setup()
 
     renderWithAuth(<Perfil />, { route: '/perfil' })
 
     await waitFor(() => {
-      expect(
-        screen.getByRole('button', { name: /ativar passkey neste aparelho/i }),
-      ).toBeInTheDocument()
+      expect(screen.getByRole('tab', { name: /passkeys/i })).toBeInTheDocument()
     })
+
+    await user.click(screen.getByRole('tab', { name: /passkeys/i }))
+
+    expect(
+      screen.getByRole('button', { name: /ativar passkey neste aparelho/i }),
+    ).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /ativar passkey neste aparelho/i }))
 
@@ -96,7 +127,7 @@ describe('Perfil', () => {
     )
   })
 
-  it('removes a registered Passkey', async () => {
+  it('removes a registered Passkey in the dedicated Passkeys section', async () => {
     mockNavigatorCredentials(createMockPublicKeyCredential())
     const user = userEvent.setup()
 
@@ -116,6 +147,12 @@ describe('Perfil', () => {
     )
 
     renderWithAuth(<Perfil />, { route: '/perfil' })
+
+    await waitFor(() => {
+      expect(screen.getByRole('tab', { name: /passkeys/i })).toBeInTheDocument()
+    })
+
+    await user.click(screen.getByRole('tab', { name: /passkeys/i }))
 
     await waitFor(() => {
       expect(screen.getByText(/meu dispositivo/i)).toBeInTheDocument()
