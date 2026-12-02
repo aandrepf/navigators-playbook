@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App'
 import { renderWithAuth, server } from './test/test-utils'
@@ -151,6 +151,43 @@ describe('App shell', () => {
     const mobileNav = screen.getByRole('navigation', { name: /navegação principal mobile/i })
     expect(mobileNav.children).toHaveLength(6)
     expect(mobileNav.querySelector('a[aria-label="Elenco"]')).toBeInTheDocument()
+  })
+
+  it('collapses desktop sidebar to icon-only rail on /perfil while preserving accessible names and expands back on exit', async () => {
+    const user = userEvent.setup()
+    renderWithAuth(<App />, { route: '/' })
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /próximos eventos/i })).toBeInTheDocument()
+    })
+
+    const sidebar = screen.getByRole('navigation', { name: /navegação principal desktop/i })
+    expect(sidebar).toHaveAttribute('data-collapsed', 'false')
+    expect(sidebar).not.toHaveClass('app-sidebar--collapsed')
+
+    await user.click(within(sidebar).getByRole('link', { name: 'Perfil' }))
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /meu perfil/i })).toBeInTheDocument()
+    })
+
+    expect(sidebar).toHaveAttribute('data-collapsed', 'true')
+    expect(sidebar).toHaveClass('app-sidebar--collapsed')
+
+    for (const label of ['Home', 'Evento', 'Playbook', 'Jogo', 'Perfil']) {
+      const link = within(sidebar).getByRole('link', { name: label })
+      expect(link).toBeInTheDocument()
+      expect(link).toHaveAttribute('title', label)
+    }
+
+    await user.click(within(sidebar).getByRole('link', { name: 'Home' }))
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /próximos eventos/i })).toBeInTheDocument()
+    })
+
+    expect(sidebar).toHaveAttribute('data-collapsed', 'false')
+    expect(sidebar).not.toHaveClass('app-sidebar--collapsed')
   })
 })
 
