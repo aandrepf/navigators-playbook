@@ -112,3 +112,18 @@ A partir do **Card 04**, os controles de formulário, botões e a transição do
 - **Fora de `/perfil`**: sidebar principal expandida (`~220px`, ícones `20×20` + rótulos) com sombra direita (`3px 0 6px rgba(0, 0, 0, 0.5)`); `AccountSubSidebar` desmontada.
 - **Ao entrar em `/perfil`**: a sidebar principal colapsa suavemente de `~220px` para trilho **somente ícone (`~75px`)** em **`500ms cubic-bezier(0.4, 0, 0.2, 1)`** perdendo a sombra direita, enquanto o menu extra (`AccountSubSidebar`) assume a sombra lateral (`3px 0 6px rgba(0, 0, 0, 0.5)`) e desliza junto à esquerda conforme o trilho principal encolhe.
 - **Ao sair de `/perfil`**: o menu extra fecha/desmonta e a sidebar principal volta a expandir para `~220px` em `500ms` (respeitando `prefers-reduced-motion: reduce`).
+
+### 5.4. Dropdowns Básicos (`Input/Dropdown` `54:667` + `Input/DropdownItem` `54:638`)
+Alinhados ao dropdown `"Opções"` usado dentro de `"Datas"` em Orçamentos no InvoiceXpress:
+- **Trigger fechado (`54:641`)**: `h=44px` (`min-height: 44px`), `border-radius: 12px`, padding `10px 12px 10px 16px`, `Oxygen Regular 14px` (`16px` no mobile), Light `#FFFFFF` / borda `1px #D1D5DB` / texto `#374151`, Dark `#222A38` / borda `1px #353C47` / texto `#B6BCC7`, chevron SVG `14×14` (`viewBox="0 0 20 20"`, path `M6 8l4 4 4-4`, `stroke-width: 1.25px`, `#6B7280`), sem sombra.
+- **Trigger aberto / focado (`54:645`)**: mesma borda `1px` + halo suave `0 0 8px rgba(192, 193, 196, 1)` e rotação do chevron `180°` em `100ms`.
+- **Menu popover (`margin-top: 4px`)**: `border-radius: 12px`, padding interno `4px`, Light `#FFFFFF` / `1px #D1D5DB`, Dark `#222A38` / `1px #353C47`, sombra `0 4px 6px -1px rgba(0, 0, 0, 0.10), 0 2px 4px -1px rgba(0, 0, 0, 0.06)`.
+- **Itens (`Input/DropdownItem` `54:638`)**: padding `8px 12px`, `border-radius: 8px`, `Oxygen 14px`:
+  - `Default`: transparente, `#374151` (Dark `#B6BCC7`);
+  - `Hover` / `Selected`: pílula `var(--club-primary)` (`#0F2D52`) com texto `var(--club-primary-foreground)` (`#FFFFFF`), `Regular` no hover e `Bold` (ou `500`) no selecionado;
+  - `Disabled`: transparente, `#9CA3AF`.
+- **Estados `Disabled` (`54:659`) e `Error` (`54:663`)**: `Disabled` usa fill sólido `#E7EAEE` (Dark `#2A3244`), borda `1px #E3E7EC` (Dark `#353C47`), texto `#6B7280`, chevron `#9CA3AF` e `opacity: 1`; `Error` usa borda `1px #DC2626` + halo `0 0 8px rgba(220, 38, 38, 0.25)`.
+- **Acessibilidade e interação (handoff `apps/web`)**:
+  - Semântica ARIA: trigger com `role="combobox"` (ou `<button aria-haspopup="listbox">`), `aria-expanded`, `aria-controls` e `aria-activedescendant`; lista com `role="listbox"` e opções com `role="option"` + `aria-selected="true|false"` + `aria-disabled="true"` quando desabilitada.
+  - Teclado completo: `ArrowDown` / `ArrowUp` navegam entre opções habilitadas, `Home` / `End` saltam para a primeira/última opção, `Enter` / `Space` abrem ou confirmam a seleção, `Escape` fecha devolvendo o foco ao trigger.
+  - Clique externo (`pointerdown` fora do container) fecha o popover; rotação do chevron `180°` em `100ms` respeitando `prefers-reduced-motion: reduce`.

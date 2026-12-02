@@ -63,7 +63,8 @@ describe('Elenco', () => {
     })
 
     // Filtrar por unidade Defesa
-    await user.selectOptions(screen.getByLabelText(/unidade/i), 'defesa')
+    await user.click(screen.getByLabelText(/unidade/i))
+    await user.click(screen.getByRole('option', { name: 'Defesa' }))
 
     await waitFor(() => {
       expect(screen.getByText('Diego Almeida')).toBeInTheDocument()
@@ -71,8 +72,10 @@ describe('Elenco', () => {
     })
 
     // Limpar unidade e filtrar por status Indisponível
-    await user.selectOptions(screen.getByLabelText(/unidade/i), '')
-    await user.selectOptions(screen.getByLabelText(/status do elenco/i), 'indisponivel')
+    await user.click(screen.getByLabelText(/unidade/i))
+    await user.click(screen.getByRole('option', { name: 'Todas' }))
+    await user.click(screen.getByLabelText(/status do elenco/i))
+    await user.click(screen.getByRole('option', { name: 'Indisponível' }))
 
     await waitFor(() => {
       expect(screen.getByText('Lucas Mendes')).toBeInTheDocument()
@@ -80,7 +83,8 @@ describe('Elenco', () => {
     })
 
     // Limpar status e buscar por nome
-    await user.selectOptions(screen.getByLabelText(/status do elenco/i), '')
+    await user.click(screen.getByLabelText(/status do elenco/i))
+    await user.click(screen.getByRole('option', { name: 'Todos' }))
     await user.type(screen.getByLabelText(/buscar jogador/i), 'Bruno')
 
     await waitFor(() => {

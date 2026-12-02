@@ -1,3 +1,4 @@
+import type { Locator, Page } from '@playwright/test'
 import { createAccount } from '../support/accounts'
 import { expect, openAs, test } from '../support/fixtures'
 import { openProfileSection } from '../support/shell'
@@ -7,6 +8,21 @@ let tagCounter = 0
 function uniqueTag(): string {
   tagCounter += 1
   return `T${Date.now().toString(36)}${tagCounter}${Math.random().toString(36).slice(2, 6)}`
+}
+
+async function selectDropdownOption(
+  page: Page,
+  trigger: Locator,
+  optionLabel: string,
+): Promise<void> {
+  await trigger.click()
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+  const listbox = page.getByRole('listbox')
+  await expect(listbox).toBeVisible()
+  await listbox.getByRole('option', { name: optionLabel, exact: true }).click()
+  await expect(listbox).toHaveCount(0)
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+  await expect(trigger).toHaveText(optionLabel)
 }
 
 test.describe('Tela Elenco para Staff', () => {
@@ -84,18 +100,18 @@ test.describe('Tela Elenco para Staff', () => {
 
     // Filtros combinados: busca + Unidade (Ofensiva) + Status (Disponível)
     await searchInput.fill(tag)
-    await unitSelect.selectOption('ofensiva')
-    await statusSelect.selectOption('disponivel')
+    await selectDropdownOption(page, unitSelect, 'Ofensiva')
+    await selectDropdownOption(page, statusSelect, 'Disponível')
     await expect(page.locator('article.roster-row').filter({ hasText: offenseName })).toBeVisible()
     await expect(page.locator('article.roster-row').filter({ hasText: defenseName })).toHaveCount(0)
 
     // Troca Unidade para Defesa mantendo busca + Status
-    await unitSelect.selectOption('defesa')
+    await selectDropdownOption(page, unitSelect, 'Defesa')
     await expect(page.locator('article.roster-row').filter({ hasText: defenseName })).toBeVisible()
     await expect(page.locator('article.roster-row').filter({ hasText: offenseName })).toHaveCount(0)
 
     // Combinação sem resultados mostra estado vazio + botão Limpar filtros
-    await statusSelect.selectOption('lesionado')
+    await selectDropdownOption(page, statusSelect, 'Lesionado')
     await expect(page.getByRole('heading', { name: 'Nenhum jogador encontrado' })).toBeVisible()
     await expect(page.getByText('Nenhum jogador corresponde aos filtros aplicados.')).toBeVisible()
 
@@ -104,8 +120,8 @@ test.describe('Tela Elenco para Staff', () => {
     await clearButton.click()
 
     await expect(searchInput).toHaveValue('')
-    await expect(unitSelect).toHaveValue('')
-    await expect(statusSelect).toHaveValue('')
+    await expect(unitSelect).toHaveText('Todas')
+    await expect(statusSelect).toHaveText('Todos')
     await expect(page.locator('article.roster-row').filter({ hasText: offenseName })).toBeVisible()
     await expect(page.locator('article.roster-row').filter({ hasText: defenseName })).toBeVisible()
   })
