@@ -2,7 +2,7 @@ import { expect, openAs, test } from '../support/fixtures'
 import { waitForLoginCode } from '../support/mail'
 import { uniqueEmail } from '../support/accounts'
 import { AuthPage } from '../support/pages/auth-page'
-import { primaryNav } from '../support/shell'
+import { openProfileSection, primaryNav } from '../support/shell'
 
 test.describe('Login por e-mail', () => {
   test('entra com código de uso único e chega à Home', async ({ page }) => {
@@ -114,6 +114,7 @@ test.describe('Sessão', () => {
 
   test('sair da conta encerra a sessão no servidor e fecha o app', async ({ page, jogador }) => {
     await openAs(page, jogador, '/perfil')
+    await openProfileSection(page, 'sessao')
     await page.getByRole('button', { name: 'Sair da conta' }).click()
 
     await expect(page).toHaveURL(/\/login$/)
@@ -241,6 +242,7 @@ test.describe('Passkey (WebAuthn)', () => {
   test('ativa, entra com Passkey e remove a passkey pelo perfil', async ({ page, jogador }) => {
     await enableVirtualAuthenticator(page)
     await openAs(page, jogador, '/perfil')
+    await openProfileSection(page, 'passkeys')
 
     await page.getByRole('button', { name: 'Ativar Passkey neste aparelho' }).click()
     await expect(page.getByRole('status').filter({ hasText: 'Passkey ativada neste aparelho.' })).toBeVisible()
@@ -248,6 +250,7 @@ test.describe('Passkey (WebAuthn)', () => {
 
     const userId = ((await (await page.request.get('/auth/session')).json()) as { user: { id: string } }).user.id
 
+    await openProfileSection(page, 'sessao')
     await page.getByRole('button', { name: 'Sair da conta' }).click()
     await expect(page).toHaveURL(/\/login$/)
     expect((await page.request.get('/auth/session')).status()).toBe(401)
@@ -260,6 +263,7 @@ test.describe('Passkey (WebAuthn)', () => {
     expect(((await session.json()) as { user: { id: string } }).user.id).toBe(userId)
 
     await page.goto('/perfil')
+    await openProfileSection(page, 'passkeys')
     await page.getByRole('button', { name: 'Remover' }).click()
     await expect(page.getByText('Passkey neste aparelho', { exact: true })).toHaveCount(0)
     await expect(page.getByRole('status').filter({ hasText: 'Passkey removida.' })).toBeVisible()
