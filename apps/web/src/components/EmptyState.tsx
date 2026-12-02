@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom'
+import { InfoIcon } from './NavIcons'
 import { Button, Card, CardContent, CardDescription, CardTitle } from './ui'
 
 export function EmptyState({
@@ -19,6 +20,9 @@ export function EmptyState({
   return (
     <Card className="empty-state-box">
       <CardContent>
+        <div className="empty-state-box__icon" aria-hidden="true">
+          <InfoIcon size={22} />
+        </div>
         <CardTitle>{title}</CardTitle>
         <CardDescription className="empty-state-box__description">
           {subtitle}

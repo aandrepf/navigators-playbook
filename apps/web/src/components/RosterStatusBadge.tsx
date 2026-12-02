@@ -27,9 +27,7 @@ export function RosterStatusBadge({
   return (
     <Badge variant={config.variant}>
       {config.label}
-      {status === 'lesionado' && returnDate && (
-        <span style={{ marginLeft: 'var(--space-1)' }}>(retorno {returnDate})</span>
-      )}
+      {status === 'lesionado' && returnDate && <span>(retorno {returnDate})</span>}
     </Badge>
   )
 }
