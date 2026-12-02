@@ -1,9 +1,9 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { TopBar } from './TopBar'
 import { NavIcon, NavigatorsMark, type NavIconName } from './NavIcons'
-import { ProfileMenuContext } from './ProfileMenuContext'
+import { ProfileMenuContext, type ProfileMenuState } from './ProfileMenuContext'
 import { Avatar, Badge } from './ui'
 
 type NavItem = {
@@ -33,6 +33,15 @@ const CONTA_NAV: readonly NavItem[] = [{ to: '/perfil', label: 'Perfil', icon: '
 const PLAYER_NAV: readonly NavItem[] = [...CAMPO_NAV, ...CONTA_NAV]
 const STAFF_NAV: readonly NavItem[] = [...CAMPO_NAV, ...TIME_NAV, ...CONTA_NAV]
 
+const MENU_EXIT_DURATION_MS = 220
+
+function prefersReducedMotion(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return false
+  }
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
 function isActive(to: string, pathname: string) {
   if (to === '/') {
     return pathname === '/'
@@ -44,28 +53,73 @@ export function AppShell() {
   const { state } = useAuth()
   const location = useLocation()
   const [menuOpenedOnPath, setMenuOpenedOnPath] = useState<string | null>(null)
+  const [isClosing, setIsClosing] = useState(false)
+  const closeTimerRef = useRef<number | null>(null)
 
   const isProfileRoute = location.pathname.startsWith('/perfil')
-  const isProfileMenuOpen = isProfileRoute && menuOpenedOnPath === location.pathname
+  const isMenuMounted = isProfileRoute && menuOpenedOnPath === location.pathname
+  const menuState: ProfileMenuState = !isMenuMounted
+    ? 'closed'
+    : isClosing
+      ? 'closing'
+      : 'open'
+  const isProfileMenuOpen = menuState === 'open'
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current)
+      }
+    }
+  }, [])
 
   const setOpen = useCallback(
     (open: boolean) => {
-      setMenuOpenedOnPath(open ? location.pathname : null)
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current)
+        closeTimerRef.current = null
+      }
+
+      if (open) {
+        setIsClosing(false)
+        setMenuOpenedOnPath(location.pathname)
+        return
+      }
+
+      if (menuOpenedOnPath !== location.pathname) {
+        setIsClosing(false)
+        setMenuOpenedOnPath(null)
+        return
+      }
+
+      if (prefersReducedMotion()) {
+        setIsClosing(false)
+        setMenuOpenedOnPath(null)
+        return
+      }
+
+      setIsClosing(true)
+      closeTimerRef.current = window.setTimeout(() => {
+        setMenuOpenedOnPath(null)
+        setIsClosing(false)
+        closeTimerRef.current = null
+      }, MENU_EXIT_DURATION_MS)
     },
-    [location.pathname],
+    [location.pathname, menuOpenedOnPath],
   )
 
   const toggle = useCallback(() => {
-    setMenuOpenedOnPath((prev) => (prev === location.pathname ? null : location.pathname))
-  }, [location.pathname])
+    setOpen(!isProfileMenuOpen)
+  }, [isProfileMenuOpen, setOpen])
 
   const profileMenuValue = useMemo(
     () => ({
       isOpen: isProfileMenuOpen,
+      menuState,
       setOpen,
       toggle,
     }),
-    [isProfileMenuOpen, setOpen, toggle],
+    [isProfileMenuOpen, menuState, setOpen, toggle],
   )
 
   const user = state.status === 'authenticated' ? state.user : null
@@ -92,9 +146,7 @@ export function AppShell() {
         { label: 'CONTA', items: CONTA_NAV },
       ]
 
-  const shellClassName = profileMenuValue.isOpen
-    ? 'app-shell app-shell--menu-open'
-    : 'app-shell'
+  const shellClassName = isProfileMenuOpen ? 'app-shell app-shell--menu-open' : 'app-shell'
 
   return (
     <ProfileMenuContext.Provider value={profileMenuValue}>
