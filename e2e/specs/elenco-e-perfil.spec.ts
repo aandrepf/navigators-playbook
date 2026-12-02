@@ -189,6 +189,44 @@ test.describe('Visibilidade por papel (Desktop 1440×960 e Mobile 390×844)', ()
     await expect(page.getByText(teammate.email)).toHaveCount(0)
     await expect(page.getByText(/companheiros do elenco/i)).toHaveCount(0)
   })
+
+  test('desktop 1440×960: sidebar principal colapsa (~75px) em /perfil e expande (~220px) ao sair', async ({
+    page,
+    headCoach,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 960 })
+    await openAs(page, headCoach, '/')
+    await expect(page.getByRole('heading', { name: 'Próximos Eventos' })).toBeVisible()
+
+    const desktopSidebar = page.getByRole('navigation', { name: 'Navegação principal desktop' })
+    await expect(desktopSidebar).toBeVisible()
+    await expect(desktopSidebar).toHaveAttribute('data-collapsed', 'false')
+    await expect
+      .poll(async () => Math.abs(((await desktopSidebar.boundingBox())?.width ?? 0) - 220))
+      .toBeLessThanOrEqual(5)
+
+    // Entrar em /perfil colapsa a sidebar para trilho icon-only mantendo links acessíveis
+    await desktopSidebar.getByRole('link', { name: 'Perfil', exact: true }).click()
+    await expect(page).toHaveURL(/\/perfil$/)
+    await expect(page.getByRole('heading', { name: 'Meu Perfil', exact: true })).toBeVisible()
+    await expect(desktopSidebar).toHaveAttribute('data-collapsed', 'true')
+    await expect
+      .poll(async () => Math.abs(((await desktopSidebar.boundingBox())?.width ?? 0) - 75))
+      .toBeLessThanOrEqual(5)
+
+    for (const label of ['Home', 'Evento', 'Playbook', 'Jogo', 'Elenco', 'Perfil']) {
+      await expect(desktopSidebar.getByRole('link', { name: label, exact: true })).toBeVisible()
+    }
+
+    // Navegar de volta para / expande a sidebar novamente (~220px)
+    await desktopSidebar.getByRole('link', { name: 'Home', exact: true }).click()
+    await expect(page).toHaveURL(/\/$/)
+    await expect(page.getByRole('heading', { name: 'Próximos Eventos' })).toBeVisible()
+    await expect(desktopSidebar).toHaveAttribute('data-collapsed', 'false')
+    await expect
+      .poll(async () => Math.abs(((await desktopSidebar.boundingBox())?.width ?? 0) - 220))
+      .toBeLessThanOrEqual(5)
+  })
 })
 
 test.describe('Perfil próprio do jogador', () => {
