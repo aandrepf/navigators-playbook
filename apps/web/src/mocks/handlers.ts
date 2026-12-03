@@ -311,6 +311,19 @@ export const handlers = [
           { status: 400 },
         )
       }
+      if (body.expectedUnavailabilityReason !== undefined) {
+        const expected = body.expectedUnavailabilityReason ?? null
+        const actual = existing.unavailabilityReason ?? null
+        if (expected !== actual) {
+          return HttpResponse.json(
+            {
+              error:
+                'O jogador atualizou o motivo enquanto você revisava. Revise o novo texto antes de classificar.',
+            },
+            { status: 409 },
+          )
+        }
+      }
       const nextReason =
         body.unavailabilityReason === undefined
           ? existing.unavailabilityReason
@@ -396,6 +409,26 @@ export const handlers = [
       return HttpResponse.json(
         { error: 'O motivo pode ter no máximo 500 caracteres.' },
         { status: 400 },
+      )
+    }
+
+    if (mockUser.rosterStatus === 'lesionado' || mockUser.rosterStatus === 'reformado') {
+      return HttpResponse.json(
+        {
+          error:
+            'Seu status atual impede informar indisponibilidade pelo perfil; procure o staff.',
+        },
+        { status: 409 },
+      )
+    }
+
+    if (mockUser.rosterStatus === 'indisponivel' && mockUser.unavailabilityType !== null) {
+      return HttpResponse.json(
+        {
+          error:
+            'Sua indisponibilidade já foi classificada pelo staff e não pode mais ser alterada pelo perfil.',
+        },
+        { status: 409 },
       )
     }
 

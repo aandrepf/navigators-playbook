@@ -277,6 +277,166 @@ describe('Perfil', () => {
     expect(screen.getByRole('status')).toHaveTextContent(/indisponibilidade enviada/i)
   })
 
+  it('allows updating pending unavailability reason with pre-filled textarea and dedicated copy', async () => {
+    const user = userEvent.setup()
+    let capturedReason: string | null = null
+
+    server.use(
+      http.get('/auth/session', () => {
+        return HttpResponse.json({
+          user: {
+            ...mockUser,
+            rosterStatus: 'indisponivel',
+            unavailabilityType: null,
+            unavailabilityReason: 'Prova da faculdade no domingo',
+          },
+        })
+      }),
+      http.put('/me/unavailability', async ({ request }) => {
+        const body = (await request.json()) as { reason?: string }
+        capturedReason = body.reason ?? null
+        return HttpResponse.json({
+          user: {
+            ...mockUser,
+            rosterStatus: 'indisponivel',
+            unavailabilityType: null,
+            unavailabilityReason: body.reason ?? '',
+            expectedReturnAt: null,
+          },
+        })
+      }),
+    )
+
+    renderWithAuth(<Perfil />, { route: '/perfil' })
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /^atualizar motivo$/i })).toBeInTheDocument()
+    })
+    expect(
+      screen.queryByRole('button', { name: /informar indisponibilidade/i }),
+    ).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /^atualizar motivo$/i }))
+
+    const dialog = screen.getByRole('dialog')
+    expect(
+      within(dialog).getByRole('heading', { name: /atualizar motivo da indisponibilidade/i }),
+    ).toBeInTheDocument()
+
+    const textarea = within(dialog).getByLabelText(/motivo da indisponibilidade/i)
+    expect(textarea).toHaveValue('Prova da faculdade no domingo')
+
+    await user.clear(textarea)
+    await user.type(textarea, 'Prova da faculdade reagendada para segunda')
+    await user.click(within(dialog).getByRole('button', { name: /^atualizar motivo$/i }))
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    expect(capturedReason).toBe('Prova da faculdade reagendada para segunda')
+    expect(screen.getByText('Indisponível (Aguardando análise)')).toBeInTheDocument()
+    expect(screen.getByText(/prova da faculdade reagendada para segunda/i)).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /motivo da indisponibilidade atualizado\. seu status segue aguardando análise do staff\./i,
+    )
+  })
+
+  it.each(['justificada', 'injustificada'] as const)(
+    'hides unavailability action button after staff classifies status as %s',
+    async (unavailabilityType) => {
+      server.use(
+        http.get('/auth/session', () => {
+          return HttpResponse.json({
+            user: {
+              ...mockUser,
+              rosterStatus: 'indisponivel',
+              unavailabilityType,
+              unavailabilityReason: 'Viagem a trabalho',
+            },
+          })
+        }),
+      )
+
+      renderWithAuth(<Perfil />, { route: '/perfil' })
+
+      const expectedLabel =
+        unavailabilityType === 'justificada'
+          ? 'Indisponível (Justificada)'
+          : 'Indisponível (Injustificada)'
+      await waitFor(() => {
+        expect(screen.getByText(expectedLabel)).toBeInTheDocument()
+      })
+
+      expect(
+        screen.queryByRole('button', { name: /informar indisponibilidade/i }),
+      ).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /atualizar motivo/i })).not.toBeInTheDocument()
+    },
+  )
+
+  it('shows conflict alert and refreshes session when PUT /me/unavailability returns 409', async () => {
+    const user = userEvent.setup()
+    let sessionCallCount = 0
+
+    server.use(
+      http.get('/auth/session', () => {
+        sessionCallCount += 1
+        if (sessionCallCount === 1) {
+          return HttpResponse.json({
+            user: {
+              ...mockUser,
+              rosterStatus: 'indisponivel',
+              unavailabilityType: null,
+              unavailabilityReason: 'Motivo inicial',
+            },
+          })
+        }
+        return HttpResponse.json({
+          user: {
+            ...mockUser,
+            rosterStatus: 'indisponivel',
+            unavailabilityType: 'justificada',
+            unavailabilityReason: 'Motivo inicial',
+          },
+        })
+      }),
+      http.put('/me/unavailability', () => {
+        return HttpResponse.json(
+          {
+            error:
+              'Sua indisponibilidade já foi classificada pelo staff e não pode mais ser alterada pelo perfil.',
+          },
+          { status: 409 },
+        )
+      }),
+    )
+
+    renderWithAuth(<Perfil />, { route: '/perfil' })
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /^atualizar motivo$/i })).toBeInTheDocument()
+    })
+
+    await user.click(screen.getByRole('button', { name: /^atualizar motivo$/i }))
+    const dialog = screen.getByRole('dialog')
+    const textarea = within(dialog).getByLabelText(/motivo da indisponibilidade/i)
+    await user.clear(textarea)
+    await user.type(textarea, 'Novo motivo tardio')
+    await user.click(within(dialog).getByRole('button', { name: /^atualizar motivo$/i }))
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /sua indisponibilidade já foi classificada pelo staff/i,
+    )
+    expect(sessionCallCount).toBeGreaterThanOrEqual(2)
+    expect(await screen.findByText('Indisponível (Justificada)')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /atualizar motivo/i })).not.toBeInTheDocument()
+  })
+
   it('shows orientation callout when player has no positions registered', async () => {
     server.use(
       http.get('/auth/session', () => {

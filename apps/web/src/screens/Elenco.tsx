@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import {
+  ApiClientError,
   api,
   type RosterPlayer,
   type RosterStatus,
@@ -345,6 +346,7 @@ export function Elenco() {
 
     if (draftStatus === 'indisponivel' && draftUnavailabilityType) {
       payload.unavailabilityType = draftUnavailabilityType
+      payload.expectedUnavailabilityReason = editingPlayer.unavailabilityReason ?? null
     }
 
     if (draftStatus === 'lesionado') {
@@ -363,11 +365,47 @@ export function Elenco() {
       setStatusAnnouncement(formatStatusAnnouncement(updatedPlayer))
       setEditingPlayer(null)
     } catch (err) {
-      setFormError(
-        err instanceof Error
-          ? err.message
-          : 'Não foi possível salvar a alteração de status do elenco.',
-      )
+      if (err instanceof ApiClientError && err.status === 409) {
+        setFormError(
+          err.message ||
+            'O jogador atualizou o motivo enquanto você revisava. Revise o novo texto antes de classificar.',
+        )
+        try {
+          const parsedStatus = parseStatusFilter(statusFilter)
+          const { players: refreshedPlayers } = await api.roster.list({
+            search: search || undefined,
+            unit: unitFilter || undefined,
+            position: positionFilter || undefined,
+            status: parsedStatus.status,
+            unavailabilityType: parsedStatus.unavailabilityType,
+          })
+          setRosterState((prev) => ({
+            ...prev,
+            players: refreshedPlayers,
+            loading: false,
+            error: null,
+          }))
+          let refreshedTarget = refreshedPlayers.find((item) => item.id === editingPlayer.id)
+          if (
+            !refreshedTarget &&
+            (search.trim() || unitFilter || positionFilter || statusFilter)
+          ) {
+            const { players: allPlayers } = await api.roster.list()
+            refreshedTarget = allPlayers.find((item) => item.id === editingPlayer.id)
+          }
+          if (refreshedTarget) {
+            setEditingPlayer(refreshedTarget)
+          }
+        } catch {
+          // Mantém o alerta de conflito visível mesmo se o recarregamento falhar.
+        }
+      } else {
+        setFormError(
+          err instanceof Error
+            ? err.message
+            : 'Não foi possível salvar a alteração de status do elenco.',
+        )
+      }
     } finally {
       setSaving(false)
     }

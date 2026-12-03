@@ -8,7 +8,7 @@ import {
   useAppearance,
   type ThemeMode,
 } from '../hooks/useAppearance'
-import { api, type PasskeyItem } from '../api/client'
+import { ApiClientError, api, type PasskeyItem } from '../api/client'
 import { formatReturnDate } from '../lib/formatDate'
 import { LoadingState } from '../components/LoadingState'
 import { ErrorState } from '../components/ErrorState'
@@ -78,7 +78,7 @@ const SECTION_ARIA_LABELS: Record<ProfileSection, string> = {
 }
 
 export function Perfil() {
-  const { state, logout, updatePositions, reportUnavailability } = useAuth()
+  const { state, logout, updatePositions, reportUnavailability, refresh } = useAuth()
   const { preferences, saveAppearance, resetAppearance } = useAppearance()
   const { isOpen: isMobileMenuOpen, menuState, setOpen: setMobileMenuOpen } = useProfileMenu()
 
@@ -86,10 +86,16 @@ export function Perfil() {
 
   // Indisponibilidade informada pelo jogador
   const [unavailabilityDialogOpen, setUnavailabilityDialogOpen] = useState(false)
+  const [unavailabilityDialogMode, setUnavailabilityDialogMode] = useState<'create' | 'update'>(
+    'create',
+  )
   const [unavailabilityReasonDraft, setUnavailabilityReasonDraft] = useState('')
   const [unavailabilitySaving, setUnavailabilitySaving] = useState(false)
   const [unavailabilityError, setUnavailabilityError] = useState<string | null>(null)
-  const [unavailabilityFeedback, setUnavailabilityFeedback] = useState<string | null>(null)
+  const [unavailabilityFeedback, setUnavailabilityFeedback] = useState<{
+    type: 'status' | 'alert'
+    text: string
+  } | null>(null)
 
   // Passkeys
   const [passkeys, setPasskeys] = useState<PasskeyItem[]>([])
@@ -211,14 +217,19 @@ export function Perfil() {
   const user = state.status === 'authenticated' ? state.user : null
   const currentUserPositions = user ? user.positions.map((item) => item.position) : []
   const selectedPositions = draftPositions ?? currentUserPositions
+  const isPendingUnavailability =
+    user?.role === 'jogador' &&
+    user.rosterStatus === 'indisponivel' &&
+    user.unavailabilityType === null
   const canReportUnavailability =
     user?.role === 'jogador' &&
     (user.rosterStatus === 'disponivel' ||
-      user.rosterStatus === 'indisponivel' ||
-      user.rosterStatus === null)
+      user.rosterStatus === null ||
+      isPendingUnavailability)
 
   function handleOpenUnavailabilityDialog() {
-    setUnavailabilityReasonDraft(user?.unavailabilityReason ?? '')
+    setUnavailabilityDialogMode(isPendingUnavailability ? 'update' : 'create')
+    setUnavailabilityReasonDraft(isPendingUnavailability ? (user?.unavailabilityReason ?? '') : '')
     setUnavailabilityError(null)
     setUnavailabilityFeedback(null)
     setUnavailabilityDialogOpen(true)
@@ -247,15 +258,30 @@ export function Perfil() {
     try {
       await reportUnavailability(trimmed)
       setUnavailabilityDialogOpen(false)
-      setUnavailabilityFeedback(
-        'Indisponibilidade enviada. Seu status agora aguarda análise do staff.',
-      )
+      setUnavailabilityFeedback({
+        type: 'status',
+        text:
+          unavailabilityDialogMode === 'update'
+            ? 'Motivo da indisponibilidade atualizado. Seu status segue aguardando análise do staff.'
+            : 'Indisponibilidade enviada. Seu status agora aguarda análise do staff.',
+      })
     } catch (err) {
-      setUnavailabilityError(
-        err instanceof Error
-          ? err.message
-          : 'Não foi possível enviar sua indisponibilidade.',
-      )
+      if (err instanceof ApiClientError && err.status === 409) {
+        setUnavailabilityDialogOpen(false)
+        setUnavailabilityFeedback({
+          type: 'alert',
+          text:
+            err.message ||
+            'Seu status foi atualizado pelo staff e não permite mais alterar a indisponibilidade pelo perfil.',
+        })
+        await refresh()
+      } else {
+        setUnavailabilityError(
+          err instanceof Error
+            ? err.message
+            : 'Não foi possível enviar sua indisponibilidade.',
+        )
+      }
     } finally {
       setUnavailabilitySaving(false)
     }
@@ -620,16 +646,22 @@ export function Perfil() {
                             size="sm"
                             onClick={handleOpenUnavailabilityDialog}
                           >
-                            Informar indisponibilidade
+                            {isPendingUnavailability
+                              ? 'Atualizar motivo'
+                              : 'Informar indisponibilidade'}
                           </Button>
                         </div>
                       )}
                       {unavailabilityFeedback && (
                         <p
-                          role="status"
-                          className="auth-resend-status auth-resend-status--success"
+                          role={unavailabilityFeedback.type === 'alert' ? 'alert' : 'status'}
+                          className={
+                            unavailabilityFeedback.type === 'alert'
+                              ? 'auth-resend-status auth-resend-status--error'
+                              : 'auth-resend-status auth-resend-status--success'
+                          }
                         >
-                          {unavailabilityFeedback}
+                          {unavailabilityFeedback.text}
                         </p>
                       )}
                       <FieldHint>
@@ -1073,9 +1105,15 @@ export function Perfil() {
           {unavailabilityDialogOpen && (
             <form onSubmit={(event) => void handleSubmitUnavailability(event)} noValidate>
               <DialogHeader>
-                <DialogTitle>Informar indisponibilidade</DialogTitle>
+                <DialogTitle>
+                  {unavailabilityDialogMode === 'update'
+                    ? 'Atualizar motivo da indisponibilidade'
+                    : 'Informar indisponibilidade'}
+                </DialogTitle>
                 <DialogDescription>
-                  Avise o staff caso não consiga participar dos treinos ou atividades do elenco.
+                  {unavailabilityDialogMode === 'update'
+                    ? 'Edite o motivo enquanto sua indisponibilidade aguarda análise do staff.'
+                    : 'Avise o staff caso não consiga participar dos treinos ou atividades do elenco.'}
                 </DialogDescription>
               </DialogHeader>
 
@@ -1128,7 +1166,9 @@ export function Perfil() {
                   loading={unavailabilitySaving}
                   loadingLabel="Enviando..."
                 >
-                  Enviar indisponibilidade
+                  {unavailabilityDialogMode === 'update'
+                    ? 'Atualizar motivo'
+                    : 'Enviar indisponibilidade'}
                 </Button>
               </DialogFooter>
             </form>

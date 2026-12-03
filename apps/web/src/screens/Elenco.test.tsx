@@ -349,4 +349,98 @@ describe('Elenco', () => {
     )
     expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
+
+  it('sends expectedUnavailabilityReason and handles 409 conflict by keeping dialog open and refreshing player reason', async () => {
+    mockStaffSession()
+    const user = userEvent.setup()
+    const capturedPayloads: Array<Record<string, unknown>> = []
+    let rosterFetchCount = 0
+
+    server.use(
+      http.get('/roster', () => {
+        rosterFetchCount += 1
+        const updatedList =
+          rosterFetchCount >= 2
+            ? mockRosterPlayers.map((player) =>
+                player.id === 'roster-5'
+                  ? { ...player, unavailabilityReason: 'Prova reagendada para segunda-feira' }
+                  : player,
+              )
+            : mockRosterPlayers
+        return HttpResponse.json({ players: updatedList })
+      }),
+      http.patch('/roster/:playerId/status', async ({ params, request }) => {
+        const body = (await request.json()) as Record<string, unknown>
+        capturedPayloads.push(body)
+
+        if (capturedPayloads.length === 1) {
+          return HttpResponse.json(
+            {
+              error:
+                'O jogador atualizou o motivo enquanto você revisava. Revise o novo texto antes de classificar.',
+            },
+            { status: 409 },
+          )
+        }
+
+        const target = mockRosterPlayers.find((p) => p.id === params.playerId)!
+        return HttpResponse.json({
+          player: {
+            ...target,
+            rosterStatus: 'indisponivel',
+            unavailabilityType: 'justificada',
+            unavailabilityReason: 'Prova reagendada para segunda-feira',
+            note: 'Revisado e aprovado',
+          },
+        })
+      }),
+    )
+
+    renderWithRouter(<Elenco />)
+
+    await waitFor(() => {
+      expect(screen.getByText('Thiago Martins')).toBeInTheDocument()
+    })
+
+    await user.click(screen.getByRole('button', { name: /alterar status de thiago martins/i }))
+
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByText(/prova da faculdade no domingo/i)).toBeInTheDocument()
+
+    await user.click(within(dialog).getByLabelText(/tipo de indisponibilidade/i))
+    await user.click(within(dialog).getByRole('option', { name: 'Justificada' }))
+    await user.type(within(dialog).getByLabelText(/observação/i), 'Revisado e aprovado')
+    await user.click(within(dialog).getByRole('button', { name: /salvar alteração/i }))
+
+    // 409 mantém o modal aberto com alerta e recarrega o novo motivo informado pelo jogador
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      /o jogador atualizou o motivo enquanto você revisava/i,
+    )
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(
+      await within(dialog).findByText(/prova reagendada para segunda-feira/i),
+    ).toBeInTheDocument()
+    expect(capturedPayloads[0]).toMatchObject({
+      rosterStatus: 'indisponivel',
+      unavailabilityType: 'justificada',
+      expectedUnavailabilityReason: 'Prova da faculdade no domingo',
+    })
+
+    // Após conferir o novo motivo, o staff consegue salvar normalmente com o expected atualizado
+    await user.click(within(dialog).getByRole('button', { name: /salvar alteração/i }))
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    expect(capturedPayloads[1]).toMatchObject({
+      rosterStatus: 'indisponivel',
+      unavailabilityType: 'justificada',
+      expectedUnavailabilityReason: 'Prova reagendada para segunda-feira',
+      note: 'Revisado e aprovado',
+    })
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /status do elenco de thiago martins atualizado para indisponível \(justificada\)/i,
+    )
+  })
 })
