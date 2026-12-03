@@ -13,6 +13,10 @@ export type ApiError = {
 
 export type RosterStatus = 'disponivel' | 'indisponivel' | 'lesionado' | 'reformado'
 
+export type UnavailabilityType = 'justificada' | 'injustificada'
+
+export type UnavailabilityTypeFilter = UnavailabilityType | 'pendente'
+
 export type PlayerPosition = {
   unit: 'ofensiva' | 'defesa' | 'special_teams'
   position: string
@@ -35,6 +39,8 @@ export type User = {
   rosterStatus: RosterStatus | null
   rosterNote: string | null
   expectedReturnAt: string | null
+  unavailabilityType: UnavailabilityType | null
+  unavailabilityReason: string | null
 }
 
 export type RosterPlayer = {
@@ -45,8 +51,18 @@ export type RosterPlayer = {
   rosterStatus: RosterStatus
   note: string | null
   expectedReturnAt: string | null
+  unavailabilityType: UnavailabilityType | null
+  unavailabilityReason: string | null
   positions: PlayerPosition[]
   units: Array<'ofensiva' | 'defesa' | 'special_teams'>
+}
+
+export type UpdateRosterStatusPayload = {
+  rosterStatus: RosterStatus
+  unavailabilityType?: UnavailabilityType | null
+  unavailabilityReason?: string | null
+  expectedReturnAt?: string | null
+  note?: string | null
 }
 
 export type PendingStaff = {
@@ -183,7 +199,13 @@ export const api = {
   },
 
   roster: {
-    list: (filters?: { search?: string; unit?: string; status?: string }) => {
+    list: (filters?: {
+      search?: string
+      unit?: string
+      position?: string
+      status?: string
+      unavailabilityType?: UnavailabilityTypeFilter
+    }) => {
       const params = new URLSearchParams()
       if (filters?.search?.trim()) {
         params.set('search', filters.search.trim())
@@ -191,16 +213,32 @@ export const api = {
       if (filters?.unit) {
         params.set('unit', filters.unit)
       }
+      if (filters?.position) {
+        params.set('position', filters.position)
+      }
       if (filters?.status) {
         params.set('status', filters.status)
+      }
+      if (filters?.unavailabilityType) {
+        params.set('unavailabilityType', filters.unavailabilityType)
       }
       const query = params.toString()
       return request<{ players: RosterPlayer[] }>('GET', query ? `/roster?${query}` : '/roster')
     },
+
+    updateStatus: (playerId: string, payload: UpdateRosterStatusPayload) =>
+      request<{ player: RosterPlayer }>(
+        'PATCH',
+        `/roster/${encodeURIComponent(playerId)}/status`,
+        payload,
+      ),
   },
 
   me: {
     updatePositions: (positions: string[]) =>
       request<{ user: User }>('PUT', '/me/positions', { positions }),
+
+    reportUnavailability: (reason: string) =>
+      request<{ user: User }>('PUT', '/me/unavailability', { reason }),
   },
 }

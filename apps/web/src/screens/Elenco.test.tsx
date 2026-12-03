@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
@@ -32,6 +32,7 @@ describe('Elenco', () => {
     expect(screen.getByRole('button', { name: /registrar jogador/i })).toBeInTheDocument()
     expect(screen.getByLabelText(/buscar jogador/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/unidade/i)).toBeInTheDocument()
+    expect(screen.getByLabelText(/posição/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/status do elenco/i)).toBeInTheDocument()
 
     // Contadores de status
@@ -71,20 +72,39 @@ describe('Elenco', () => {
       expect(screen.queryByText('Rafael Costa')).not.toBeInTheDocument()
     })
 
-    // Limpar unidade e filtrar por status Indisponível
+    // Limpar unidade e filtrar por status Indisponível (todos)
     await user.click(screen.getByLabelText(/unidade/i))
     await user.click(screen.getByRole('option', { name: 'Todas' }))
     await user.click(screen.getByLabelText(/status do elenco/i))
-    await user.click(screen.getByRole('option', { name: 'Indisponível' }))
+    await user.click(screen.getByRole('option', { name: 'Indisponível (todos)' }))
 
     await waitFor(() => {
       expect(screen.getByText('Lucas Mendes')).toBeInTheDocument()
       expect(screen.queryByText('Diego Almeida')).not.toBeInTheDocument()
     })
 
-    // Limpar status e buscar por nome
+    // Filtrar por posição QB e por subtipo Indisponível — Aguardando análise
+    await user.click(screen.getByLabelText(/status do elenco/i))
+    await user.click(screen.getByRole('option', { name: 'Indisponível — Aguardando análise' }))
+
+    await waitFor(() => {
+      expect(screen.getByText('Thiago Martins')).toBeInTheDocument()
+      expect(screen.queryByText('Lucas Mendes')).not.toBeInTheDocument()
+    })
+
     await user.click(screen.getByLabelText(/status do elenco/i))
     await user.click(screen.getByRole('option', { name: 'Todos' }))
+    await user.click(screen.getByLabelText(/posição/i))
+    await user.click(screen.getByRole('option', { name: 'QB' }))
+
+    await waitFor(() => {
+      expect(screen.getByText('Lucas Mendes')).toBeInTheDocument()
+      expect(screen.queryByText('Rafael Costa')).not.toBeInTheDocument()
+    })
+
+    // Limpar posição e buscar por nome
+    await user.click(screen.getByLabelText(/posição/i))
+    await user.click(screen.getByRole('option', { name: 'Todas' }))
     await user.type(screen.getByLabelText(/buscar jogador/i), 'Bruno')
 
     await waitFor(() => {
@@ -193,5 +213,140 @@ describe('Elenco', () => {
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: /acesso bloqueado/i })).toBeInTheDocument()
     })
+  })
+
+  it('allows staff to edit player status to Lesionado with future return date and updates UI immediately', async () => {
+    mockStaffSession()
+    const user = userEvent.setup()
+    let capturedBody: Record<string, unknown> | null = null
+
+    server.use(
+      http.patch('/roster/:playerId/status', async ({ params, request }) => {
+        capturedBody = (await request.json()) as Record<string, unknown>
+        const target = mockRosterPlayers.find((p) => p.id === params.playerId)!
+        return HttpResponse.json({
+          player: {
+            ...target,
+            rosterStatus: 'lesionado',
+            unavailabilityType: null,
+            unavailabilityReason: null,
+            expectedReturnAt: '2027-01-15T00:00:00.000Z',
+            note: 'Recuperação de estiramento muscular',
+          },
+        })
+      }),
+    )
+
+    renderWithRouter(<Elenco />)
+
+    await waitFor(() => {
+      expect(screen.getByText('Rafael Costa')).toBeInTheDocument()
+    })
+
+    await user.click(screen.getByRole('button', { name: /alterar status de rafael costa/i }))
+
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByRole('heading', { name: /alterar status do elenco/i })).toBeInTheDocument()
+
+    await user.click(within(dialog).getByLabelText(/status do elenco/i))
+    await user.click(within(dialog).getByRole('option', { name: 'Lesionado' }))
+
+    const dateInput = within(dialog).getByLabelText(/data prevista de retorno/i)
+    fireEvent.change(dateInput, { target: { value: '2027-01-15' } })
+
+    const noteTextarea = within(dialog).getByLabelText(/observação/i)
+    await user.type(noteTextarea, 'Recuperação de estiramento muscular')
+
+    await user.click(within(dialog).getByRole('button', { name: /salvar alteração/i }))
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    expect(capturedBody).toEqual({
+      rosterStatus: 'lesionado',
+      expectedReturnAt: '2027-01-15',
+      note: 'Recuperação de estiramento muscular',
+    })
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /status do elenco de rafael costa atualizado para lesionado \(retorno previsto: 15\/01\/2027\)/i,
+    )
+    expect(screen.getByText(/\(retorno 15\/01\/2027\)/i)).toBeInTheDocument()
+    expect(screen.getByText(/recuperação de estiramento muscular/i)).toBeInTheDocument()
+  })
+
+  it('requires unavailabilityType when staff sets status to Indisponível and classifies pending player', async () => {
+    mockStaffSession()
+    const user = userEvent.setup()
+
+    renderWithRouter(<Elenco />)
+
+    await waitFor(() => {
+      expect(screen.getByText('Thiago Martins')).toBeInTheDocument()
+    })
+
+    // Thiago Martins está como Indisponível (Aguardando análise) com motivo informado
+    await user.click(screen.getByRole('button', { name: /alterar status de thiago martins/i }))
+
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByText(/motivo informado pelo jogador/i)).toBeInTheDocument()
+    expect(within(dialog).getByText(/prova da faculdade no domingo/i)).toBeInTheDocument()
+
+    // Tentar salvar sem classificar Justificada / Injustificada mantém o modal aberto com alerta
+    await user.click(within(dialog).getByRole('button', { name: /salvar alteração/i }))
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(/justificada ou injustificada/i)
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+
+    // Classifica como Injustificada e salva
+    await user.click(within(dialog).getByLabelText(/tipo de indisponibilidade/i))
+    await user.click(within(dialog).getByRole('option', { name: 'Injustificada' }))
+    await user.type(within(dialog).getByLabelText(/observação/i), 'Suspensão por ausência sem aviso')
+    await user.click(within(dialog).getByRole('button', { name: /salvar alteração/i }))
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    expect(screen.getByText('Indisponível (Injustificada)')).toBeInTheDocument()
+    expect(screen.getByText(/suspensão por ausência sem aviso/i)).toBeInTheDocument()
+  })
+
+  it('keeps dialog open with alert when return date is in the past or API fails', async () => {
+    mockStaffSession()
+    const user = userEvent.setup()
+
+    renderWithRouter(<Elenco />)
+
+    await waitFor(() => {
+      expect(screen.getByText('Diego Almeida')).toBeInTheDocument()
+    })
+
+    await user.click(screen.getByRole('button', { name: /alterar status de diego almeida/i }))
+
+    const dialog = screen.getByRole('dialog')
+    const dateInput = within(dialog).getByLabelText(/data prevista de retorno/i)
+    fireEvent.change(dateInput, { target: { value: '2020-01-01' } })
+
+    await user.click(within(dialog).getByRole('button', { name: /salvar alteração/i }))
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(/não pode estar no passado/i)
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+
+    // Corrige a data, mas força erro 500 na API
+    server.use(
+      http.patch('/roster/:playerId/status', () => {
+        return HttpResponse.json(
+          { error: 'Não foi possível salvar a alteração de status do elenco.' },
+          { status: 500 },
+        )
+      }),
+    )
+
+    fireEvent.change(dateInput, { target: { value: '2027-02-10' } })
+    await user.click(within(dialog).getByRole('button', { name: /salvar alteração/i }))
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      /não foi possível salvar a alteração de status do elenco/i,
+    )
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
 })

@@ -30,12 +30,19 @@ import {
   CardContent,
   CardDescription,
   CardTitle,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
   Field,
   FieldError,
   FieldHint,
   FieldLabel,
   Input,
   SectionHeading,
+  Textarea,
 } from '../components/ui'
 
 type ProfileSection = 'perfil' | 'aparencia' | 'passkeys' | 'sessao' | 'zona-de-perigo'
@@ -71,11 +78,18 @@ const SECTION_ARIA_LABELS: Record<ProfileSection, string> = {
 }
 
 export function Perfil() {
-  const { state, logout, updatePositions } = useAuth()
+  const { state, logout, updatePositions, reportUnavailability } = useAuth()
   const { preferences, saveAppearance, resetAppearance } = useAppearance()
   const { isOpen: isMobileMenuOpen, menuState, setOpen: setMobileMenuOpen } = useProfileMenu()
 
   const [activeSection, setActiveSection] = useState<ProfileSection>('perfil')
+
+  // Indisponibilidade informada pelo jogador
+  const [unavailabilityDialogOpen, setUnavailabilityDialogOpen] = useState(false)
+  const [unavailabilityReasonDraft, setUnavailabilityReasonDraft] = useState('')
+  const [unavailabilitySaving, setUnavailabilitySaving] = useState(false)
+  const [unavailabilityError, setUnavailabilityError] = useState<string | null>(null)
+  const [unavailabilityFeedback, setUnavailabilityFeedback] = useState<string | null>(null)
 
   // Passkeys
   const [passkeys, setPasskeys] = useState<PasskeyItem[]>([])
@@ -197,6 +211,55 @@ export function Perfil() {
   const user = state.status === 'authenticated' ? state.user : null
   const currentUserPositions = user ? user.positions.map((item) => item.position) : []
   const selectedPositions = draftPositions ?? currentUserPositions
+  const canReportUnavailability =
+    user?.role === 'jogador' &&
+    (user.rosterStatus === 'disponivel' ||
+      user.rosterStatus === 'indisponivel' ||
+      user.rosterStatus === null)
+
+  function handleOpenUnavailabilityDialog() {
+    setUnavailabilityReasonDraft(user?.unavailabilityReason ?? '')
+    setUnavailabilityError(null)
+    setUnavailabilityFeedback(null)
+    setUnavailabilityDialogOpen(true)
+  }
+
+  function handleCloseUnavailabilityDialog() {
+    if (unavailabilitySaving) return
+    setUnavailabilityDialogOpen(false)
+    setUnavailabilityError(null)
+  }
+
+  async function handleSubmitUnavailability(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const trimmed = unavailabilityReasonDraft.trim()
+    if (!trimmed) {
+      setUnavailabilityError('Informe o motivo da indisponibilidade.')
+      return
+    }
+    if (trimmed.length > 500) {
+      setUnavailabilityError('O motivo pode ter no máximo 500 caracteres.')
+      return
+    }
+
+    setUnavailabilitySaving(true)
+    setUnavailabilityError(null)
+    try {
+      await reportUnavailability(trimmed)
+      setUnavailabilityDialogOpen(false)
+      setUnavailabilityFeedback(
+        'Indisponibilidade enviada. Seu status agora aguarda análise do staff.',
+      )
+    } catch (err) {
+      setUnavailabilityError(
+        err instanceof Error
+          ? err.message
+          : 'Não foi possível enviar sua indisponibilidade.',
+      )
+    } finally {
+      setUnavailabilitySaving(false)
+    }
+  }
 
   function handleTogglePosition(position: string) {
     setPositionMessage(null)
@@ -533,10 +596,42 @@ export function Perfil() {
                       <div className="profile-readonly-value">
                         <RosterStatusBadge
                           status={user.rosterStatus ?? 'disponivel'}
+                          unavailabilityType={user.unavailabilityType}
                           returnDate={formatReturnDate(user.expectedReturnAt)}
                         />
                       </div>
-                      {user.rosterNote && <p className="roster-row__note">{user.rosterNote}</p>}
+                      {user.unavailabilityReason && (
+                        <div className="unavailability-reason-box">
+                          <span className="unavailability-reason-box__label">Motivo enviado</span>
+                          <p className="unavailability-reason-box__body">
+                            {user.unavailabilityReason}
+                          </p>
+                        </div>
+                      )}
+                      {user.rosterNote && (
+                        <p className="roster-row__note">
+                          <strong>Observação do staff:</strong> {user.rosterNote}
+                        </p>
+                      )}
+                      {canReportUnavailability && (
+                        <div className="profile-status-actions">
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={handleOpenUnavailabilityDialog}
+                          >
+                            Informar indisponibilidade
+                          </Button>
+                        </div>
+                      )}
+                      {unavailabilityFeedback && (
+                        <p
+                          role="status"
+                          className="auth-resend-status auth-resend-status--success"
+                        >
+                          {unavailabilityFeedback}
+                        </p>
+                      )}
                       <FieldHint>
                         Seu status do elenco é atualizado pelo staff e exibido em modo somente
                         leitura.
@@ -965,6 +1060,81 @@ export function Perfil() {
         )}
         </div>
       </div>
+
+      <Dialog
+        open={unavailabilityDialogOpen}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) {
+            handleCloseUnavailabilityDialog()
+          }
+        }}
+      >
+        <DialogContent className="unavailability-dialog">
+          {unavailabilityDialogOpen && (
+            <form onSubmit={(event) => void handleSubmitUnavailability(event)} noValidate>
+              <DialogHeader>
+                <DialogTitle>Informar indisponibilidade</DialogTitle>
+                <DialogDescription>
+                  Avise o staff caso não consiga participar dos treinos ou atividades do elenco.
+                </DialogDescription>
+              </DialogHeader>
+
+              <div className="stack-sm">
+                <Field>
+                  <FieldLabel htmlFor="perfil-unavailability-reason">
+                    Motivo da indisponibilidade
+                  </FieldLabel>
+                  <Textarea
+                    id="perfil-unavailability-reason"
+                    value={unavailabilityReasonDraft}
+                    maxLength={500}
+                    placeholder="Explique brevemente o motivo e o período estimado de ausência..."
+                    error={Boolean(unavailabilityError)}
+                    onChange={(event) => {
+                      setUnavailabilityReasonDraft(event.target.value)
+                      if (unavailabilityError) {
+                        setUnavailabilityError(null)
+                      }
+                    }}
+                    disabled={unavailabilitySaving}
+                  />
+                  <FieldHint>Obrigatório (até 500 caracteres).</FieldHint>
+                  {unavailabilityError && <FieldError>{unavailabilityError}</FieldError>}
+                </Field>
+
+                <div className="profile-callout" role="note">
+                  <InfoIcon size={18} className="profile-callout__icon" />
+                  <p className="profile-callout__body">
+                    Ao enviar, seu status passa para{' '}
+                    <strong>Indisponível (Aguardando análise)</strong> até que o staff classifique
+                    como <strong>Justificada</strong> ou <strong>Injustificada</strong>. Apenas
+                    você e o staff podem visualizar o motivo.
+                  </p>
+                </div>
+              </div>
+
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={handleCloseUnavailabilityDialog}
+                  disabled={unavailabilitySaving}
+                >
+                  Cancelar
+                </Button>
+                <Button
+                  type="submit"
+                  variant="default"
+                  loading={unavailabilitySaving}
+                  loadingLabel="Enviando..."
+                >
+                  Enviar indisponibilidade
+                </Button>
+              </DialogFooter>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
     </section>
   )
 }

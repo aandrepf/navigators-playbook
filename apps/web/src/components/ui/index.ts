@@ -2,6 +2,7 @@
 export { Button, type ButtonProps } from './primitives/button'
 export { Badge, type BadgeProps } from './primitives/badge'
 export { Input, type InputProps } from './primitives/input'
+export { Textarea, type TextareaProps } from './primitives/textarea'
 export { Select, type SelectProps, type SelectOption } from './primitives/select'
 export {
   Dialog,

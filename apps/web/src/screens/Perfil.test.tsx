@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Perfil } from './Perfil'
@@ -191,6 +191,90 @@ describe('Perfil', () => {
     expect(screen.getByText(/fisioterapia no joelho direito/i)).toBeInTheDocument()
     expect(screen.queryByRole('combobox', { name: /status do elenco/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /alterar status/i })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /informar indisponibilidade/i }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('hides Informar indisponibilidade when player status is reformado', async () => {
+    server.use(
+      http.get('/auth/session', () => {
+        return HttpResponse.json({
+          user: {
+            ...mockUser,
+            rosterStatus: 'reformado',
+          },
+        })
+      }),
+    )
+
+    renderWithAuth(<Perfil />, { route: '/perfil' })
+
+    await waitFor(() => {
+      expect(screen.getByText('Reformado')).toBeInTheDocument()
+    })
+
+    expect(
+      screen.queryByRole('button', { name: /informar indisponibilidade/i }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('allows player to report unavailability via dialog and transitions status to Aguardando análise', async () => {
+    const user = userEvent.setup()
+    let capturedReason: string | null = null
+
+    server.use(
+      http.put('/me/unavailability', async ({ request }) => {
+        const body = (await request.json()) as { reason?: string }
+        capturedReason = body.reason ?? null
+        return HttpResponse.json({
+          user: {
+            ...mockUser,
+            rosterStatus: 'indisponivel',
+            unavailabilityType: null,
+            unavailabilityReason: body.reason ?? '',
+            expectedReturnAt: null,
+          },
+        })
+      }),
+    )
+
+    renderWithAuth(<Perfil />, { route: '/perfil' })
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('button', { name: /informar indisponibilidade/i }),
+      ).toBeInTheDocument()
+    })
+
+    await user.click(screen.getByRole('button', { name: /informar indisponibilidade/i }))
+
+    const dialog = screen.getByRole('dialog')
+    expect(
+      within(dialog).getByRole('heading', { name: /informar indisponibilidade/i }),
+    ).toBeInTheDocument()
+
+    // Validação de motivo vazio
+    await user.click(within(dialog).getByRole('button', { name: /enviar indisponibilidade/i }))
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      /informe o motivo da indisponibilidade/i,
+    )
+
+    // Preenche motivo válido e envia
+    await user.type(
+      within(dialog).getByLabelText(/motivo da indisponibilidade/i),
+      'Viagem profissional até sexta-feira',
+    )
+    await user.click(within(dialog).getByRole('button', { name: /enviar indisponibilidade/i }))
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    expect(capturedReason).toBe('Viagem profissional até sexta-feira')
+    expect(screen.getByText('Indisponível (Aguardando análise)')).toBeInTheDocument()
+    expect(screen.getByText(/viagem profissional até sexta-feira/i)).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent(/indisponibilidade enviada/i)
   })
 
   it('shows orientation callout when player has no positions registered', async () => {

@@ -1,8 +1,28 @@
 import { http, HttpResponse } from 'msw'
-import type { PlayerPosition, RosterPlayer, User } from '../api/client'
+import type {
+  PlayerPosition,
+  RosterPlayer,
+  RosterStatus,
+  UnavailabilityType,
+  UpdateRosterStatusPayload,
+  User,
+} from '../api/client'
 
 const OFFENSE_POSITIONS = ['QB', 'RB', 'FB', 'WR', 'TE', 'OL'] as const
 const DEFENSE_POSITIONS = ['DL', 'LB', 'CB', 'S'] as const
+
+function todayInSaoPaulo(): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Sao_Paulo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date())
+  const year = parts.find((p) => p.type === 'year')?.value ?? '1970'
+  const month = parts.find((p) => p.type === 'month')?.value ?? '01'
+  const day = parts.find((p) => p.type === 'day')?.value ?? '01'
+  return `${year}-${month}-${day}`
+}
 
 function mapPositionToUnit(position: string): 'ofensiva' | 'defesa' | null {
   if ((OFFENSE_POSITIONS as readonly string[]).includes(position)) {
@@ -28,6 +48,8 @@ export const mockUser: User = {
   rosterStatus: 'disponivel',
   rosterNote: null,
   expectedReturnAt: null,
+  unavailabilityType: null,
+  unavailabilityReason: null,
 }
 
 export const mockStaff: User = {
@@ -44,6 +66,8 @@ export const mockStaff: User = {
   rosterStatus: null,
   rosterNote: null,
   expectedReturnAt: null,
+  unavailabilityType: null,
+  unavailabilityReason: null,
 }
 
 export const mockPendingStaff: User = {
@@ -60,6 +84,8 @@ export const mockPendingStaff: User = {
   rosterStatus: null,
   rosterNote: null,
   expectedReturnAt: null,
+  unavailabilityType: null,
+  unavailabilityReason: null,
 }
 
 export const mockRosterPlayers: RosterPlayer[] = [
@@ -71,6 +97,8 @@ export const mockRosterPlayers: RosterPlayer[] = [
     rosterStatus: 'disponivel',
     note: null,
     expectedReturnAt: null,
+    unavailabilityType: null,
+    unavailabilityReason: null,
     positions: [{ unit: 'ofensiva', position: 'WR', approvalState: 'aprovada' }],
     units: ['ofensiva'],
   },
@@ -82,6 +110,8 @@ export const mockRosterPlayers: RosterPlayer[] = [
     rosterStatus: 'lesionado',
     note: 'Entorse no tornozelo esquerdo em fisioterapia',
     expectedReturnAt: '2026-12-15T00:00:00.000Z',
+    unavailabilityType: null,
+    unavailabilityReason: null,
     positions: [{ unit: 'defesa', position: 'LB', approvalState: 'aprovada' }],
     units: ['defesa'],
   },
@@ -91,8 +121,10 @@ export const mockRosterPlayers: RosterPlayer[] = [
     name: 'Lucas Mendes',
     email: 'lucas@navigators.fa',
     rosterStatus: 'indisponivel',
-    note: 'Viagem a trabalho até sexta-feira',
+    note: 'Aprovado pela comissão técnica',
     expectedReturnAt: null,
+    unavailabilityType: 'justificada',
+    unavailabilityReason: 'Viagem a trabalho até sexta-feira',
     positions: [{ unit: 'ofensiva', position: 'QB', approvalState: 'aprovada' }],
     units: ['ofensiva'],
   },
@@ -104,11 +136,26 @@ export const mockRosterPlayers: RosterPlayer[] = [
     rosterStatus: 'reformado',
     note: 'Acompanha treinos como veterano',
     expectedReturnAt: null,
+    unavailabilityType: null,
+    unavailabilityReason: null,
     positions: [
       { unit: 'ofensiva', position: 'OL', approvalState: 'aprovada' },
       { unit: 'special_teams', position: 'LS', approvalState: 'aprovada' },
     ],
     units: ['ofensiva', 'special_teams'],
+  },
+  {
+    id: 'roster-5',
+    userId: 'usr-7',
+    name: 'Thiago Martins',
+    email: 'thiago@navigators.fa',
+    rosterStatus: 'indisponivel',
+    note: null,
+    expectedReturnAt: null,
+    unavailabilityType: null,
+    unavailabilityReason: 'Prova da faculdade no domingo',
+    positions: [{ unit: 'ofensiva', position: 'TE', approvalState: 'aprovada' }],
+    units: ['ofensiva'],
   },
 ]
 
@@ -143,6 +190,8 @@ export const handlers = [
             rosterStatus: null,
             rosterNote: null,
             expectedReturnAt: null,
+            unavailabilityType: null,
+            unavailabilityReason: null,
           }
         : mockUser
 
@@ -178,14 +227,31 @@ export const handlers = [
     const url = new URL(request.url)
     const search = url.searchParams.get('search')?.trim().toLowerCase() ?? ''
     const unit = url.searchParams.get('unit') ?? ''
+    const position = url.searchParams.get('position')?.trim().toUpperCase() ?? ''
     const status = url.searchParams.get('status') ?? ''
+    const unavailabilityType = url.searchParams.get('unavailabilityType') ?? ''
 
     const filtered = mockRosterPlayers.filter((player) => {
       if (unit && !player.units.includes(unit as RosterPlayer['units'][number])) {
         return false
       }
+      if (position && !player.positions.some((p) => p.position.toUpperCase() === position)) {
+        return false
+      }
       if (status && player.rosterStatus !== status) {
         return false
+      }
+      if (unavailabilityType) {
+        if (player.rosterStatus !== 'indisponivel') {
+          return false
+        }
+        if (unavailabilityType === 'pendente') {
+          if (player.unavailabilityType !== null) {
+            return false
+          }
+        } else if (player.unavailabilityType !== unavailabilityType) {
+          return false
+        }
       }
       if (search) {
         const nameMatch = (player.name ?? '').toLowerCase().includes(search)
@@ -199,6 +265,149 @@ export const handlers = [
     })
 
     return HttpResponse.json({ players: filtered })
+  }),
+
+  http.patch('/roster/:playerId/status', async ({ params, request }) => {
+    const playerId = String(params.playerId ?? '')
+    const existing = mockRosterPlayers.find(
+      (item) => item.id === playerId || item.userId === playerId,
+    )
+    if (!existing) {
+      return HttpResponse.json({ error: 'Jogador não encontrado no elenco.' }, { status: 404 })
+    }
+
+    const body = (await request.json()) as UpdateRosterStatusPayload
+    const nextStatus = body.rosterStatus as RosterStatus
+
+    if (!['disponivel', 'indisponivel', 'lesionado', 'reformado'].includes(nextStatus)) {
+      return HttpResponse.json({ error: 'Status do elenco inválido.' }, { status: 400 })
+    }
+
+    const trimmedNote =
+      typeof body.note === 'string' && body.note.trim().length > 0 ? body.note.trim() : null
+    if (trimmedNote && trimmedNote.length > 500) {
+      return HttpResponse.json(
+        { error: 'A observação pode ter no máximo 500 caracteres.' },
+        { status: 400 },
+      )
+    }
+
+    if (nextStatus === 'indisponivel') {
+      if (body.expectedReturnAt) {
+        return HttpResponse.json(
+          { error: 'Data prevista de retorno só é permitida para status lesionado.' },
+          { status: 400 },
+        )
+      }
+      if (
+        body.unavailabilityType !== 'justificada' &&
+        body.unavailabilityType !== 'injustificada'
+      ) {
+        return HttpResponse.json(
+          {
+            error:
+              'Escolha se a indisponibilidade é justificada ou injustificada antes de salvar.',
+          },
+          { status: 400 },
+        )
+      }
+      const nextReason =
+        body.unavailabilityReason === undefined
+          ? existing.unavailabilityReason
+          : typeof body.unavailabilityReason === 'string' && body.unavailabilityReason.trim()
+            ? body.unavailabilityReason.trim()
+            : null
+      const updated: RosterPlayer = {
+        ...existing,
+        rosterStatus: 'indisponivel',
+        unavailabilityType: body.unavailabilityType as UnavailabilityType,
+        unavailabilityReason: nextReason,
+        expectedReturnAt: null,
+        note: trimmedNote,
+      }
+      return HttpResponse.json({ player: updated })
+    }
+
+    if (nextStatus === 'lesionado') {
+      if (body.unavailabilityType) {
+        return HttpResponse.json(
+          { error: 'Tipo de indisponibilidade só é permitido para status indisponível.' },
+          { status: 400 },
+        )
+      }
+      let normalizedReturn: string | null = null
+      if (body.expectedReturnAt) {
+        const match = /^(\d{4}-\d{2}-\d{2})/.exec(body.expectedReturnAt)
+        if (!match) {
+          return HttpResponse.json(
+            { error: 'Data prevista de retorno inválida.' },
+            { status: 400 },
+          )
+        }
+        if (match[1] < todayInSaoPaulo()) {
+          return HttpResponse.json(
+            { error: 'A data prevista de retorno não pode estar no passado.' },
+            { status: 400 },
+          )
+        }
+        normalizedReturn = `${match[1]}T00:00:00.000Z`
+      }
+      const updated: RosterPlayer = {
+        ...existing,
+        rosterStatus: 'lesionado',
+        unavailabilityType: null,
+        unavailabilityReason: null,
+        expectedReturnAt: normalizedReturn,
+        note: trimmedNote,
+      }
+      return HttpResponse.json({ player: updated })
+    }
+
+    if (body.expectedReturnAt || body.unavailabilityType) {
+      return HttpResponse.json(
+        { error: 'Campos condicionais não são permitidos para este status.' },
+        { status: 400 },
+      )
+    }
+
+    const updated: RosterPlayer = {
+      ...existing,
+      rosterStatus: nextStatus,
+      unavailabilityType: null,
+      unavailabilityReason: null,
+      expectedReturnAt: null,
+      note: trimmedNote,
+    }
+    return HttpResponse.json({ player: updated })
+  }),
+
+  http.put('/me/unavailability', async ({ request }) => {
+    const body = (await request.json()) as { reason?: string }
+    const reason = typeof body.reason === 'string' ? body.reason.trim() : ''
+
+    if (!reason) {
+      return HttpResponse.json(
+        { error: 'Informe o motivo da indisponibilidade.' },
+        { status: 400 },
+      )
+    }
+
+    if (reason.length > 500) {
+      return HttpResponse.json(
+        { error: 'O motivo pode ter no máximo 500 caracteres.' },
+        { status: 400 },
+      )
+    }
+
+    const updatedUser: User = {
+      ...mockUser,
+      rosterStatus: 'indisponivel',
+      unavailabilityType: null,
+      unavailabilityReason: reason,
+      expectedReturnAt: null,
+    }
+
+    return HttpResponse.json({ user: updatedUser })
   }),
 
   http.put('/me/positions', async ({ request }) => {
@@ -271,6 +480,8 @@ export const handlers = [
             rosterStatus: null,
             rosterNote: null,
             expectedReturnAt: null,
+            unavailabilityType: null,
+            unavailabilityReason: null,
           }
         : {
             id: 'usr-google-jogador',
@@ -293,6 +504,8 @@ export const handlers = [
             rosterStatus: 'disponivel',
             rosterNote: null,
             expectedReturnAt: null,
+            unavailabilityType: null,
+            unavailabilityReason: null,
           }
 
     return HttpResponse.json({ user })

@@ -1,3 +1,4 @@
+import type { UnavailabilityType } from '../api/client'
 import { Badge, type BadgeProps } from './ui'
 
 export type RosterStatus =
@@ -16,17 +17,38 @@ const STATUS_CONFIG: Record<
   reformado: { label: 'Reformado', variant: 'retired' },
 }
 
+function getUnavailabilityLabel(unavailabilityType?: UnavailabilityType | null): string {
+  if (unavailabilityType === 'justificada') {
+    return 'Indisponível (Justificada)'
+  }
+  if (unavailabilityType === 'injustificada') {
+    return 'Indisponível (Injustificada)'
+  }
+  return 'Indisponível (Aguardando análise)'
+}
+
 export function RosterStatusBadge({
   status,
   returnDate,
+  unavailabilityType,
 }: {
   status: RosterStatus
   returnDate?: string
+  unavailabilityType?: UnavailabilityType | null
 }) {
   const config = STATUS_CONFIG[status]
+  const label =
+    status === 'indisponivel' ? getUnavailabilityLabel(unavailabilityType) : config.label
+  const subvariant =
+    status === 'indisponivel' ? (unavailabilityType ?? 'pendente') : undefined
+
   return (
-    <Badge variant={config.variant}>
-      {config.label}
+    <Badge
+      variant={config.variant}
+      data-subvariant={subvariant}
+      className={subvariant ? `roster-status-badge--${subvariant}` : undefined}
+    >
+      {label}
       {status === 'lesionado' && returnDate && <span>(retorno {returnDate})</span>}
     </Badge>
   )

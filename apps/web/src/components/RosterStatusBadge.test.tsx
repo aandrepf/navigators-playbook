@@ -5,7 +5,6 @@ import { RosterStatusBadge } from './RosterStatusBadge'
 describe('RosterStatusBadge', () => {
   it.each([
     ['disponivel', 'Disponível', 'available'],
-    ['indisponivel', 'Indisponível', 'unavailable'],
     ['lesionado', 'Lesionado', 'injured'],
     ['reformado', 'Reformado', 'retired'],
   ] as const)('renders %s status badge', (status, label, variant) => {
@@ -14,6 +13,33 @@ describe('RosterStatusBadge', () => {
     const badge = screen.getByText(label)
     expect(badge).toHaveAttribute('data-slot', 'badge')
     expect(badge).toHaveAttribute('data-variant', variant)
+  })
+
+  it('renders Indisponível (Aguardando análise) when unavailabilityType is null or omitted', () => {
+    render(<RosterStatusBadge status="indisponivel" unavailabilityType={null} />)
+
+    const badge = screen.getByText('Indisponível (Aguardando análise)')
+    expect(badge).toHaveAttribute('data-slot', 'badge')
+    expect(badge).toHaveAttribute('data-variant', 'unavailable')
+    expect(badge).toHaveAttribute('data-subvariant', 'pendente')
+  })
+
+  it('renders Indisponível (Justificada) when unavailabilityType is justificada', () => {
+    render(<RosterStatusBadge status="indisponivel" unavailabilityType="justificada" />)
+
+    const badge = screen.getByText('Indisponível (Justificada)')
+    expect(badge).toHaveAttribute('data-slot', 'badge')
+    expect(badge).toHaveAttribute('data-variant', 'unavailable')
+    expect(badge).toHaveAttribute('data-subvariant', 'justificada')
+  })
+
+  it('renders Indisponível (Injustificada) when unavailabilityType is injustificada', () => {
+    render(<RosterStatusBadge status="indisponivel" unavailabilityType="injustificada" />)
+
+    const badge = screen.getByText('Indisponível (Injustificada)')
+    expect(badge).toHaveAttribute('data-slot', 'badge')
+    expect(badge).toHaveAttribute('data-variant', 'unavailable')
+    expect(badge).toHaveAttribute('data-subvariant', 'injustificada')
   })
 
   it('shows return date when injured', () => {
