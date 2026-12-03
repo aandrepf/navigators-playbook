@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
-import { createAccount } from '../support/accounts'
+import { apiAs, createAccount } from '../support/accounts'
 import { expect, openAs, test } from '../support/fixtures'
 import { openProfileSection } from '../support/shell'
 
@@ -370,6 +370,259 @@ test.describe('Tela Elenco para Staff', () => {
     await expect(summaryCount('Indisponíveis')).toHaveText('0')
     await expect(summaryCount('Lesionados')).toHaveText('0')
     await expect(summaryCount('Reformados')).toHaveText('0')
+  })
+
+  test('jogador atualiza motivo enquanto Aguardando análise, persiste após reload e reflete em /elenco', async ({
+    page,
+    headCoach,
+  }) => {
+    const tag = uniqueTag()
+    const playerName = `Carlos Atualiza ${tag}`
+    const player = await createAccount({
+      role: 'jogador',
+      name: playerName,
+      positions: ['WR'],
+    })
+
+    const initialReason = `Motivo original de viagem (${tag})`
+    const updatedReason = `Motivo atualizado: compromisso familiar até terça (${tag})`
+
+    const playerApi = await apiAs(player)
+    try {
+      const seedResp = await playerApi.put('/me/unavailability', {
+        data: { reason: initialReason },
+      })
+      expect(seedResp.status()).toBe(200)
+    } finally {
+      await playerApi.dispose()
+    }
+
+    // Jogador em indisponivel (Aguardando análise) vê botão "Atualizar motivo"
+    await openAs(page, player, '/perfil')
+    await expect(page.getByRole('heading', { name: 'Meu Perfil', exact: true })).toBeVisible()
+
+    const mainCard = page.getByTestId('profile-main-container')
+    await expect(
+      mainCard.getByText('Indisponível (Aguardando análise)', { exact: true }),
+    ).toBeVisible()
+    await expect(mainCard).toContainText(initialReason)
+    await expect(
+      page.getByRole('button', { name: 'Informar indisponibilidade', exact: true }),
+    ).toHaveCount(0)
+
+    const updateButton = page.getByRole('button', { name: 'Atualizar motivo', exact: true })
+    await expect(updateButton).toBeVisible()
+    await updateButton.click()
+
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toBeVisible()
+    await expect(
+      dialog.getByRole('heading', { name: 'Atualizar motivo da indisponibilidade', exact: true }),
+    ).toBeVisible()
+
+    const reasonField = dialog.getByLabel('Motivo da indisponibilidade')
+    await expect(reasonField).toHaveValue(initialReason)
+
+    await reasonField.fill(updatedReason)
+    await dialog.getByRole('button', { name: 'Atualizar motivo', exact: true }).click()
+    await expect(dialog).toHaveCount(0)
+
+    await expect(
+      page
+        .getByRole('status')
+        .filter({
+          hasText:
+            'Motivo da indisponibilidade atualizado. Seu status segue aguardando análise do staff.',
+        }),
+    ).toBeVisible()
+    await expect(mainCard).toContainText(updatedReason)
+    await expect(mainCard).not.toContainText(initialReason)
+
+    // Persiste após reload sem duplicar registro
+    await page.reload()
+    await expect(page.getByRole('heading', { name: 'Meu Perfil', exact: true })).toBeVisible()
+    await expect(
+      mainCard.getByText('Indisponível (Aguardando análise)', { exact: true }),
+    ).toBeVisible()
+    await expect(mainCard).toContainText(updatedReason)
+    await expect(mainCard).not.toContainText(initialReason)
+    await expect(page.getByRole('button', { name: 'Atualizar motivo', exact: true })).toBeVisible()
+
+    // Aparece atualizado e sem duplicidade para o staff em /elenco
+    await page.context().clearCookies()
+    await openAs(page, headCoach, '/elenco')
+    await page.getByLabel('Buscar jogador').fill(tag)
+
+    const matchingRows = page.locator('article.roster-row').filter({ hasText: playerName })
+    await expect(matchingRows).toHaveCount(1)
+    await expect(
+      matchingRows.getByText('Indisponível (Aguardando análise)', { exact: true }),
+    ).toBeVisible()
+    await expect(matchingRows).toContainText(updatedReason)
+    await expect(matchingRows).not.toContainText(initialReason)
+  })
+
+  test('após staff classificar indisponibilidade, perfil oculta botão de edição e PUT /me/unavailability retorna 409', async ({
+    page,
+    headCoach,
+  }) => {
+    const tag = uniqueTag()
+    const playerName = `Rafael Classificado ${tag}`
+    const player = await createAccount({
+      role: 'jogador',
+      name: playerName,
+      positions: ['CB'],
+    })
+
+    const reasonText = `Ausência por prova acadêmica (${tag})`
+    const playerApi = await apiAs(player)
+    try {
+      expect(
+        (await playerApi.put('/me/unavailability', { data: { reason: reasonText } })).status(),
+      ).toBe(200)
+
+      // Staff classifica como Justificada em /elenco
+      await openAs(page, headCoach, '/elenco')
+      await page.getByLabel('Buscar jogador').fill(tag)
+      const playerRow = page.locator('article.roster-row').filter({ hasText: playerName })
+      await expect(playerRow).toBeVisible()
+
+      await playerRow.getByRole('button', { name: /alterar status/i }).click()
+      const editDialog = page.getByRole('dialog')
+      await expect(editDialog).toBeVisible()
+      await selectDropdownOption(
+        page,
+        editDialog.getByLabel('Tipo de indisponibilidade'),
+        'Justificada',
+      )
+      await editDialog.getByLabel('Observação').fill('Liberado pela comissão técnica')
+      await editDialog.getByRole('button', { name: 'Salvar alteração', exact: true }).click()
+      await expect(editDialog).toHaveCount(0)
+      await expect(
+        playerRow.getByText('Indisponível (Justificada)', { exact: true }),
+      ).toBeVisible()
+
+      // Jogador recarrega /perfil: botão de informar/atualizar indisponibilidade não existe mais
+      await page.context().clearCookies()
+      await openAs(page, player, '/perfil')
+      await page.reload()
+
+      const mainCard = page.getByTestId('profile-main-container')
+      await expect(
+        mainCard.getByText('Indisponível (Justificada)', { exact: true }),
+      ).toBeVisible()
+      await expect(mainCard).toContainText(reasonText)
+      await expect(
+        page.getByRole('button', { name: 'Informar indisponibilidade', exact: true }),
+      ).toHaveCount(0)
+      await expect(page.getByRole('button', { name: 'Atualizar motivo', exact: true })).toHaveCount(
+        0,
+      )
+
+      // Chamada direta à API retorna 409 e preserva classificação no banco
+      const conflictResp = await playerApi.put('/me/unavailability', {
+        data: { reason: 'Tentativa pós-classificação' },
+      })
+      expect(conflictResp.status()).toBe(409)
+
+      const sessionResp = await playerApi.get('/auth/session')
+      expect(sessionResp.status()).toBe(200)
+      expect(((await sessionResp.json()) as { user: unknown }).user).toMatchObject({
+        rosterStatus: 'indisponivel',
+        unavailabilityType: 'justificada',
+        unavailabilityReason: reasonText,
+      })
+    } finally {
+      await playerApi.dispose()
+    }
+  })
+
+  test('concorrência otimista: PATCH retorna 409 se jogador editar motivo com modal aberto, atualiza motivo no modal e salva 200 na nova tentativa', async ({
+    page,
+    headCoach,
+  }) => {
+    const tag = uniqueTag()
+    const playerName = `Diego Concorrencia ${tag}`
+    const player = await createAccount({
+      role: 'jogador',
+      name: playerName,
+      positions: ['LB'],
+    })
+
+    const motivoA = `Motivo inicial A (${tag})`
+    const motivoB = `Motivo revisado B pelo jogador (${tag})`
+
+    const playerApi = await apiAs(player)
+    try {
+      expect(
+        (await playerApi.put('/me/unavailability', { data: { reason: motivoA } })).status(),
+      ).toBe(200)
+
+      // Staff abre /elenco e abre modal vendo motivoA
+      await openAs(page, headCoach, '/elenco')
+      await page.getByLabel('Buscar jogador').fill(tag)
+
+      const playerRow = page.locator('article.roster-row').filter({ hasText: playerName })
+      await expect(playerRow).toBeVisible()
+      await expect(playerRow).toContainText(motivoA)
+
+      await playerRow.getByRole('button', { name: /alterar status/i }).click()
+      const editDialog = page.getByRole('dialog')
+      await expect(editDialog).toBeVisible()
+      await expect(editDialog).toContainText('Motivo informado pelo jogador')
+      await expect(editDialog).toContainText(motivoA)
+
+      await selectDropdownOption(
+        page,
+        editDialog.getByLabel('Tipo de indisponibilidade'),
+        'Justificada',
+      )
+      await editDialog.getByLabel('Observação').fill('Validado após revisão do motivo B')
+
+      // Enquanto modal está aberto, jogador atualiza concorrentemente para motivoB
+      const concurrentResp = await playerApi.put('/me/unavailability', {
+        data: { reason: motivoB },
+      })
+      expect(concurrentResp.status()).toBe(200)
+
+      // 1ª tentativa do staff: PATCH retorna 409, modal permanece aberto com alerta e atualiza para motivoB
+      const conflictResponsePromise = page.waitForResponse(
+        (res) => res.request().method() === 'PATCH' && /\/roster\/[^/]+\/status$/.test(res.url()),
+      )
+      await editDialog.getByRole('button', { name: 'Salvar alteração', exact: true }).click()
+      const conflictResponse = await conflictResponsePromise
+      expect(conflictResponse.status()).toBe(409)
+
+      await expect(editDialog).toBeVisible()
+      await expect(editDialog.getByRole('alert')).toContainText(/atualizou o motivo/i)
+      await expect(editDialog).toContainText(motivoB)
+      await expect(editDialog).not.toContainText(motivoA)
+
+      // 2ª tentativa após revisar motivoB: PATCH retorna 200 e persiste no /elenco
+      const successResponsePromise = page.waitForResponse(
+        (res) => res.request().method() === 'PATCH' && /\/roster\/[^/]+\/status$/.test(res.url()),
+      )
+      await editDialog.getByRole('button', { name: 'Salvar alteração', exact: true }).click()
+      const successResponse = await successResponsePromise
+      expect(successResponse.status()).toBe(200)
+
+      await expect(editDialog).toHaveCount(0)
+      await expect(
+        playerRow.getByText('Indisponível (Justificada)', { exact: true }),
+      ).toBeVisible()
+      await expect(playerRow).toContainText(motivoB)
+      await expect(playerRow).toContainText('Validado após revisão do motivo B')
+
+      // Confirma persistência após reload de /elenco
+      await page.reload()
+      await page.getByLabel('Buscar jogador').fill(tag)
+      await expect(
+        playerRow.getByText('Indisponível (Justificada)', { exact: true }),
+      ).toBeVisible()
+      await expect(playerRow).toContainText(motivoB)
+    } finally {
+      await playerApi.dispose()
+    }
   })
 })
 

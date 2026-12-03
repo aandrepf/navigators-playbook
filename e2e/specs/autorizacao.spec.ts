@@ -423,6 +423,96 @@ test.describe('Indisponibilidade própria (PUT /me/unavailability)', () => {
       await playerApi.dispose()
     }
   })
+
+  test('jogador indisponível já classificado (justificada ou injustificada) responde 409 e preserva classificação', async ({
+    headCoach,
+  }) => {
+    const player = await createAccount({
+      role: 'jogador',
+      name: 'Jogador Bloqueio Pos Classificacao',
+      positions: ['WR'],
+    })
+    const coachApi = await apiAs(headCoach)
+    const playerApi = await apiAs(player)
+    try {
+      const initialReason = 'Viagem profissional confirmada'
+      expect(
+        (await playerApi.put('/me/unavailability', { data: { reason: initialReason } })).status(),
+      ).toBe(200)
+
+      const rosterResp = await coachApi.get('/roster')
+      expect(rosterResp.status()).toBe(200)
+      const { players } = (await rosterResp.json()) as {
+        players: Array<{ id: string; userId: string }>
+      }
+      const match = players.find((item) => item.userId === player.user.id)
+      expect(match).toBeDefined()
+      const playerId = match!.id
+
+      // Classifica como justificada -> PUT /me/unavailability retorna 409 e preserva classificação
+      expect(
+        (
+          await coachApi.patch(`/roster/${playerId}/status`, {
+            data: {
+              rosterStatus: 'indisponivel',
+              unavailabilityType: 'justificada',
+              expectedUnavailabilityReason: initialReason,
+              note: 'Aprovado pelo HC',
+            },
+          })
+        ).status(),
+      ).toBe(200)
+
+      expect(
+        (
+          await playerApi.put('/me/unavailability', {
+            data: { reason: 'Tentativa apos justificada' },
+          })
+        ).status(),
+      ).toBe(409)
+
+      const sessionAfterJustificada = await playerApi.get('/auth/session')
+      expect(sessionAfterJustificada.status()).toBe(200)
+      expect(((await sessionAfterJustificada.json()) as { user: unknown }).user).toMatchObject({
+        rosterStatus: 'indisponivel',
+        unavailabilityType: 'justificada',
+        unavailabilityReason: initialReason,
+      })
+
+      // Classifica como injustificada -> PUT /me/unavailability continua 409 e preserva classificação
+      expect(
+        (
+          await coachApi.patch(`/roster/${playerId}/status`, {
+            data: {
+              rosterStatus: 'indisponivel',
+              unavailabilityType: 'injustificada',
+              expectedUnavailabilityReason: initialReason,
+              note: 'Reclassificado',
+            },
+          })
+        ).status(),
+      ).toBe(200)
+
+      expect(
+        (
+          await playerApi.put('/me/unavailability', {
+            data: { reason: 'Tentativa apos injustificada' },
+          })
+        ).status(),
+      ).toBe(409)
+
+      const sessionAfterInjustificada = await playerApi.get('/auth/session')
+      expect(sessionAfterInjustificada.status()).toBe(200)
+      expect(((await sessionAfterInjustificada.json()) as { user: unknown }).user).toMatchObject({
+        rosterStatus: 'indisponivel',
+        unavailabilityType: 'injustificada',
+        unavailabilityReason: initialReason,
+      })
+    } finally {
+      await coachApi.dispose()
+      await playerApi.dispose()
+    }
+  })
 })
 
 test.describe('Coordenadores por unidade', () => {
