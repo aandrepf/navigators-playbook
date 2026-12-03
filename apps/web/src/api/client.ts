@@ -61,6 +61,7 @@ export type UpdateRosterStatusPayload = {
   rosterStatus: RosterStatus
   unavailabilityType?: UnavailabilityType | null
   unavailabilityReason?: string | null
+  expectedUnavailabilityReason?: string | null
   expectedReturnAt?: string | null
   note?: string | null
 }
