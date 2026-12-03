@@ -363,6 +363,18 @@ export async function rosterRoutes(
         note = trimmedNote || null;
       }
 
+      if (
+        body.expectedUnavailabilityReason !== undefined &&
+        body.expectedUnavailabilityReason !== null &&
+        typeof body.expectedUnavailabilityReason !== 'string'
+      ) {
+        throw new HttpError(400, 'motivo esperado inválido');
+      }
+      const hasExpectedUnavailabilityReason =
+        body.expectedUnavailabilityReason !== undefined;
+      const expectedUnavailabilityReason =
+        (body.expectedUnavailabilityReason as string | null | undefined) ?? null;
+
       let expectedReturnAt: string | null = null;
       let unavailabilityType: UnavailabilityType | null = null;
       let unavailabilityReasonUpdate:
@@ -447,42 +459,58 @@ export async function rosterRoutes(
       const team = await getTeam(db);
       if (!team) throw new HttpError(503, 'time não configurado');
 
-      const existingResult = await db.query<RosterPlayerRow>(
-        `SELECT p.id, p.user_id, u.name, u.email,
-                p.roster_status, p.note, p.expected_return_at,
-                p.unavailability_type, p.unavailability_reason
-         FROM player p
-         JOIN "user" u ON u.id = p.user_id
-         WHERE p.id = $1 AND p.team_id = $2 AND u.role = 'jogador'`,
-        [playerId, team.id],
-      );
-      const existing = existingResult.rows[0];
-      if (!existing) {
-        throw new HttpError(404, 'jogador não encontrado');
-      }
+      await db.transaction(async (tx) => {
+        const existingResult = await tx.query<RosterPlayerRow>(
+          `SELECT p.id, p.user_id, u.name, u.email,
+                  p.roster_status, p.note, p.expected_return_at,
+                  p.unavailability_type, p.unavailability_reason
+           FROM player p
+           JOIN "user" u ON u.id = p.user_id
+           WHERE p.id = $1 AND p.team_id = $2 AND u.role = 'jogador'
+           FOR UPDATE OF p`,
+          [playerId, team.id],
+        );
+        const existing = existingResult.rows[0];
+        if (!existing) {
+          throw new HttpError(404, 'jogador não encontrado');
+        }
 
-      const nextUnavailabilityReason =
-        unavailabilityReasonUpdate.mode === 'preserve'
-          ? existing.unavailability_reason
-          : unavailabilityReasonUpdate.value;
+        if (
+          rosterStatus === 'indisponivel' &&
+          hasExpectedUnavailabilityReason
+        ) {
+          const actual = existing.unavailability_reason ?? null;
+          if (expectedUnavailabilityReason !== actual) {
+            throw new HttpError(
+              409,
+              'O jogador atualizou o motivo enquanto você revisava. Revise o novo texto antes de classificar.',
+            );
+          }
+        }
 
-      await db.query(
-        `UPDATE player
-         SET roster_status = $2,
-             note = $3,
-             expected_return_at = $4,
-             unavailability_type = $5,
-             unavailability_reason = $6
-         WHERE id = $1`,
-        [
-          playerId,
-          rosterStatus,
-          note,
-          expectedReturnAt,
-          unavailabilityType,
-          nextUnavailabilityReason,
-        ],
-      );
+        const nextUnavailabilityReason =
+          unavailabilityReasonUpdate.mode === 'preserve'
+            ? existing.unavailability_reason
+            : unavailabilityReasonUpdate.value;
+
+        await tx.query(
+          `UPDATE player
+           SET roster_status = $2,
+               note = $3,
+               expected_return_at = $4,
+               unavailability_type = $5,
+               unavailability_reason = $6
+           WHERE id = $1`,
+          [
+            playerId,
+            rosterStatus,
+            note,
+            expectedReturnAt,
+            unavailabilityType,
+            nextUnavailabilityReason,
+          ],
+        );
+      });
 
       const [updatedPlayerResult, positionsResult] = await Promise.all([
         db.query<RosterPlayerRow>(
@@ -618,8 +646,15 @@ export async function rosterRoutes(
     if (!userRow) throw new HttpError(401, 'não autenticado');
 
     await db.transaction(async (tx) => {
-      const current = await tx.query<{ id: string; roster_status: RosterStatus }>(
-        'SELECT id, roster_status FROM player WHERE user_id = $1',
+      const current = await tx.query<{
+        id: string;
+        roster_status: RosterStatus;
+        unavailability_type: UnavailabilityType | null;
+      }>(
+        `SELECT id, roster_status, unavailability_type
+         FROM player
+         WHERE user_id = $1
+         FOR UPDATE`,
         [userRow.id],
       );
       const row = current.rows[0];
@@ -630,6 +665,16 @@ export async function rosterRoutes(
         throw new HttpError(
           409,
           'Seu status atual impede informar indisponibilidade pelo perfil; procure o staff.',
+        );
+      }
+      if (
+        row &&
+        row.roster_status === 'indisponivel' &&
+        row.unavailability_type !== null
+      ) {
+        throw new HttpError(
+          409,
+          'Sua indisponibilidade já foi classificada pelo staff e não pode mais ser alterada pelo perfil.',
         );
       }
 

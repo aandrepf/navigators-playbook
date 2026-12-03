@@ -857,7 +857,26 @@ describe('elenco e perfil (GET /roster, PATCH /roster/:id/status, PUT /me/* e se
           expectedReturnAt: null,
         });
 
-        // 2. Staff enxerga no filtro ?unavailabilityType=pendente com o motivo
+        // 1b. Jogador reenvia PUT /me/unavailability enquanto ainda em Aguardando análise -> 200, sobrescreve sem duplicar
+        const updatedWhilePending = await injectWithSession(localCtx, playerRes, {
+          method: 'PUT',
+          url: '/me/unavailability',
+          payload: { reason: 'Viagem profissional estendida para 3 semanas' },
+        });
+        expect(updatedWhilePending.statusCode).toBe(200);
+        expect(updatedWhilePending.json().user).toMatchObject({
+          rosterStatus: 'indisponivel',
+          unavailabilityType: null,
+          unavailabilityReason: 'Viagem profissional estendida para 3 semanas',
+          expectedReturnAt: null,
+        });
+        const playerCount = await localCtx.db.query<{ count: string }>(
+          'SELECT COUNT(*)::text AS count FROM player WHERE user_id = $1',
+          [playerRes.json().user.id],
+        );
+        expect(playerCount.rows[0].count).toBe('1');
+
+        // 2. Staff enxerga no filtro ?unavailabilityType=pendente com o motivo atualizado
         const pendingList = await injectWithSession(localCtx, head, {
           method: 'GET',
           url: '/roster?unavailabilityType=pendente',
@@ -868,10 +887,51 @@ describe('elenco e perfil (GET /roster, PATCH /roster/:id/status, PUT /me/* e se
           id: playerId,
           rosterStatus: 'indisponivel',
           unavailabilityType: null,
-          unavailabilityReason: 'Viagem profissional por 2 semanas',
+          unavailabilityReason: 'Viagem profissional estendida para 3 semanas',
         });
 
-        // 3. Staff classifica como justificada sem reenviar unavailabilityReason (preserva o motivo)
+        // 2b. Trava otimista: staff tenta classificar com expectedUnavailabilityReason desatualizado -> 409 sem alterar o banco
+        const badExpectedType = await injectWithSession(localCtx, head, {
+          method: 'PATCH',
+          url: `/roster/${playerId}/status`,
+          payload: {
+            rosterStatus: 'indisponivel',
+            unavailabilityType: 'justificada',
+            expectedUnavailabilityReason: 123,
+          },
+        });
+        expect(badExpectedType.statusCode).toBe(400);
+
+        const staleClassify = await injectWithSession(localCtx, head, {
+          method: 'PATCH',
+          url: `/roster/${playerId}/status`,
+          payload: {
+            rosterStatus: 'indisponivel',
+            unavailabilityType: 'justificada',
+            note: 'Tentativa com motivo antigo',
+            expectedUnavailabilityReason: 'Viagem profissional por 2 semanas',
+          },
+        });
+        expect(staleClassify.statusCode).toBe(409);
+        expect(staleClassify.json()).toEqual({
+          error:
+            'O jogador atualizou o motivo enquanto você revisava. Revise o novo texto antes de classificar.',
+        });
+
+        const unchangedCheck = await injectWithSession(localCtx, head, {
+          method: 'GET',
+          url: '/roster?unavailabilityType=pendente',
+        });
+        expect(unchangedCheck.statusCode).toBe(200);
+        expect(unchangedCheck.json().players[0]).toMatchObject({
+          id: playerId,
+          rosterStatus: 'indisponivel',
+          unavailabilityType: null,
+          unavailabilityReason: 'Viagem profissional estendida para 3 semanas',
+          note: null,
+        });
+
+        // 3. Staff reenvia com o expectedUnavailabilityReason atualizado -> 200 e classifica preservando o motivo
         const classified = await injectWithSession(localCtx, head, {
           method: 'PATCH',
           url: `/roster/${playerId}/status`,
@@ -879,13 +939,15 @@ describe('elenco e perfil (GET /roster, PATCH /roster/:id/status, PUT /me/* e se
             rosterStatus: 'indisponivel',
             unavailabilityType: 'justificada',
             note: 'Avisou com antecedência',
+            expectedUnavailabilityReason:
+              'Viagem profissional estendida para 3 semanas',
           },
         });
         expect(classified.statusCode).toBe(200);
         expect(classified.json().player).toMatchObject({
           rosterStatus: 'indisponivel',
           unavailabilityType: 'justificada',
-          unavailabilityReason: 'Viagem profissional por 2 semanas',
+          unavailabilityReason: 'Viagem profissional estendida para 3 semanas',
           note: 'Avisou com antecedência',
         });
 
@@ -898,21 +960,75 @@ describe('elenco e perfil (GET /roster, PATCH /roster/:id/status, PUT /me/* e se
         expect(sessionAfter.json().user).toMatchObject({
           rosterStatus: 'indisponivel',
           unavailabilityType: 'justificada',
-          unavailabilityReason: 'Viagem profissional por 2 semanas',
+          unavailabilityReason: 'Viagem profissional estendida para 3 semanas',
           rosterNote: 'Avisou com antecedência',
         });
 
-        // 5. Jogador indisponivel pode atualizar o motivo (volta para pendente de análise)
-        const reReported = await injectWithSession(localCtx, playerRes, {
+        // 5. Jogador tenta alterar motivo após classificação (justificada) -> 409 e preserva intacto
+        const blockedJustified = await injectWithSession(localCtx, playerRes, {
           method: 'PUT',
           url: '/me/unavailability',
-          payload: { reason: 'Viagem estendida por mais 1 semana' },
+          payload: { reason: 'Tentativa de sobrescrever após classificação' },
         });
-        expect(reReported.statusCode).toBe(200);
-        expect(reReported.json().user).toMatchObject({
+        expect(blockedJustified.statusCode).toBe(409);
+        expect(blockedJustified.json()).toEqual({
+          error:
+            'Sua indisponibilidade já foi classificada pelo staff e não pode mais ser alterada pelo perfil.',
+        });
+
+        const sessionAfterBlockedJustified = await injectWithSession(
+          localCtx,
+          playerRes,
+          {
+            method: 'GET',
+            url: '/auth/session',
+          },
+        );
+        expect(sessionAfterBlockedJustified.json().user).toMatchObject({
           rosterStatus: 'indisponivel',
-          unavailabilityType: null,
-          unavailabilityReason: 'Viagem estendida por mais 1 semana',
+          unavailabilityType: 'justificada',
+          unavailabilityReason: 'Viagem profissional estendida para 3 semanas',
+        });
+
+        // 5b. Também bloqueia com 409 quando classificada como injustificada e preserva intacto
+        const reclassified = await injectWithSession(localCtx, head, {
+          method: 'PATCH',
+          url: `/roster/${playerId}/status`,
+          payload: {
+            rosterStatus: 'indisponivel',
+            unavailabilityType: 'injustificada',
+            note: 'Sem comprovante',
+          },
+        });
+        expect(reclassified.statusCode).toBe(200);
+
+        const blockedUnjustified = await injectWithSession(
+          localCtx,
+          playerRes,
+          {
+            method: 'PUT',
+            url: '/me/unavailability',
+            payload: { reason: 'Tentativa de sobrescrever injustificada' },
+          },
+        );
+        expect(blockedUnjustified.statusCode).toBe(409);
+        expect(blockedUnjustified.json()).toEqual({
+          error:
+            'Sua indisponibilidade já foi classificada pelo staff e não pode mais ser alterada pelo perfil.',
+        });
+
+        const sessionAfterBlockedUnjustified = await injectWithSession(
+          localCtx,
+          playerRes,
+          {
+            method: 'GET',
+            url: '/auth/session',
+          },
+        );
+        expect(sessionAfterBlockedUnjustified.json().user).toMatchObject({
+          rosterStatus: 'indisponivel',
+          unavailabilityType: 'injustificada',
+          unavailabilityReason: 'Viagem profissional estendida para 3 semanas',
         });
 
         // 6. Staff muda jogador para lesionado -> limpa indisponibilidade e bloqueia PUT /me/unavailability com 409
