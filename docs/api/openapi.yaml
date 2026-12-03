@@ -587,7 +587,10 @@ paths:
           `injustificada`), rejeita `expectedReturnAt` não-nulo (`400`) e limpa
           `expectedReturnAt = null`. Para `unavailabilityReason`, `null` limpa,
           string não vazia substitui (máx. 500 chars) e `undefined` preserva o
-          motivo existente informado pelo jogador.
+          motivo existente informado pelo jogador. Opcionalmente aceita
+          `expectedUnavailabilityReason` para trava otimista: dentro da
+          transação (`FOR UPDATE`), se o motivo atual no banco divergir do
+          esperado, retorna `409 Conflict` sem alterar o registro.
         - `lesionado`: rejeita `unavailabilityType` não-nulo (`400`), aceita
           `expectedReturnAt` opcional (`YYYY-MM-DD` ou timestamp ISO 8601 válido
           não anterior ao dia atual em `America/Sao_Paulo`) e limpa
@@ -630,6 +633,13 @@ paths:
                   type: [string, 'null']
                   maxLength: 500
                   description: Motivo da indisponibilidade; quando omitido em `indisponivel`, preserva o motivo informado pelo jogador.
+                expectedUnavailabilityReason:
+                  type: [string, 'null']
+                  description: |
+                    Trava otimista opcional para `indisponivel`: quando enviado,
+                    a atualização só prossegue se o `unavailabilityReason` atual
+                    do jogador no banco for idêntico ao informado; caso contrário
+                    responde `409 Conflict`.
       responses:
         '200':
           description: Jogador atualizado
@@ -648,6 +658,11 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           description: Jogador não encontrado no time ativo
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: Conflito concorrente — o jogador atualizou o motivo da indisponibilidade enquanto o staff revisava
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -707,13 +722,18 @@ paths:
   /me/unavailability:
     put:
       tags: [Roster]
-      summary: Informa indisponibilidade com motivo pelo perfil do jogador
+      summary: Informa ou atualiza indisponibilidade com motivo pelo perfil do jogador
       description: |
         Exclusivo para usuários com papel `jogador`. Exige `reason` não vazio
-        (máx. 500 caracteres). Atualiza o jogador para `rosterStatus = indisponivel`,
+        (máx. 500 caracteres). Atualiza o jogador (sob trava transacional
+        `FOR UPDATE`) para `rosterStatus = indisponivel`,
         `unavailabilityType = null` (aguardando classificação do staff),
         `unavailabilityReason = reason` e `expectedReturnAt = null`.
-        Retorna `409` se o jogador estiver `lesionado` ou `reformado`.
+        Permitido apenas quando o jogador está `disponivel` ou `indisponivel`
+        em `Aguardando análise` (`unavailabilityType === null`). Retorna
+        `409 Conflict` se o jogador estiver `lesionado`, `reformado` ou se a
+        indisponibilidade já tiver sido classificada pelo staff (`justificada`
+        ou `injustificada`).
       operationId: reportMyUnavailability
       security:
         - sessionCookie: []
@@ -748,7 +768,7 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
         '409':
-          description: Status atual (`lesionado` ou `reformado`) impede informar indisponibilidade pelo perfil
+          description: Status atual (`lesionado`, `reformado` ou `indisponivel` já classificada pelo staff como `justificada`/`injustificada`) impede informar ou alterar indisponibilidade pelo perfil
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }

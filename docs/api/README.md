@@ -61,7 +61,10 @@ próximas fatias.
   `America/Sao_Paulo`), `unavailabilityType` (obrigatório quando `indisponivel`:
   `justificada` ou `injustificada`) e `unavailabilityReason` (quando omitido em
   `indisponivel`, preserva o motivo informado pelo jogador; limpo
-  automaticamente nos demais status). Devolve `{ player: RosterPlayer }`.
+  automaticamente nos demais status). Aceita opcionalmente
+  `expectedUnavailabilityReason` para trava otimista sob transação (`FOR UPDATE`):
+  se o jogador tiver editado o motivo enquanto o staff revisava, responde `409`
+  sem alterar o registro. Devolve `{ player: RosterPlayer }`.
 - **`PUT /me/positions`** (exclusivo para `jogador` autenticado): atualiza as
   posições de `ofensiva`/`defesa` do jogador em transação. Exige ao menos uma
   posição válida sem duplicatas e rejeita `special_teams` (atribuído pelo
@@ -69,11 +72,14 @@ próximas fatias.
   permanece `aprovada`), insere novas como `pendente`, nunca remove posições de
   `special_teams` já atribuídas e devolve `{ user: PublicUser }` atualizado.
 - **`PUT /me/unavailability`** (exclusivo para `jogador` autenticado): permite
-  ao jogador (`disponivel` ou `indisponivel`) informar o motivo obrigatório
-  (máx. 500 chars) de indisponibilidade pelo perfil, definindo
-  `rosterStatus = indisponivel`, `unavailabilityType = null` (aguardando análise
-  do staff) e `unavailabilityReason`. Retorna `409` se o jogador estiver
-  `lesionado` ou `reformado`. Devolve `{ user: PublicUser }`.
+  ao jogador (`disponivel` ou `indisponivel` ainda `Aguardando análise`, com
+  `unavailabilityType === null`) informar ou atualizar o motivo obrigatório
+  (máx. 500 chars) de indisponibilidade pelo perfil sob trava transacional
+  (`FOR UPDATE`), definindo `rosterStatus = indisponivel`,
+  `unavailabilityType = null` e `unavailabilityReason`. Retorna `409` se o
+  jogador estiver `lesionado`, `reformado` ou com indisponibilidade já
+  classificada pelo staff (`justificada`/`injustificada`). Devolve
+  `{ user: PublicUser }`.
 
 ### Autorização (sempre no servidor)
 
