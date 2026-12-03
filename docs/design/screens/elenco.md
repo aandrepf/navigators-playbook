@@ -14,36 +14,36 @@ Histórias do spec atendidas: `8`, `9`, `10`, `13`, `14`, `15`, `16`, `17`, `18`
 
 ### Mobile (`320px–767px`) — Footer Somente Ícone (Staff • 6 abas)
 
-> O rodapé mobile (`M4`/`M5`) exibe **somente o ícone** (`24×24`, Lucide) de cada destino (Home, Evento, Playbook, Jogo, Elenco, Perfil), sem rótulo visível, mantendo alvo `>= 44×44px` (`58×44` no Figma), nome acessível via `aria-label`/`sr-only` e **Elenco** (`users`) destacado em pílula `#0F2D52` com ícone branco.
-1. **Cabeçalho e Resumo Rápido do Elenco**:
-   - Contadores numéricos por **status do elenco**: `38 Disponíveis • 3 Lesionados • 2 Indisponíveis • 2 Reformados`.
-   - Botão primário `"+ Registrar jogador no elenco"` (pré-cadastro pelo staff antes de o jogador entrar no app — história 77).
-2. **Bloco Prioritário — Cadastros de Staff Pendentes e Gestão de Subpapéis (Exclusivo Head Coach)**:
-   - Sempre que houver solicitações com estado `pendente` (ADR-0005), exibe cartão destacado no topo:
-     - Nome, e-mail verificado, subpapel solicitado (ex.: `Coordenador Defensivo`) e data da solicitação.
-     - Botões de `44px` de altura: `✓ Aprovar acesso staff` e `✕ Recusar solicitação` (histórias 9, 76).
-   - Seção expansível `"Membros do Staff Ativos"`:
-     - Lista cada membro do staff com seu subpapel atual, botão/toggle `"+ Conceder Coordenador de Special Teams (aditivo)"` (história 10) e ação secundária `"Remover papel de staff"` com confirmação (história 75).
+> **Decisão visual (`2026-12-03`, alinhada ao Figma `D1`/`M4`)**: a tela **Elenco** segue estritamente o layout enxuto do Figma **`Navs Playbook`**, **sem** cartões de contadores por status no topo, **sem** subtítulo abaixo do título e **sem** botão `"+ Registrar jogador no elenco"` no cabeçalho da tela. O cabeçalho exibe apenas `"Elenco"` e a pílula de contagem total (`45 jogadores`).
+>
+> O rodapé mobile (`M4`/`M5`) exibe **somente o ícone** (`24×24`, Lucide, `stroke-width: 1.8px`) de cada destino (Home, Evento, Playbook, Jogo, Elenco, Perfil), sem rótulo visível, mantendo alvo `>= 44×44px` (`58×44` no Figma), nome acessível via `aria-label`/`sr-only` e **Elenco** (`users`) destacado em pílula `#0F2D52` com ícone branco.
+1. **TopBar Mobile (`MobileTopbar` `2:1978`, `390×56px`)**:
+   - Fundo `#F5F7F9`, marca `Navigators` (`NavigatorsMark` `28×28` `#0F2D52` + `"Navigators"` `16px Bold`) à esquerda e `Avatar` circular do usuário (`32×32`, `#E0ECFF` / `#0F2D52`) à direita.
+2. **Cabeçalho da Tela (`TitleRow` `2:1986`)**:
+   - Título `"Elenco"` (`Oxygen Bold 28px`, `ls: -1.5%`, `#111827`) à esquerda + pílula de contagem total `"45 jogadores"` (`#E0ECFF` / `#0F2D52`, `Oxygen Bold 11px`, `r: 999px`, sem prefixo `"Total"`) à direita.
+   - Sem subtítulo, sem cards de resumo por status e sem botão de pré-cadastro no cabeçalho.
 3. **Barra de Busca e Filtros Combináveis do Elenco (História 18)**:
-   - Busca textual por nome do jogador (`Input/Search` `19:465`, `h=44px`, `radius=12px`, `#FFFFFF`, `1px #D1D5DB`).
-   - Filtros dropdown básicos (`Input/Dropdown` `54:667` / `Input/FilterSelect` `19:472`, padrão InvoiceXpress `"Opções"`, `h=44px`, `radius=12px`, chevron `14×14` com rotação `180°` em `100ms`, popover `4px` abaixo com `Input/DropdownItem` `54:638` destacando hover/selecionado em `var(--club-primary)`/`#FFFFFF`, navegação completa por teclado e `role="combobox"`/`role="listbox"`/`role="option"`):
-     - **Unidade** (`FilterUnidade` — `71:251` em `D1`, `71:284` em `M4`): `Todas`, `Ofensiva`, `Defesa`, `Special teams`.
-     - **Posição** (`FilterPosicao` — `71:256` em `D1`, `71:289` em `M4`): filtro dropdown dedicado (`Todas`, `QB`, `RB`, `FB`, `WR`, `TE`, `OL`, `DL`, `LB`, `CB`, `S`, `K`, `P`, `LS`, `KR/PR`, `Gunner`).
-     - **Status do elenco** (`FilterStatus` — `71:261` em `D1`, `71:294` em `M4`): `Todos`, `Disponível`, `Indisponível (Todos)`, `Indisponível (Justificada)`, `Indisponível (Injustificada)`, `Indisponível (Aguardando análise)`, `Lesionado`, `Reformado`.
-4. **Lista de Cartões de Jogador do Elenco**:
-   - Cada cartão exibe:
-     - Nome do jogador (e selo `"Pré-cadastrado — aguardando entrar no app"` se ainda não concluiu cadastro — história 77).
-     - Emblemas de **Unidade(s)** e todas as suas **Posições** (`WR / KR`).
+   - Busca textual full-width (`SearchInput` `2:1990`, `354×44px`, `r=13px`, `#FFFFFF`, `1px #D1D5DB`): placeholder `"Pesquisar por nome ou posição..."` (`Oxygen Regular 15px`, `#6B7280`) com lupa (`"⌕"`) à direita.
+   - Linha única de 3 filtros dropdown (`InlineFilters` `2:1993`, `354×44px`, instâncias de `Input/FilterSelect` `19:472` com popover `Input/Dropdown` `54:667` / `Input/DropdownItem` `54:638`, `h=44px`, `r=12px`, chevron `14×14` com rotação `180°` em `100ms`, navegação completa por teclado e `role="combobox"`/`role="listbox"`/`role="option"`):
+     - **Unidade** (`FilterUnidade` `71:284` em `M4`, rótulo interno `"Unid.:"`): `Todas`, `Ofensiva`, `Defesa`, `Special teams`.
+     - **Posição** (`FilterPosicao` `71:289` em `M4`, rótulo interno `"Pos.:"`): `Todas`, `QB`, `RB`, `FB`, `WR`, `TE`, `OL`, `DL`, `LB`, `CB`, `S`, `K`, `P`, `LS`, `KR/PR`, `Gunner`.
+     - **Status do elenco** (`FilterStatus` `71:294` em `M4`, rótulo interno `"Status:"`): `Todos`, `Disponível`, `Indisponível (Todos)`, `Indisponível (Justificada)`, `Indisponível (Injustificada)`, `Indisponível (Aguardando análise)`, `Lesionado`, `Reformado`.
+4. **Bloco Condicional — Cadastros de Staff Pendentes e Gestão de Subpapéis (Exclusivo Head Coach, histórias 9, 10, 75, 76)**:
+   - Fora do cabeçalho estático de `M4`/`D1`; renderizado apenas para o **head coach** quando houver solicitações de staff com estado `pendente` (ADR-0005) ou via seção dedicada expansível `"Membros do Staff Ativos"` (aprovar/recusar com botões `44px`, conceder `Coordenador de Special Teams` aditivo e remover papel de staff com confirmação).
+5. **Lista de Cartões de Jogador do Elenco (`StaffRowCards` `2:1996`)**:
+   - Cada cartão (`RowCard`, `r=13px`, `#FFFFFF`, `box-shadow: 0 2px 4px rgba(15, 23, 42, 0.06)`, `pad: 14px 16px`, `gap: 10px`) exibe:
+     - `TopRow`: micro-rótulo `"Jogador"` + nome do jogador (e selo `"Pré-cadastrado"` se aplicável — história 77) + badge curto à direita (`Disponível`, `Lesionado`, `Reformado`); para badges longos de indisponibilidade, linha dedicada `StatusBadgeRow` logo abaixo do nome.
+     - `MetaColumns`: `Unidade` (`140px`) + `Posições` (`160px`, com pílula opcional `CB (pendente)`).
      - Emblema de **Status do elenco** (`Badge/RosterStatus` `19:518`) com ícone + cor + borda + texto:
        - `✓ Disponível` (`19:510`)
        - `! Indisponível (Justificada)` (`71:179`, `#FEF3C7` / `#D97706`) — exibe o **motivo informado pelo jogador** e/ou **observação** do staff (ex.: `"Viagem a trabalho até 20/12"` — história 16)
        - `! Indisponível (Injustificada)` (`71:181`, `#FFEDD5` / `#C2410C`) — usada também para suspensão disciplinar com observação (sem criar um 5º status)
        - `! Indisponível (Aguardando análise)` (`71:183`, `#EFF6FF` / borda tracejada `#2563EB`) — quando o jogador enviou indisponibilidade pelo Perfil e aguarda classificação do staff
-       - `+ Lesionado` (`19:514`) — exibe a **data prevista de retorno** (ex.: `"Retorno previsto: 05/12/2026"`) e a observação (história 17)
+       - `+ Lesionado` (`19:514`) — exibe a **data prevista de retorno** (ex.: `"Retorno: 05/12/2026 • Entorse no tornozelo"`) em `#991B1B` (história 17)
        - `— Reformado` (`19:516`)
-     - **Taxa de comparecimento** acumulada nos treinos (`92% de presença — 11/12 treinos` — história 56).
-     - Botão secundário **`"Alterar status"`** (`min-height: 44px`, estilo InvoiceXpress `Button Secondary`) abrindo `Dialog/EditRosterStatus` (`71:198`).
-5. **Diálogo de Edição de Status do Elenco (`Dialog/EditRosterStatus` — `71:198`)**:
+     - `ColObservacao`: micro-rótulo dinâmico (`Motivo / Observação`, `Motivo (enviado pelo jogador)` ou `Observação / Retorno`) + texto direto sem caixa interna.
+     - Botão secundário full-width **`"Alterar status"`** (`min-height: 44px`, `Button / Variant=Secondary` `19:422`) abrindo `Dialog/EditRosterStatus` (`71:198`) — obrigatório em **todos** os cartões no app web.
+6. **Diálogo de Edição de Status do Elenco (`Dialog/EditRosterStatus` — `71:198`)**:
    - Cabeçalho com título `"Alterar status do elenco"` e identificação do jogador (nome, unidade e posições).
    - Dropdown **`Status do elenco`** (`Input/Dropdown`: `Disponível`, `Indisponível`, `Lesionado`, `Reformado`).
    - Bloco somente leitura **`"Motivo informado pelo jogador"`** (exibido quando o jogador enviou motivo pelo Perfil; dado privado visível apenas ao próprio jogador e ao staff).
@@ -54,8 +54,11 @@ Histórias do spec atendidas: `8`, `9`, `10`, `13`, `14`, `15`, `16`, `17`, `18`
    - Rodapé com botões **`Cancelar`** (`Secondary`) e **`Salvar alteração`** (`Primary`).
 
 ### Desktop (`>= 1024px`) — Sidebar com Ícone + Rótulo (`D1`)
-- Navegação lateral esquerda fixa com **ícone Lucide `20×20` + rótulo `Oxygen 14px`** em cada item (`Home`, `Evento`, `Playbook`, `Jogo`, `Elenco` ativo em pílula `#0F2D52`, `Perfil`).
-- Barra de filtros superior em linha única + tabela densa de alta legibilidade (`tabular-nums`) com colunas para `Jogador`, `Unidades`, `Posições`, `Status do elenco`, `Observação & Retorno previsto`, `Taxa de comparecimento` e `Ações rápidas`, mantendo o painel de aprovação e gestão de staff do head coach à direita.
+- Navegação lateral esquerda fixa (`Sidebar (Staff)` `2:1225`, `220×960`, `#F5F7F9`, sombra direita `2px 0 8px rgba(15, 23, 42, 0.07)`) com grupos `CAMPO` (`Home`, `Evento`, `Playbook`, `Jogo`), `TIME` (`Elenco` ativo em pílula `#0F2D52`), `CONTA` (`Perfil`) — cada item `184×44px` com ícone Lucide `20×20` (`stroke-width: 1.5px`) + rótulo `Oxygen 14px` — e `UserFooter` no rodapé.
+- Área de conteúdo (`ContentArea` `2:1263`, fundo canvas `#EEF1F4`, `padding: 40px 48px`, `gap: 24px`, largura útil `1124px`):
+  1. `TitleBar` (`2:1264`): apenas o título `"Elenco"` (`Oxygen Bold 32px`, `ls: -2%`, `#111827`) — **sem** subtítulo, **sem** cartões de resumo por status e **sem** botão de ação no cabeçalho.
+  2. `SearchAndFilterBar` (`2:1266`, linha única `1124×44px`, `justify-content: space-between`): `SearchInput` (`310×44px`, placeholder `"Pesquisar por nome ou posição..."`, lupa `"⌕"` à direita) à esquerda + grupo `InlineFilters` (`608×44px`, `gap: 10px`) à direita com os 3 dropdowns `Input/FilterSelect` (`Unidade: Todas`, `Posição: Todas`, `Status: Todos`) seguidos por `TotalCount` (`"Total"` + pílula `"45 jogadores"`).
+  3. Lista `RosterRowCards` (`2:1281`, `gap: 12px`) em formato **Row-Cards InvoiceXpress** (sem `<table>` / sem `<thead>`), com micro-rótulos inline por coluna (`ColStatus`, `ColJogador`, `ColUnidade`, `ColPosicoes`, `ColContext` e botão `Alterar status`).
 
 ---
 
@@ -63,10 +66,10 @@ Histórias do spec atendidas: `8`, `9`, `10`, `13`, `14`, `15`, `16`, `17`, `18`
 
 | Estado | Comportamento visual e acessível |
 | :--- | :--- |
-| **Carregando (`loading`)** | Skeleton para os 4 contadores de status do elenco, barra de filtros e 6 linhas da lista de jogadores (`aria-busy="true"`). |
-| **Vazio (`empty`)** | 1) Nenhum jogador corresponde à combinação de filtros (`Unidade + Posição + Status`): `"Nenhum jogador encontrado para os filtros aplicados"` + botão `"Limpar filtros"`.<br>2) Fila de aprovação de staff vazia (para head coach): `"Nenhum cadastro de staff pendente no momento."` |
+| **Carregando (`loading`)** | Skeleton para a pílula de contagem total (`Total · N jogadores`), barra de busca/filtros e 6 Row-Cards da lista de jogadores (`aria-busy="true"`). |
+| **Vazio (`empty`)** | 1) Nenhum jogador corresponde à combinação de filtros (`Unidade + Posição + Status`): `"Nenhum jogador encontrado para os filtros aplicados"` + botão `"Limpar filtros"` (e pílula exibe `0 jogadores`).<br>2) Fila de aprovação de staff vazia (para head coach): `"Nenhum cadastro de staff pendente no momento."` |
 | **Erro (`error`)** | Falha ao atualizar o status do elenco ou aprovar staff: mantém o modal aberto com alerta `role="alert"` (`"Não foi possível salvar a alteração de status do elenco."`) e botão `"Tentar novamente"`. |
-| **Sucesso (`default`)** | Atualização imediata do cartão do jogador e dos contadores superiores (`"Status do elenco de Lucas Mendes atualizado para Lesionado (retorno previsto: 05/12)"`) anunciada em `aria-live="polite"`. |
+| **Sucesso (`default`)** | Atualização imediata do Row-Card do jogador e da pílula de contagem total quando aplicável (`"Status do elenco de Lucas Mendes atualizado para Lesionado (retorno previsto: 05/12)"`) anunciada em `aria-live="polite"`. |
 
 ---
 
@@ -163,27 +166,95 @@ Em **todos** os estados no Figma, a célula segue a mesma estrutura limpa de **2
      - Texto (`13px Regular`, `textAutoResize: HEIGHT` — largura total `322px` com quebra livre sem truncamento; `#374151` ou `#991B1B` para `Lesionado`).
   5. **`Button: Alterar status` (`71:302`, `71:304` — `322×44px`, full-width)**:
      - Instância de `Button / Variant=Secondary` (`19:422`), `pad: 12px 24px`, `r: 12px`, `1px solid #E3E7EC`, `#FFFFFF`, texto `#0F2D52` `14px Bold`, `box-shadow: 0 3px 1px rgba(0, 0, 0, 0.15)`.
+     - **Auditoria do mock estático (`M4`)**: no frame `M4`, apenas 2 dos 4 cartões receberam a instância do botão (`Gabriel Silva` `2:1997` → `71:304` e `Thiago Almeida` `2:2053` → `71:302`, este parcialmente abaixo da dobra em `y=529`); `Rafael Costa` (`2:2017`) e `Lucas Mendes` (`2:2035`) ficaram sem o botão no mock estático. No app web (`apps/web`), **todos** os cartões mobile devem renderizar o botão full-width `"Alterar status"` (`min-height: 44px`).
 
 ### 4. Tokens Exatos de `Badge/RosterStatus` (`19:518`) e `Card/RosterRow` (`19:648`)
 
-| Variante (`Badge/RosterStatus` `19:518`) | Node ID | Rótulo exato | Fundo (`hex`) | Borda (`1px`) | Texto (`Oxygen Bold 13px`) | Padding & Radius |
-| :--- | :---: | :--- | :---: | :--- | :---: | :--- |
-| `Status=Disponivel` | `19:510` | `✓ Disponível` | `#D3F8E4` | `#16A34A` (sólida) | `#0A5B42` | `4px 10px`, `r: 999px`, `h: 26px` |
-| `Status=Indisponivel` *(genérico)* | `19:512` | `! Indisponível` | `#FEF3C7` | `#D97706` (sólida) | `#92400E` | `4px 10px`, `r: 999px`, `h: 26px` |
-| `Status=IndisponivelJustificada` | `71:179` | `! Indisponível (Justificada)` | `#FEF3C7` | `#D97706` (sólida) | `#92400E` | `4px 10px`, `r: 999px`, `h: 26px` |
-| `Status=IndisponivelInjustificada` | `71:181` | `! Indisponível (Injustificada)` | `#FFEDD5` | `#C2410C` (sólida) | `#9A3412` | `4px 10px`, `r: 999px`, `h: 26px` |
-| `Status=IndisponivelPendente` | `71:183` | `! Indisponível (Aguardando análise)` | `#EFF6FF` | `#2563EB` (tracejada `[4, 3]`) | `#1E40AF` | `4px 10px`, `r: 999px`, `h: 26px` |
-| `Status=Lesionado` | `19:514` | `+ Lesionado` | `#FEE2E2` | `#DC2626` (sólida) | `#991B1B` | `4px 10px`, `r: 999px`, `h: 26px` |
-| `Status=Reformado` | `19:516` | `— Reformado` | `#F3F4F6` | `#9CA3AF` (sólida) | `#374151` | `4px 10px`, `r: 999px`, `h: 26px` |
+| Variante (`Badge/RosterStatus` `19:518`) | Node ID (Mestre) | Rótulo exato | Fundo (`hex`) | Borda Mestre (`1px`) | Texto (`Oxygen Bold 13px`) | Padding & Radius (Mestre) | Override real observado em `D1` / `M4` |
+| :--- | :---: | :--- | :---: | :--- | :---: | :--- | :--- |
+| `Status=Disponivel` | `19:510` | `✓ Disponível` | `#D3F8E4` | `#16A34A` (sólida) | `#0A5B42` | `4px 10px`, `r: 999px`, `h: 26px` | `StatusPill` legado **sem borda** (`strokes: []`) em `D1` (`2:1284`, `2:1303`, `2:1371`, `pad: 5px 12px`, `13px Bold`) e `M4` (`2:2002`, `2:2022`, `pad: 4px 11px`, `12px Bold`, `h: 23px`) |
+| `Status=Indisponivel` *(genérico)* | `19:512` | `! Indisponível` | `#FEF3C7` | `#D97706` (sólida) | `#92400E` | `4px 10px`, `r: 999px`, `h: 26px` | *(não instanciado diretamente em `D1`/`M4`; substituído pelas 3 subvariantes abaixo)* |
+| `Status=IndisponivelJustificada` | `71:179` | `! Indisponível (Justificada)` | `#FEF3C7` | `#D97706` (sólida) | `#92400E` | `4px 10px`, `r: 999px`, `h: 26px` | Instância direta do mestre **com borda `1px` sólida** em `D1` (`71:272`, `179×26`) e `M4` (`71:300`, `179×26`) |
+| `Status=IndisponivelInjustificada` | `71:181` | `! Indisponível (Injustificada)` | `#FFEDD5` | `#C2410C` (sólida) | `#9A3412` | `4px 10px`, `r: 999px`, `h: 26px` | *(sem linha de exemplo em `D1`/`M4`; seguir o mestre `71:181` **com borda `1px` sólida**)* |
+| `Status=IndisponivelPendente` | `71:183` | `! Indisponível (Aguardando análise)` | `#EFF6FF` | `#2563EB` (tracejada `[4, 3]`) | `#1E40AF` | `4px 10px`, `r: 999px`, `h: 26px` | Instância direta do mestre **com borda `1px` tracejada `[4, 3]`** em `D1` (`71:276`, `239×26`) |
+| `Status=Lesionado` | `19:514` | `+ Lesionado` | `#FEE2E2` | `#DC2626` (sólida) | `#991B1B` | `4px 10px`, `r: 999px`, `h: 26px` | `StatusPill` legado **sem borda** (`strokes: []`) em `D1` (`2:1320`, `pad: 5px 12px`, `13px Bold`) e `M4` (`2:2040`, `pad: 4px 11px`, `12px Bold`, `h: 23px`) |
+| `Status=Reformado` | `19:516` | `— Reformado` | `#F3F4F6` | `#9CA3AF` (sólida) | `#374151` | `4px 10px`, `r: 999px`, `h: 26px` | `StatusPill` legado **sem borda** em `D1` (`2:1388`, `pad: 5px 12px`, `13px Bold`, fundo **`#E5E9EC`** e texto **`#4B5563`**) |
+
+> **Regra de precedência (`apps/web`)**: os frames estáticos `D1`/`M4` mantêm frames legados `StatusPill` sem borda para `Disponível`, `Lesionado` e `Reformado`, enquanto as 3 subvariantes de `Indisponível` usam instâncias reais do mestre `Badge/RosterStatus` (`19:518`). Na implementação web, **prevalece o componente mestre `Badge/RosterStatus` (`19:518`) com borda `1px` em todas as 7 variantes**, garantindo consistência visual entre todos os status e independência de cor WCAG AA.
 
 - **`Card/RosterRow` (`19:648`)**: componente base compacto (`Layout=Desktop` `19:624`: `620×72px`, `pad: 16px 20px`, `gap: 24px`, `r: 13px`, `#FFFFFF`, `1px solid #E5E7EB`; `Layout=Mobile` `19:637`: `354×104px`, `pad: 16px`, `gap: 12px`) contendo os 4 slots fundamentais (`Badge/RosterStatus`, `Jogador`, `Unidade`, `Posições`). As telas operacionais `D1` (`2:1224`) e `M4` (`2:1977`) estendem essa base com a célula `ColContext` / `ColObservacao` e o botão `Alterar status`.
 
 ### 5. Referências Visuais Exportadas (PNGs `@1x` e `@2x`)
 
 Arquivos exportados diretamente do Figma (sem edição do canvas) em `/Users/andre.figueiredo/.gemini/antigravity-cli/brain/96415552-c737-4e2b-8b21-5f947a29225e/figma/`:
-- `D1-elenco.png` / `D1-elenco@2x.png` (`2:1224`)
-- `M4-elenco.png` / `M4-elenco@2x.png` (`2:1977`)
+- `D1-elenco.png` / `D1-elenco@2x.png` (`2:1224` — tela desktop inteira)
+- `M4-elenco.png` / `M4-elenco@2x.png` (`2:1977` — tela mobile inteira)
+- `D1-sidebar.png` / `D1-sidebar@2x.png` (`2:1225` — Sidebar desktop Staff)
+- `D1-header-filtros.png` / `D1-header-filtros@2x.png` (`2:1264` + `2:1266` — cabeçalho, busca, filtros e pílula Total desktop)
+- `M4-topbar-filtros.png` / `M4-topbar-filtros@2x.png` (`2:1978` + `2:1986` + `2:1990` + `2:1993` — TopBar, título + pílula, busca e 3 filtros mobile)
 - `D1-row-justificada.png` / `D1-row-justificada@2x.png` (`2:1335` — Thiago Almeida)
 - `D1-row-pendente.png` / `D1-row-pendente@2x.png` (`2:1352` — Mateus Ferreira)
 - `D1-row-lesionado.png` / `D1-row-lesionado@2x.png` (`2:1318` — Lucas Mendes)
 - `M4-row-justificada.png` / `M4-row-justificada@2x.png` (`2:2053` — Thiago Almeida)
+
+---
+
+## Spec pixel-perfect da tela inteira e do shell (D1/M4)
+
+Extraída ao vivo da sessão do Figma **`Navs Playbook`** (`6Ix8cUX0Xaj2Q44w7A1YQC`, página `0:1`) em `2026-12-03` em modo estritamente somente leitura, cobrindo o canvas completo da tela **Elenco** (`D1` `2:1224` e `M4` `2:1977`) e a auditoria cross-frame do **AppShell compartilhado** (`D1` `2:1224`, `D2` `2:1403`, `D3` `26:369`, `M1` `2:2670`, `M2` `2:2729`, `M3` `26:521`, `M4` `2:1977`).
+
+### 1. Canvas, Cabeçalho, Busca, Filtros e Pílula `Total` (`D1` e `M4`)
+
+- **Fundo da página (canvas)**: `#EEF1F4` (`opacity: 1`) tanto em `D1` (`1440×960`) quanto em `M4` (`390×844`).
+- **Desktop (`D1` — `ContentArea` `2:1263`, `1220×960` à direita da Sidebar `220px`)**:
+  - Padding: `40px 48px` (`top: 40px, right: 48px, bottom: 40px, left: 48px`), `layout: VERTICAL`, `gap: 24px`, largura útil `1124px`.
+  - Ritmo vertical exato: `TitleBar` (`y: 40..80`, `h: 40px`) → **`24px`** → `SearchAndFilterBar` (`y: 104..148`, `h: 44px`) → **`24px`** → `RosterRowCards` (`y: 172+`, `gap: 12px` entre Row-Cards).
+- **Mobile (`M4` — `ContentArea` `2:1985`, `390×724` entre `MobileTopbar` `56px` e `BottomNav` `64px`)**:
+  - Padding: `14px 18px` (`top: 14px, right: 18px, bottom: 14px, left: 18px`), `layout: VERTICAL`, `gap: 14px`, largura útil `354px`.
+  - Ritmo vertical exato: `MobileTopbar` (`0..56`) → `padTop: 14px` → `TitleRow` (`y: 70..105`, `h: 35px`) → **`14px`** → `SearchInput` (`y: 119..163`, `h: 44px`) → **`14px`** → `InlineFilters` (`y: 177..221`, `h: 44px`) → **`14px`** → `StaffRowCards` (`y: 235+`, `gap: 10px` entre cartões).
+
+| Elemento | Desktop `D1` (`2:1224`) — Node ID, Geometria & Tokens | Mobile `M4` (`2:1977`) — Node ID, Geometria & Tokens |
+| :--- | :--- | :--- |
+| **Container de Título** | `TitleBar` (`2:1264`): `1124×40`, `@48,40`, `HORIZONTAL`, `SPACE_BETWEEN`, `CENTER`. Contém **apenas** `"Elenco"` (`2:1265`, `99×40`, `Oxygen Bold 32px`, `lh: auto`, `ls: -2%`, `#111827`). **Sem** subtítulo, **sem** cards de resumo e **sem** botão primário. | `TitleRow` (`2:1986`): `354×35`, `@18,14`, `HORIZONTAL`, `SPACE_BETWEEN`, `CENTER`. Esquerda: `"Elenco"` (`2:1987`, `87×35`, `Oxygen Bold 28px`, `lh: auto`, `ls: -1.5%`, `#111827`). Direita: pílula `"45 jogadores"` (`2:1988`). |
+| **Barra de Busca (`SearchInput`)** | `2:1267` dentro de `SearchAndFilterBar` (`2:1266`, `1124×44`, `gap: 12px`, `SPACE_BETWEEN`): `310×44`, `r: 13px`, fundo `#FFFFFF`, borda `1px solid #D1D5DB`, `pad: 10px 16px`, `SPACE_BETWEEN`, `CENTER`. Placeholder `"Pesquisar por nome ou posição..."` (`2:1268`, `Oxygen Regular 15px`, `#6B7280`) + lupa `"⌕"` à direita (`2:1269`, `11×20`, `Oxygen Bold 16px`, `#6B7280`). | `2:1990` (`@18,63`): `354×44` (full-width), `r: 13px`, fundo `#FFFFFF`, borda `1px solid #D1D5DB`, `pad: 10px 14px`, `SPACE_BETWEEN`, `CENTER`. Placeholder `"Pesquisar por nome ou posição..."` (`2:1991`, `Oxygen Regular 15px` — usar `16px` no web mobile para evitar auto-zoom no iOS, `#6B7280`) + lupa `"⌕"` à direita (`2:1992`, `Oxygen Bold 16px`, `#6B7280`). |
+| **Grupo de Filtros (`InlineFilters`)** | `2:1270` (`608×44`, `@516,0` dentro da barra): `HORIZONTAL`, `gap: 10px`, `align: CENTER`, `justify: MIN`. Contém 3 `Input/FilterSelect` (`19:472`) + `TotalCount` (`2:1277`). | `2:1993` (`354×44`, `@18,121`): `HORIZONTAL`, `gap: 6px`, `SPACE_BETWEEN`, `CENTER`. Contém 3 `Input/FilterSelect` (`118×44` cada no mock estático; no web usar `grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;` para preservar o respiro de `6px`). |
+| **Filtro 1 — Unidade** | `FilterUnidade` (`71:251`, `155×44`, `r: 12px`, `#FFFFFF`, `1px solid #D1D5DB`, `pad: 10px 12px 10px 16px`, `gap: 8px`): `"Unidade:"` (`#6B7280`) + `"Todas"` (`#374151`), `Oxygen Regular 14px`, `ChevronDown` `14×14` `#6B7280` (`stroke-width: 1.25px` em `viewBox 0 0 20 20`, `0.875px` escalado). | `FilterUnidade` (`71:284`, `118×44`, `r: 12px`, `#FFFFFF`, `1px solid #D1D5DB`, `pad: 10px 8px 10px 10px`, `gap: 4px`): `"Unid.:"` (`#6B7280`) + `"Todas"` (`#374151`), `Oxygen Regular 14px`, `ChevronDown` `14×14` `#6B7280`. |
+| **Filtro 2 — Posição** | `FilterPosicao` (`71:256`, `150×44`, mesma geometria): `"Posição:"` (`#6B7280`) + `"Todas"` (`#374151`) + `ChevronDown` `14×14`. | `FilterPosicao` (`71:289`, `118×44`, mesma geometria): `"Pos.:"` (`#6B7280`) + `"Todas"` (`#374151`) + `ChevronDown` `14×14`. |
+| **Filtro 3 — Status** | `FilterStatus` (`71:261`, `143×44`, mesma geometria): `"Status:"` (`#6B7280`) + `"Todos"` (`#374151`) + `ChevronDown` `14×14`. | `FilterStatus` (`71:294`, `118×44`, mesma geometria): `"Status:"` (`#6B7280`) + `"Todos"` (`#374151`) + `ChevronDown` `14×14`. |
+| **Contador (`TotalCount` / Pílula)** | `TotalCount` (`2:1277`, `130×23`, `@478,11`, `HORIZONTAL`, `gap: 6px`, `CENTER`): texto `"Total"` (`2:1278`, `Oxygen Regular 13px`, `#6B7280`) + `Pill: 45 jogadores` (`2:1279`, `94×23`, `r: 999px`, `pad: 4px 10px`, fundo `#E0ECFF`, sem borda, texto `2:1280` `Oxygen Bold 12px`, `#0F2D52`). | Apenas `Pill: 45 jogadores` (`2:1988`, `88×20`, `@266,8` dentro de `TitleRow`, **sem** prefixo `"Total"`): `r: 999px`, `pad: 3px 10px`, fundo `#E0ECFF`, sem borda, texto `2:1989` `Oxygen Bold 11px`, `#0F2D52`. |
+
+- **Significado funcional da pílula `Total · 45 jogadores`**: exibe a **quantidade de jogadores que correspondem à visão atual da lista (`filteredPlayers.length`)**, formatada em singular/plural (`1 jogador` / `45 jogadores`, com `tabular-nums`). Quando todos os filtros estão em `Todas`/`Todos` e a busca está vazia, reflete o total do elenco; ao combinar busca ou filtros (`Unidade`, `Posição`, `Status`), atualiza imediatamente para o total filtrado (ex.: `0 jogadores` no estado vazio) com anúncio acessível `aria-live="polite"`.
+
+### 2. Shell Compartilhado — Sidebar Desktop (`D1`, `D2`, `D3`)
+
+Inspecionada em `D1` (`2:1225`), `D2` (`2:1404`) e `D3` (`26:370`):
+- **Container `Sidebar` (`220×960`)**: fundo `#F5F7F9`, sem borda (`strokes: []`), sombra direita `box-shadow: 2px 0 8px rgba(15, 23, 42, 0.07)`, `layout: VERTICAL`, `justify-content: space-between`, `gap: 24px`, `padding: 28px 18px`. *(Nota de transição em `/perfil`: conforme `FIGMA-REFERENCE.md §5.3`, ao entrar em `/perfil` no desktop o trilho principal colapsa para `~75px` somente ícone em `500ms` perdendo a sombra enquanto o `AccountSubSidebar` assume a sombra lateral.)*
+- **`TopNavigation` (`2:1226`, `184×467`, `VERTICAL`, `gap: 24px`)**:
+  - **`Brand` (`2:1227`, `184×32`, `HORIZONTAL`, `gap: 10px`, `pad: 0 6px`, `CENTER`)**: `NavigatorsMark` (`2:1228`, `32×32`, `r: 9px`, `#0F2D52`, `"N"` `2:1229` `Oxygen Bold 16px #FFFFFF`) + `"Navigators"` (`2:1230`, `Oxygen Bold 18px`, `ls: -1%`, `#0F2D52`).
+  - **Grupos de navegação** (`Group: CAMPO` `2:1231`, `Group: TIME` `2:1243` [exclusivo staff], `Group: CONTA` `2:1249`; cada grupo `VERTICAL`, `gap: 6px`):
+    - `GroupHeader` (`184×21`, `VERTICAL`, `gap: 6px`, `pad: 0 10px`): título uppercase `Oxygen Bold 11px`, `ls: 4%`, `#6B7280` + `Divider` (`164×1px`, fundo `#E5E9EC`).
+    - `NavItem` (`184×44px`, `r: 13px`, `HORIZONTAL`, `gap: 8px`, `pad: 10px 14px`, `CENTER`): ícone Lucide `20×20` (`stroke-width: 1.5px`) + rótulo `Oxygen 14px`.
+      - **Inativo** (`Home` `2:1235`, `Evento` `2:1237`, `Playbook` `2:1239`, `Jogo` `2:1241`, `Perfil` `2:1253`): fundo transparente, ícone `#374151`, texto `Oxygen Regular 14px #374151`.
+      - **Ativo** (`Elenco` `2:1247`): fundo `#0F2D52`, ícone `#FFFFFF`, texto `Oxygen Bold 14px #FFFFFF`.
+- **`UserFooter` (`2:1257`, `184×52`, `r: 13px`, `HORIZONTAL`, `SPACE_BETWEEN`, `CENTER`, `gap: 10px`, `pad: 10px 12px`)**:
+  - `Avatar` (`2:1258`, `32×32`, `r: 99px`, fundo `#E0ECFF`, iniciais `"MV"` `2:1259` `Oxygen Bold 12px #0F2D52`).
+  - `UserText` (`2:1260`, `VERTICAL`, `gap: 1px`): nome `"Marcos Viana"` (`2:1261`, `Oxygen Bold 13px #111827`) + papel `"Head Coach"` (`2:1262`, `Oxygen Regular 12px #6B7280`).
+  - `ChevronIndicator` (`2:2424`, `"▸"`, `Oxygen Bold 14px #0F2D52`): presente em `D1`, ausente em `D2` (`2:1430`) e `D3` (`26:411`).
+- **Auditoria cross-frame (`D1`, `D2`, `D3`)**: largura (`220px`), fundo (`#F5F7F9`), padding (`28px 18px`), sombra (`2px 0 8px rgba(15,23,42,0.07)`), tipografia e itens são **100% consistentes**; a única divergência é o glifo `"▸"` no `UserFooter` de `D1` (omitido em `D2`/`D3` quando o usuário já está em Perfil).
+
+### 3. Shell Compartilhado — TopBar Mobile (`M4` vs `M1`/`M2` vs `M3`) e BottomNav Mobile (`M1`–`M4`)
+
+- **`MobileTopbar` em `M4` (`2:1978` — Elenco)**: `390×56px`, fundo `#F5F7F9`, sem borda (`strokes: []`), sem sombra (`effects: []`), `pad: 12px 20px`, `HORIZONTAL`, `SPACE_BETWEEN`, `CENTER`.
+  - Esquerda `Brand` (`2:1979`, `118×28`, `gap: 8px`): `NavigatorsMark` (`2:1980`, `28×28`, `r: 8px`, `#0F2D52`, `"N"` `Oxygen Bold 14px #FFFFFF`) + `"Navigators"` (`2:1982`, `Oxygen Bold 16px`, `ls: -1%`, `#0F2D52`).
+  - Direita `Avatar` (`2:1983`, `32×32`, `r: 99px`, fundo `#E0ECFF`, iniciais `"GS"` `Oxygen Bold 12px #0F2D52`).
+- **Auditoria cross-frame da TopBar Mobile (divergência explícita encontrada)**:
+  | Frame / Tela | Node ID | Altura & Padding | Borda / Sombra | Esquerda | Direita |
+  | :--- | :---: | :--- | :--- | :--- | :--- |
+  | **`M4` (Elenco)** | `2:1978` (`FRAME`) | `390×56px`, `pad: 12px 20px` | Sem borda, sem sombra | `Brand` (`28×28` mark + `"Navigators"` `16px Bold`) | **`Avatar`** (`32×32`, `#E0ECFF` / `#0F2D52`) |
+  | **`M1` / `M2` (Meu Perfil)** | `2:2671` / `2:2730` (`FRAME`) | `390×64px`, `pad: 14px 20px` | Sem borda, sombra `0 2px 6px rgba(15,23,42,0.08)` | `Brand` (`30×30` mark + `"Navigators"`) | **`MenuToggleBtn (☰)`** (`44×44`) — abre `M2-Menu` |
+  | **`M3` (Aparência)** | `26:522` (`INSTANCE` de `Nav/MobileTopbar` `19:580`) | `390×64px`, `pad: 10px 12px 10px 16px` | Borda `1px solid #E5E7EB`, sem sombra | `NavigatorsMark` `30×30` + título contextual `"Aparência"` | **`MenuToggleBtn`** (`44×44`) — abre `M2-Menu` |
+  - **Qual prevalece no `AppShell`**: manter uma única superfície `#F5F7F9` consistente (`56px` em `M4` ou `64px` unificado com sombra leve `0 2px 6px rgba(15,23,42,0.08)` / `1px #E5E7EB`), alternando apenas o **slot direito por contexto de rota**: nas telas operacionais (`Home`, `Evento`, `Playbook`, `Jogo`, `Elenco` — `M4`), exibir **`Brand` (`Navigators`) + `Avatar` (`32×32`)**; nas sub-rotas de **`/perfil/*` (`M1`/`M2`/`M3`)**, exibir o **`MenuToggleBtn (☰)` (`44×44`)** para abrir o menu lateral/drawer de conta (`M2-Menu`).
+- **`BottomNav` Mobile (`M1` `19:111`, `M2` `19:137`, `M3` `26:593`, `M4` `2:2071`) — 100% consistente nos 4 frames**:
+  - Container: `390×64px` (`+ env(safe-area-inset-bottom)` no web), fundo `#F5F7F9`, sem borda (`strokes: []`), sombra superior `box-shadow: 0 -2px 8px rgba(15, 23, 42, 0.07)`, `pad: 8px 10px 12px 10px`, `gap: 4px`, `HORIZONTAL`, `align: CENTER`.
+  - Abas (`NavTab`): **somente ícone (`0` nós de texto)**, Lucide `24×24` (`stroke-width: 1.8px`), `h: 44px`, `r: 13px`, `pad: 8px 6px`, largura `71px` (Jogador, 5 abas) ou `58px` (Staff, 6 abas).
+  - Estados: **Ativa** (`NavTab: Elenco` `2:2080`): fundo `#0F2D52`, ícone `#FFFFFF`; **Inativa**: fundo transparente, ícone `#374151`. Nome acessível obrigatório via `aria-label` / `sr-only`.
