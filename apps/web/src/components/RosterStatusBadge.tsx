@@ -46,7 +46,11 @@ export function RosterStatusBadge({
     <Badge
       variant={config.variant}
       data-subvariant={subvariant}
-      className={subvariant ? `roster-status-badge--${subvariant}` : undefined}
+      className={
+        subvariant
+          ? `roster-status-badge roster-status-badge--${subvariant}`
+          : 'roster-status-badge'
+      }
     >
       {label}
       {status === 'lesionado' && returnDate && <span>(retorno {returnDate})</span>}

@@ -95,11 +95,14 @@ export const mockRosterPlayers: RosterPlayer[] = [
     name: 'Rafael Costa',
     email: 'jogador@navigators.fa',
     rosterStatus: 'disponivel',
-    note: null,
+    note: 'Apto para jogo',
     expectedReturnAt: null,
     unavailabilityType: null,
     unavailabilityReason: null,
-    positions: [{ unit: 'ofensiva', position: 'WR', approvalState: 'aprovada' }],
+    positions: [
+      { unit: 'ofensiva', position: 'WR', approvalState: 'aprovada' },
+      { unit: 'defesa', position: 'CB', approvalState: 'pendente' },
+    ],
     units: ['ofensiva'],
   },
   {

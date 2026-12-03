@@ -47,10 +47,12 @@ describe('Elenco', () => {
     expect(screen.getByText('Lucas Mendes')).toBeInTheDocument()
     expect(screen.getByText('Bruno Ferreira')).toBeInTheDocument()
 
-    // Data de retorno formatada e observação
-    expect(screen.getByText(/15\/12\/2026/i)).toBeInTheDocument()
-    expect(screen.getByText(/entorse no tornozelo esquerdo/i)).toBeInTheDocument()
-    expect(screen.getByText(/viagem a trabalho até sexta-feira/i)).toBeInTheDocument()
+    // Data de retorno formatada e observação (formato Figma D1/M4)
+    expect(
+      screen.getByText('Retorno: 15/12/2026 • Entorse no tornozelo esquerdo em fisioterapia'),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Viagem a trabalho até sexta-feira')).toBeInTheDocument()
+    expect(screen.getByText('CB (pendente)')).toBeInTheDocument()
   })
 
   it('filters roster by search, unit and status via GET /roster query params', async () => {
@@ -255,6 +257,7 @@ describe('Elenco', () => {
     fireEvent.change(dateInput, { target: { value: '2027-01-15' } })
 
     const noteTextarea = within(dialog).getByLabelText(/observação/i)
+    await user.clear(noteTextarea)
     await user.type(noteTextarea, 'Recuperação de estiramento muscular')
 
     await user.click(within(dialog).getByRole('button', { name: /salvar alteração/i }))
@@ -271,8 +274,9 @@ describe('Elenco', () => {
     expect(screen.getByRole('status')).toHaveTextContent(
       /status do elenco de rafael costa atualizado para lesionado \(retorno previsto: 15\/01\/2027\)/i,
     )
-    expect(screen.getByText(/\(retorno 15\/01\/2027\)/i)).toBeInTheDocument()
-    expect(screen.getByText(/recuperação de estiramento muscular/i)).toBeInTheDocument()
+    expect(
+      screen.getByText('Retorno: 15/01/2027 • Recuperação de estiramento muscular'),
+    ).toBeInTheDocument()
   })
 
   it('requires unavailabilityType when staff sets status to Indisponível and classifies pending player', async () => {
@@ -442,5 +446,137 @@ describe('Elenco', () => {
     expect(screen.getByRole('status')).toHaveTextContent(
       /status do elenco de thiago martins atualizado para indisponível \(justificada\)/i,
     )
+  })
+
+  it('renders Figma D1/M4 row-cards with inline micro-labels and all context composition rules without avatar, email or table header', async () => {
+    mockStaffSession()
+
+    server.use(
+      http.get('/roster', () => {
+        return HttpResponse.json({
+          players: [
+            {
+              id: 'p-justificada-only',
+              userId: 'u-1',
+              name: 'Thiago Almeida',
+              email: 'thiago.almeida@navigators.fa',
+              rosterStatus: 'indisponivel',
+              note: null,
+              expectedReturnAt: null,
+              unavailabilityType: 'justificada',
+              unavailabilityReason: 'Viagem a trabalho até 20/12',
+              positions: [{ unit: 'defesa', position: 'DL', approvalState: 'aprovada' }],
+              units: ['defesa', 'special_teams'],
+            },
+            {
+              id: 'p-pendente',
+              userId: 'u-2',
+              name: 'Mateus Ferreira',
+              email: 'mateus.ferreira@navigators.fa',
+              rosterStatus: 'indisponivel',
+              note: null,
+              expectedReturnAt: null,
+              unavailabilityType: null,
+              unavailabilityReason: 'Compromisso familiar — em análise',
+              positions: [
+                { unit: 'ofensiva', position: 'WR', approvalState: 'aprovada' },
+                { unit: 'defesa', position: 'CB', approvalState: 'aprovada' },
+              ],
+              units: ['ofensiva', 'defesa'],
+            },
+            {
+              id: 'p-combinado',
+              userId: 'u-3',
+              name: 'Daniel Souza',
+              email: 'daniel@navigators.fa',
+              rosterStatus: 'indisponivel',
+              note: 'Aprovado pela comissão',
+              expectedReturnAt: null,
+              unavailabilityType: 'justificada',
+              unavailabilityReason: 'Seminário fora da cidade',
+              positions: [{ unit: 'ofensiva', position: 'QB', approvalState: 'aprovada' }],
+              units: ['ofensiva'],
+            },
+            {
+              id: 'p-lesionado',
+              userId: 'u-4',
+              name: 'Lucas Mendes',
+              email: 'lucas.mendes@navigators.fa',
+              rosterStatus: 'lesionado',
+              note: 'Entorse no tornozelo',
+              expectedReturnAt: '2026-12-05T00:00:00.000Z',
+              unavailabilityType: null,
+              unavailabilityReason: null,
+              positions: [{ unit: 'defesa', position: 'LB', approvalState: 'aprovada' }],
+              units: ['defesa', 'special_teams'],
+            },
+            {
+              id: 'p-vazio',
+              userId: 'u-5',
+              name: 'Pedro Oliveira',
+              email: 'pedro@navigators.fa',
+              rosterStatus: 'disponivel',
+              note: null,
+              expectedReturnAt: null,
+              unavailabilityType: null,
+              unavailabilityReason: null,
+              positions: [],
+              units: ['special_teams'],
+            },
+          ],
+        })
+      }),
+    )
+
+    renderWithRouter(<Elenco />)
+
+    await waitFor(() => {
+      expect(screen.getByText('Thiago Almeida')).toBeInTheDocument()
+    })
+
+    // Sem cabeçalho de tabela, sem avatar e sem e-mail na linha do elenco
+    expect(document.querySelector('.roster-table-header')).not.toBeInTheDocument()
+    expect(document.querySelector('[data-slot="avatar"]')).not.toBeInTheDocument()
+    expect(screen.queryByText('thiago.almeida@navigators.fa')).not.toBeInTheDocument()
+
+    const rows = document.querySelectorAll('article.roster-row')
+    expect(rows).toHaveLength(5)
+
+    // 1. Indisponível (Justificada) apenas com motivo -> "Motivo / Observação"
+    const rowJustificada = rows[0] as HTMLElement
+    expect(within(rowJustificada).getByText('Jogador')).toBeInTheDocument()
+    expect(within(rowJustificada).getByText('Unidade')).toBeInTheDocument()
+    expect(within(rowJustificada).getByText('Posições')).toBeInTheDocument()
+    expect(within(rowJustificada).getByText('Defesa, Special teams')).toBeInTheDocument()
+    expect(within(rowJustificada).getByText('Motivo / Observação')).toBeInTheDocument()
+    expect(within(rowJustificada).getByText('Viagem a trabalho até 20/12')).toBeInTheDocument()
+    expect(rowJustificada).toHaveAttribute('data-long-badge', 'true')
+
+    // 2. Indisponível (Aguardando análise) -> "Motivo (enviado pelo jogador)"
+    const rowPendente = rows[1] as HTMLElement
+    expect(within(rowPendente).getByText('Motivo (enviado pelo jogador)')).toBeInTheDocument()
+    expect(within(rowPendente).getByText('Compromisso familiar — em análise')).toBeInTheDocument()
+    expect(within(rowPendente).getByText('WR, CB')).toBeInTheDocument()
+
+    // 3. Motivo + observação simultâneos -> exibe ambos sem ocultar o motivo do jogador
+    const rowCombinado = rows[2] as HTMLElement
+    expect(within(rowCombinado).getByText('Motivo (enviado pelo jogador)')).toBeInTheDocument()
+    expect(within(rowCombinado).getByText('Seminário fora da cidade')).toBeInTheDocument()
+    expect(within(rowCombinado).getByText('Observação do staff')).toBeInTheDocument()
+    expect(within(rowCombinado).getByText('Aprovado pela comissão')).toBeInTheDocument()
+
+    // 4. Lesionado -> "Observação / Retorno" + "Retorno: DD/MM/AAAA • <observação>"
+    const rowLesionado = rows[3] as HTMLElement
+    expect(within(rowLesionado).getByText('Observação / Retorno')).toBeInTheDocument()
+    expect(
+      within(rowLesionado).getByText('Retorno: 05/12/2026 • Entorse no tornozelo'),
+    ).toBeInTheDocument()
+    expect(rowLesionado).toHaveAttribute('data-long-badge', 'false')
+
+    // 5. Vazio + sem posições -> "Sem posição definida" e "—"
+    const rowVazio = rows[4] as HTMLElement
+    expect(within(rowVazio).getByText('Sem posição definida')).toBeInTheDocument()
+    expect(within(rowVazio).getByText('Observação / Retorno')).toBeInTheDocument()
+    expect(within(rowVazio).getByText('—')).toBeInTheDocument()
   })
 })

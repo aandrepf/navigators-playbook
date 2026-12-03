@@ -2095,13 +2095,81 @@ a.ui-btn[aria-disabled='true'] {
 .ui-badge[data-variant='unavailable'][data-subvariant='injustificada'] {
   background: #ffedd5;
   color: #9a3412;
-  border: 1.5px solid #c2410c;
+  border: 1px solid #c2410c;
 }
 
 .ui-badge[data-variant='unavailable'][data-subvariant='pendente'] {
   background: #eff6ff;
   color: #1e40af;
   border: 1px dashed #2563eb;
+}
+
+/* Figma Badge/RosterStatus (19:518): Oxygen Bold 13px, 4px 10px, h=26px, r=999px + CSS prefixes */
+.ui-badge.roster-status-badge {
+  min-height: 26px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 0;
+  gap: 5px;
+}
+
+.ui-badge.roster-status-badge[data-variant='available'] {
+  background: #d3f8e4;
+  color: #0a5b42;
+  border: 1px solid #16a34a;
+}
+
+.ui-badge.roster-status-badge[data-variant='available']::before {
+  content: '\2713';
+}
+
+.ui-badge.roster-status-badge[data-variant='unavailable']::before {
+  content: '!';
+}
+
+.ui-badge.roster-status-badge[data-variant='injured'] {
+  background: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #dc2626;
+  padding: 4px 10px;
+}
+
+.ui-badge.roster-status-badge[data-variant='injured']::before {
+  content: '+';
+}
+
+.ui-badge.roster-status-badge[data-variant='retired'] {
+  background: #f3f4f6;
+  color: #374151;
+  border: 1px solid #9ca3af;
+}
+
+.ui-badge.roster-status-badge[data-variant='retired']::before {
+  content: '\2014';
+}
+
+[data-theme='dark'] .ui-badge.roster-status-badge[data-variant='available'],
+.dark .ui-badge.roster-status-badge[data-variant='available'] {
+  background: rgba(6, 78, 59, 0.65);
+  color: #6ee7b7;
+  border-color: #34d399;
+}
+
+[data-theme='dark'] .ui-badge.roster-status-badge[data-variant='injured'],
+.dark .ui-badge.roster-status-badge[data-variant='injured'] {
+  background: rgba(127, 29, 29, 0.65);
+  color: #fca5a5;
+  border-color: #f87171;
+}
+
+[data-theme='dark'] .ui-badge.roster-status-badge[data-variant='retired'],
+.dark .ui-badge.roster-status-badge[data-variant='retired'] {
+  background: rgba(30, 41, 59, 0.85);
+  color: #cbd5e1;
+  border-color: #64748b;
 }
 
 [data-theme='dark'] .ui-badge[data-variant='unavailable'][data-subvariant='justificada'],
@@ -2821,32 +2889,6 @@ a.ui-btn[aria-disabled='true'] {
   font-weight: 700;
 }
 
-.roster-row__status {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-}
-
-.roster-row__notes {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.roster-row__reason {
-  font-size: 0.8125rem;
-  color: var(--color-text-primary);
-  line-height: 1.45;
-  margin: 0;
-}
-
-.roster-row__actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-}
-
 .roster-edit-dialog .ui-field,
 .unavailability-dialog .ui-field {
   margin-bottom: 0;
@@ -2912,52 +2954,208 @@ a.ui-btn[aria-disabled='true'] {
   padding-left: 44px;
 }
 
-/* Elenco Responsive List (Cards on Mobile M4, 5-column row cards on Desktop D1) */
+/* Elenco Responsive Row-Cards (Figma D1 2:1224 & M4 2:1977) */
 .roster-list-wrapper {
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
-.roster-table-header {
-  display: none;
-}
-
+.roster-row[data-slot='card'],
 .roster-row {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 16px 18px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  grid-template-areas:
+    'player status'
+    'unit positions'
+    'context context'
+    'actions actions';
+  gap: 10px 8px;
+  align-items: start;
+  padding: 14px 16px;
   background: var(--color-bg-surface);
-  border: 1px solid var(--color-border-subtle);
+  border: none;
   border-radius: var(--radius-13);
-  box-shadow: 0 1px 2px rgba(15, 45, 82, 0.04);
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.06);
 }
 
-.roster-row__identity {
+.roster-row[data-slot='card'][data-long-badge='true'],
+.roster-row[data-long-badge='true'] {
+  grid-template-areas:
+    'player player'
+    'status status'
+    'unit positions'
+    'context context'
+    'actions actions';
+}
+
+[data-theme='dark'] .roster-row[data-slot='card'],
+.dark .roster-row[data-slot='card'],
+[data-theme='dark'] .roster-row,
+.dark .roster-row {
+  border: 1px solid var(--color-border-subtle);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+}
+
+.roster-row__status {
+  grid-area: status;
   display: flex;
   align-items: center;
-  gap: 12px;
+  justify-content: flex-end;
+  justify-self: end;
+  align-self: center;
+  gap: 8px;
   min-width: 0;
 }
 
-.roster-row__identity-text {
+.roster-row[data-long-badge='true'] .roster-row__status {
+  justify-content: flex-start;
+  justify-self: start;
+}
+
+.roster-row[data-long-badge='false'] .roster-status-badge {
+  padding: 4px 11px;
+  font-size: 0.75rem;
+}
+
+.roster-row__cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
   min-width: 0;
+}
+
+.roster-row__player {
+  grid-area: player;
+}
+
+.roster-row__unit {
+  grid-area: unit;
+}
+
+.roster-row__positions {
+  grid-area: positions;
+}
+
+.roster-row__context {
+  grid-area: context;
+  width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.roster-row__actions {
+  grid-area: actions;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.roster-row__action-btn {
+  width: 100%;
+  min-height: var(--touch-min);
+  white-space: nowrap;
+}
+
+.roster-row__label {
+  font-family: var(--font-sans);
+  font-size: 0.6875rem; /* 11px */
+  font-weight: 400;
+  line-height: 1.25;
+  letter-spacing: 0;
+  color: var(--color-text-muted);
 }
 
 .roster-row__name {
-  font-size: 0.9375rem;
+  font-family: var(--font-sans);
+  font-size: 0.9375rem; /* 15px */
   font-weight: 700;
-  color: var(--color-text-primary);
   line-height: 1.3;
+  letter-spacing: 0;
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
 }
 
-.roster-row__email {
-  font-size: var(--text-xs);
+.roster-row__unit-value {
+  font-family: var(--font-sans);
+  font-size: 0.8125rem; /* 13px M4 */
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.roster-row__positions-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.roster-row__positions-text {
+  font-family: var(--font-sans);
+  font-size: 0.8125rem; /* 13px M4 */
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.ui-badge.roster-pending-pos-pill {
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background: #fef3c7;
+  color: #92400e;
+  border: none;
+  font-size: 0.6875rem; /* 11px M4 */
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 0;
+}
+
+[data-theme='dark'] .ui-badge.roster-pending-pos-pill,
+.dark .ui-badge.roster-pending-pos-pill {
+  background: var(--pill-pending-bg);
+  color: var(--pill-pending-fg);
+}
+
+.roster-row__context-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  width: 100%;
+}
+
+.roster-row__context-block--secondary {
+  margin-top: 6px;
+}
+
+.roster-row__context-value {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 0.8125rem; /* 13px M4 */
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--color-text-secondary);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.roster-row__context-value--injured {
+  color: #991b1b;
+}
+
+[data-theme='dark'] .roster-row__context-value--injured,
+.dark .roster-row__context-value--injured {
+  color: #fca5a5;
+}
+
+.roster-row__context-value--empty {
   color: var(--color-text-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .roster-row__note {
@@ -2969,13 +3167,6 @@ a.ui-btn[aria-disabled='true'] {
 
 .roster-row__note--empty {
   color: var(--color-text-muted);
-}
-
-.roster-row__meta-group {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
 }
 
 /* Perfil + 3-Column Desktop Layout (Sidebar 75px icon rail + AccountSubSidebar 250px + ContentArea) */
@@ -3522,32 +3713,66 @@ a.ui-btn[aria-disabled='true'] {
     grid-template-columns: minmax(210px, 1.5fr) minmax(130px, 0.9fr) minmax(115px, 0.8fr) minmax(210px, 1.35fr);
   }
 
-  .roster-table-header {
-    display: grid;
-    grid-template-columns:
-      minmax(170px, 1.7fr) minmax(72px, 0.65fr) minmax(105px, 0.95fr) minmax(210px, 1.65fr)
-      minmax(160px, 1.5fr) auto;
-    gap: 14px;
-    padding: 4px 20px;
-    font-size: 0.75rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--color-text-muted);
+  .roster-list-wrapper {
+    gap: 12px;
   }
 
-  .roster-row {
-    display: grid;
+  .roster-row[data-slot='card'],
+  .roster-row[data-slot='card'][data-long-badge='true'],
+  .roster-row,
+  .roster-row[data-long-badge='true'] {
     grid-template-columns:
-      minmax(170px, 1.7fr) minmax(72px, 0.65fr) minmax(105px, 0.95fr) minmax(210px, 1.65fr)
-      minmax(160px, 1.5fr) auto;
-    gap: 14px;
+      minmax(236px, 242px) minmax(120px, 0.95fr) minmax(130px, 1.24fr) minmax(110px, 1.15fr)
+      minmax(190px, 1.66fr) auto;
+    grid-template-areas: 'status player unit positions context actions';
+    gap: 10px;
     align-items: center;
-    padding: 16px 20px;
+    padding: 16px 24px;
+    min-height: 76px;
+  }
+
+  .roster-row__status {
+    justify-content: flex-start;
+    justify-self: start;
+  }
+
+  .roster-row[data-long-badge='false'] .roster-status-badge {
+    padding: 4px 10px;
+    font-size: 0.8125rem;
+  }
+
+  .roster-row__cell,
+  .roster-row__context-block {
+    gap: 4px;
+  }
+
+  .roster-row__unit-value,
+  .roster-row__positions-text {
+    font-size: 0.9375rem; /* 15px D1 */
+  }
+
+  .roster-row__positions-value {
+    gap: 8px;
+  }
+
+  .ui-badge.roster-pending-pos-pill {
+    padding: 4px 10px;
+    font-size: 0.75rem; /* 12px D1 */
+  }
+
+  .roster-row__context-value {
+    font-size: 0.875rem; /* 14px D1 */
   }
 
   .roster-row__actions {
+    width: auto;
     justify-content: flex-end;
+    justify-self: end;
+  }
+
+  .roster-row__action-btn {
+    width: auto;
+    min-width: 141px;
   }
 
   .profile-shell {

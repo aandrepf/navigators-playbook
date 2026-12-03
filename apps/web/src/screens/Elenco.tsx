@@ -14,10 +14,8 @@ import { LoadingState } from '../components/LoadingState'
 import { ErrorState } from '../components/ErrorState'
 import { EmptyState } from '../components/EmptyState'
 import { RosterStatusBadge } from '../components/RosterStatusBadge'
-import { UnitBadge } from '../components/UnitBadge'
 import { InfoIcon, SearchIcon } from '../components/NavIcons'
 import {
-  Avatar,
   Badge,
   Button,
   Card,
@@ -36,6 +34,12 @@ import {
   Select,
   Textarea,
 } from '../components/ui'
+
+const UNIT_LABELS: Record<RosterPlayer['units'][number], string> = {
+  ofensiva: 'Ofensiva',
+  defesa: 'Defesa',
+  special_teams: 'Special teams',
+}
 
 const UNIT_OPTIONS = [
   { value: '', label: 'Todas' },
@@ -145,6 +149,94 @@ function formatStatusAnnouncement(player: RosterPlayer): string {
 
 function countByStatus(players: RosterPlayer[], status: RosterStatus): number {
   return players.filter((player) => player.rosterStatus === status).length
+}
+
+type RosterContextBlock = {
+  label: string
+  value: string
+  tone?: 'default' | 'injured' | 'empty'
+}
+
+function buildRosterContextBlocks(
+  player: RosterPlayer,
+  returnDate: string | undefined,
+): RosterContextBlock[] {
+  const reason = player.unavailabilityReason?.trim() || null
+  const note = player.note?.trim() || null
+
+  if (player.rosterStatus === 'lesionado') {
+    if (returnDate && note) {
+      return [
+        {
+          label: 'Observação / Retorno',
+          value: `Retorno: ${returnDate} • ${note}`,
+          tone: 'injured',
+        },
+      ]
+    }
+    if (returnDate) {
+      return [
+        {
+          label: 'Observação / Retorno',
+          value: `Retorno: ${returnDate}`,
+          tone: 'injured',
+        },
+      ]
+    }
+    if (note) {
+      return [
+        {
+          label: 'Observação / Retorno',
+          value: note,
+          tone: 'injured',
+        },
+      ]
+    }
+    return [{ label: 'Observação / Retorno', value: '—', tone: 'empty' }]
+  }
+
+  if (player.rosterStatus === 'indisponivel') {
+    const isPending = player.unavailabilityType === null
+    if (reason && note) {
+      return [
+        {
+          label: 'Motivo (enviado pelo jogador)',
+          value: reason,
+          tone: 'default',
+        },
+        {
+          label: 'Observação do staff',
+          value: note,
+          tone: 'default',
+        },
+      ]
+    }
+    if (reason) {
+      return [
+        {
+          label: isPending ? 'Motivo (enviado pelo jogador)' : 'Motivo / Observação',
+          value: reason,
+          tone: 'default',
+        },
+      ]
+    }
+    if (note) {
+      return [
+        {
+          label: 'Motivo / Observação',
+          value: note,
+          tone: 'default',
+        },
+      ]
+    }
+    return [{ label: 'Observação / Retorno', value: '—', tone: 'empty' }]
+  }
+
+  if (note) {
+    return [{ label: 'Observação / Retorno', value: note, tone: 'default' }]
+  }
+
+  return [{ label: 'Observação / Retorno', value: '—', tone: 'empty' }]
 }
 
 export function Elenco() {
@@ -523,73 +615,103 @@ export function Elenco() {
         />
       ) : (
         <div className="roster-list-wrapper" aria-live="polite">
-          <div className="roster-table-header" aria-hidden="true">
-            <span>Jogador</span>
-            <span>Posições</span>
-            <span>Unidades</span>
-            <span>Status do elenco</span>
-            <span>Observação</span>
-            <span>Ações</span>
-          </div>
-
           {players.map((player) => {
             const returnDate = formatReturnDate(player.expectedReturnAt)
             const displayName = player.name || player.email
+            const isLongBadge = player.rosterStatus === 'indisponivel'
+            const unitsText =
+              player.units.length > 0
+                ? player.units.map((unit) => UNIT_LABELS[unit] ?? unit).join(', ')
+                : '—'
+            const approvedPositions = player.positions.filter(
+              (pos) => pos.approvalState === 'aprovada',
+            )
+            const pendingPositions = player.positions.filter(
+              (pos) => pos.approvalState === 'pendente',
+            )
+            const approvedPositionsText = approvedPositions.map((pos) => pos.position).join(', ')
+            const contextBlocks = buildRosterContextBlocks(player, returnDate)
+
             return (
-              <article key={player.id} className="roster-row" data-slot="card">
-                <div className="roster-row__identity">
-                  <Avatar alt={displayName} size="default" />
-                  <div className="roster-row__identity-text">
-                    <div className="roster-row__name">{displayName}</div>
-                    {player.name && <div className="roster-row__email">{player.email}</div>}
-                  </div>
-                </div>
-
-                <div className="roster-row__meta-group">
-                  {player.positions.length > 0 ? (
-                    player.positions.map((pos) => (
-                      <Badge key={`${pos.unit}-${pos.position}`} variant="position">
-                        {pos.position}
-                      </Badge>
-                    ))
-                  ) : (
-                    <span className="roster-row__email">Sem posição</span>
-                  )}
-                </div>
-
-                <div className="roster-row__meta-group">
-                  {player.units.length > 0 ? (
-                    player.units.map((unit) => <UnitBadge key={unit} unit={unit} />)
-                  ) : (
-                    <span className="roster-row__email">Sem unidade</span>
-                  )}
-                </div>
-
+              <article
+                key={player.id}
+                className="roster-row"
+                data-slot="card"
+                data-long-badge={isLongBadge ? 'true' : 'false'}
+              >
                 <div className="roster-row__status">
                   <RosterStatusBadge
                     status={player.rosterStatus}
                     unavailabilityType={player.unavailabilityType}
-                    returnDate={returnDate}
                   />
                 </div>
 
-                <div className="roster-row__notes">
-                  {player.unavailabilityReason && (
-                    <p className="roster-row__reason">
-                      <strong>Motivo do jogador:</strong> {player.unavailabilityReason}
-                    </p>
-                  )}
-                  {player.note ? (
-                    <p className="roster-row__note">{player.note}</p>
-                  ) : !player.unavailabilityReason ? (
-                    <p className="roster-row__note roster-row__note--empty">Sem observação</p>
-                  ) : null}
+                <div className="roster-row__cell roster-row__player">
+                  <span className="roster-row__label">Jogador</span>
+                  <span className="roster-row__name">{displayName}</span>
+                </div>
+
+                <div className="roster-row__cell roster-row__unit">
+                  <span className="roster-row__label">Unidade</span>
+                  <span className="roster-row__unit-value">{unitsText}</span>
+                </div>
+
+                <div className="roster-row__cell roster-row__positions">
+                  <span className="roster-row__label">Posições</span>
+                  <div className="roster-row__positions-value">
+                    {player.positions.length === 0 ? (
+                      <span className="roster-row__positions-text">Sem posição definida</span>
+                    ) : (
+                      <>
+                        {approvedPositionsText && (
+                          <span className="roster-row__positions-text">
+                            {approvedPositionsText}
+                          </span>
+                        )}
+                        {pendingPositions.map((pos) => (
+                          <Badge
+                            key={`${pos.unit}-${pos.position}`}
+                            variant="position"
+                            className="roster-pending-pos-pill"
+                          >
+                            {pos.position} (pendente)
+                          </Badge>
+                        ))}
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                <div className="roster-row__cell roster-row__context">
+                  {contextBlocks.map((block, index) => (
+                    <div
+                      key={`${block.label}-${index}`}
+                      className={
+                        index > 0
+                          ? 'roster-row__context-block roster-row__context-block--secondary'
+                          : 'roster-row__context-block'
+                      }
+                    >
+                      <span className="roster-row__label">{block.label}</span>
+                      <p
+                        className={
+                          block.tone === 'injured'
+                            ? 'roster-row__context-value roster-row__context-value--injured'
+                            : block.tone === 'empty'
+                              ? 'roster-row__context-value roster-row__context-value--empty'
+                              : 'roster-row__context-value'
+                        }
+                      >
+                        {block.value}
+                      </p>
+                    </div>
+                  ))}
                 </div>
 
                 <div className="roster-row__actions">
                   <Button
                     variant="secondary"
-                    size="sm"
+                    className="roster-row__action-btn"
                     aria-label={`Alterar status de ${displayName}`}
                     onClick={() => handleOpenEditDialog(player)}
                   >
