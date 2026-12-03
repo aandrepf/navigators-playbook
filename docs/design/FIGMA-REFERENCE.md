@@ -127,3 +127,11 @@ Alinhados ao dropdown `"Opções"` usado dentro de `"Datas"` em Orçamentos no I
   - Semântica ARIA: trigger com `role="combobox"` (ou `<button aria-haspopup="listbox">`), `aria-expanded`, `aria-controls` e `aria-activedescendant`; lista com `role="listbox"` e opções com `role="option"` + `aria-selected="true|false"` + `aria-disabled="true"` quando desabilitada.
   - Teclado completo: `ArrowDown` / `ArrowUp` navegam entre opções habilitadas, `Home` / `End` saltam para a primeira/última opção, `Enter` / `Space` abrem ou confirmam a seleção, `Escape` fecha devolvendo o foco ao trigger.
   - Clique externo (`pointerdown` fora do container) fecha o popover; rotação do chevron `180°` em `100ms` respeitando `prefers-reduced-motion: reduce`.
+
+### 5.5. Textarea, Badges de Indisponibilidade e Diálogos do Card 05
+- **`Input/Textarea` (`71:194`)**: `min-height: 96px`, `border-radius: 12px`, padding `12px 16px`, `Oxygen Regular 14px` (`16px` no mobile), estados `Default` (`#FFFFFF` / `1px #D1D5DB`), `Focus` (`0 0 8px #C0C1C4`), `Error` (`1px #DC2626` + halo `0 0 8px rgba(220,38,38,0.25)`), `Disabled` (fill sólido `#E7EAEE` / `1px #E3E7EC` / `#6B7280` com `opacity: 1`).
+- **`Badge/RosterStatus` (`19:518` — 7 variantes WCAG AA)**: mantém `Disponivel`, `Lesionado` e `Reformado` e distingue os 3 estados de indisponibilidade combinando glifo, texto e borda:
+  - `IndisponivelJustificada` (`71:179`): `! Indisponível (Justificada)` (`#FEF3C7` / borda sólida `#D97706` / texto `#92400E`);
+  - `IndisponivelInjustificada` (`71:181`): `! Indisponível (Injustificada)` (`#FFEDD5` / borda sólida `#C2410C` / texto `#9A3412`);
+  - `IndisponivelPendente` (`71:183`): `! Indisponível (Aguardando análise)` (`#EFF6FF` / borda tracejada `#2563EB` / texto `#1E40AF`).
+- **Diálogos Card 05 (`Dialog/EditRosterStatus` `71:198` e `Dialog/ReportUnavailability` `71:234`)**: superfícies `#FFFFFF` (`radius: 16px`, padding `24px`) compostas por instâncias de `Input/Dropdown`, `Input/TextField`, `Input/Textarea` e `Button` (`Secondary` + `Primary`), mantendo alvos `>= 44×44px` e `role="dialog"`/`aria-modal="true"`.

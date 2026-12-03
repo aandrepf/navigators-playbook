@@ -18,8 +18,14 @@ Histórias do spec atendidas: `4`, `5`, `6`, `11`, `12`, `20`, `72`, `73`, `74`,
 
 > O rodapé mobile usa navegação **somente por ícone** (Home, Evento, Playbook, Jogo, Perfil), com `>= 44×44px` por aba e **Perfil** destacado em pílula `#0F2D52`; o rótulo permanece apenas como nome acessível (`aria-label`/`sr-only`).
 1. **Cartão Principal de Perfil (`ProfileMainContainer`) — Dados no Elenco + Posições em Campo**:
-   - **Seção 1 — Dados no elenco (Somente Leitura — História 20)**:
-     - Exibe em destaque e em modo somente leitura o **status do elenco** atual atribuído pelo staff (`✓ Disponível`, `! Indisponível`, `+ Lesionado` com data prevista de retorno, ou `— Reformado`).
+   - **Seção 1 — Dados no elenco (Somente Leitura — História 20 + Indisponibilidade pelo Jogador — Card 05)**:
+     - Exibe em destaque e em modo somente leitura o **status do elenco** atual atribuído pelo staff (`Badge/RosterStatus` `19:518`): `✓ Disponível`, `! Indisponível (Justificada)`, `! Indisponível (Injustificada)`, `! Indisponível (Aguardando análise)`, `+ Lesionado` (com data prevista de retorno) ou `— Reformado`.
+     - Quando o status for `indisponivel`, exibe em bloco informativo somente leitura (`UnavailabilityReasonBox`) o **motivo informado pelo jogador** (privado: visível apenas ao próprio jogador e ao staff) e eventual observação registrada pelo staff.
+     - **Ação do jogador — `"Informar indisponibilidade"`** (`Button Secondary`, `min-height: 44px`, presente em `D2` `71:308` e `M2` `71:318`): exibida apenas para `papel === 'jogador'` quando o status atual é `disponivel` ou `indisponivel` (bloqueada/oculta quando `lesionado` ou `reformado`, pois são condições geridas exclusivamente pelo staff). Ao acionar, abre **`Dialog/ReportUnavailability`** (`71:234`):
+       - Título `"Informar indisponibilidade"`;
+       - Campo obrigatório **`Motivo da indisponibilidade`** (`Input/Textarea` `71:194`, até 500 caracteres);
+       - Nota explicando que ao enviar o status entra como **`Indisponível (Aguardando análise)`** até o staff classificar como **`Justificada`** ou **`Injustificada`** (o jogador não classifica o tipo nem volta sozinho para `disponivel`);
+       - Rodapé com botões **`Cancelar`** (`Secondary`) e **`Enviar indisponibilidade`** (`Primary`).
      - Campos em leitura: Nome completo, e-mail verificado (`✓ Confirmado`), **papel** (`Jogador` ou `Staff`, com seus **subpapéis** ativos quando staff) e **unidades liberadas** derivadas das posições aprovadas (`Ofensiva`, `Defesa` e `Special teams` aberta a todo o time).
    - **Seção 2 — Posições em campo (Editável pelo Jogador — Histórias 4, 5, 6, 7, 8)**:
      - Pílulas de estado de validação das posições atuais (ex.: `✓ WR — Aprovada`, `CB — Aguardando validação`).

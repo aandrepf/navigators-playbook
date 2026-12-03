@@ -27,25 +27,31 @@ Histórias do spec atendidas: `8`, `9`, `10`, `13`, `14`, `15`, `16`, `17`, `18`
 3. **Barra de Busca e Filtros Combináveis do Elenco (História 18)**:
    - Busca textual por nome do jogador (`Input/Search` `19:465`, `h=44px`, `radius=12px`, `#FFFFFF`, `1px #D1D5DB`).
    - Filtros dropdown básicos (`Input/Dropdown` `54:667` / `Input/FilterSelect` `19:472`, padrão InvoiceXpress `"Opções"`, `h=44px`, `radius=12px`, chevron `14×14` com rotação `180°` em `100ms`, popover `4px` abaixo com `Input/DropdownItem` `54:638` destacando hover/selecionado em `var(--club-primary)`/`#FFFFFF`, navegação completa por teclado e `role="combobox"`/`role="listbox"`/`role="option"`):
-     - **Unidade**: `Todas`, `Ofensiva`, `Defesa`, `Special teams`.
-     - **Posição**: `Todas`, `QB`, `RB`, `WR`, `TE`, `OL`, `DL`, `LB`, `CB`, `S`, `K/P/LS`.
-     - **Status do elenco**: `Todos`, `Disponível`, `Indisponível`, `Lesionado`, `Reformado`.
+     - **Unidade** (`FilterUnidade` — `71:251` em `D1`, `71:284` em `M4`): `Todas`, `Ofensiva`, `Defesa`, `Special teams`.
+     - **Posição** (`FilterPosicao` — `71:256` em `D1`, `71:289` em `M4`): filtro dropdown dedicado (`Todas`, `QB`, `RB`, `FB`, `WR`, `TE`, `OL`, `DL`, `LB`, `CB`, `S`, `K`, `P`, `LS`, `KR/PR`, `Gunner`).
+     - **Status do elenco** (`FilterStatus` — `71:261` em `D1`, `71:294` em `M4`): `Todos`, `Disponível`, `Indisponível (Todos)`, `Indisponível (Justificada)`, `Indisponível (Injustificada)`, `Indisponível (Aguardando análise)`, `Lesionado`, `Reformado`.
 4. **Lista de Cartões de Jogador do Elenco**:
    - Cada cartão exibe:
      - Nome do jogador (e selo `"Pré-cadastrado — aguardando entrar no app"` se ainda não concluiu cadastro — história 77).
      - Emblemas de **Unidade(s)** e todas as suas **Posições** (`WR / KR`).
-     - Emblema de **Status do elenco** com ícone + cor + texto:
-       - `✓ Disponível`
-       - `! Indisponível` (exibe a **observação** registrada pelo staff, ex.: `"Suspenso por 1 jogo"` ou `"Viagem a trabalho até dia 20"` — história 16)
-       - `+ Lesionado` (exibe a **data prevista de retorno**, ex.: `"Retorno previsto: 05/12/2026"`, e a observação — história 17)
-       - `— Reformado`
+     - Emblema de **Status do elenco** (`Badge/RosterStatus` `19:518`) com ícone + cor + borda + texto:
+       - `✓ Disponível` (`19:510`)
+       - `! Indisponível (Justificada)` (`71:179`, `#FEF3C7` / `#D97706`) — exibe o **motivo informado pelo jogador** e/ou **observação** do staff (ex.: `"Viagem a trabalho até 20/12"` — história 16)
+       - `! Indisponível (Injustificada)` (`71:181`, `#FFEDD5` / `#C2410C`) — usada também para suspensão disciplinar com observação (sem criar um 5º status)
+       - `! Indisponível (Aguardando análise)` (`71:183`, `#EFF6FF` / borda tracejada `#2563EB`) — quando o jogador enviou indisponibilidade pelo Perfil e aguarda classificação do staff
+       - `+ Lesionado` (`19:514`) — exibe a **data prevista de retorno** (ex.: `"Retorno previsto: 05/12/2026"`) e a observação (história 17)
+       - `— Reformado` (`19:516`)
      - **Taxa de comparecimento** acumulada nos treinos (`92% de presença — 11/12 treinos` — história 56).
-     - Botão `"Alterar status do elenco"` (`min-height: 44px`).
-5. **Gaveta/Modal de Edição de Status do Elenco**:
-   - Seletor de **Status do elenco** (`disponivel`, `indisponivel`, `lesionado`, `reformado`).
-   - Campo de **Data prevista de retorno** (`type="date"`, exibido quando o status é `lesionado`, opcional conforme glossário/história 17).
-   - Campo de **Observação** (`<textarea>`, para explicar indisponibilidade pontual, suspensão ou detalhes do afastamento — história 16).
-   - Nota informativa: `"Alterar o status do elenco atualiza o cadastro geral do jogador e é distinto da marcação de disponibilidade de um jogo específico."` (história 19).
+     - Botão secundário **`"Alterar status"`** (`min-height: 44px`, estilo InvoiceXpress `Button Secondary`) abrindo `Dialog/EditRosterStatus` (`71:198`).
+5. **Diálogo de Edição de Status do Elenco (`Dialog/EditRosterStatus` — `71:198`)**:
+   - Cabeçalho com título `"Alterar status do elenco"` e identificação do jogador (nome, unidade e posições).
+   - Dropdown **`Status do elenco`** (`Input/Dropdown`: `Disponível`, `Indisponível`, `Lesionado`, `Reformado`).
+   - Bloco somente leitura **`"Motivo informado pelo jogador"`** (exibido quando o jogador enviou motivo pelo Perfil; dado privado visível apenas ao próprio jogador e ao staff).
+   - Dropdown obrigatório **`Tipo de indisponibilidade`** (`Justificada` | `Injustificada`) exibido quando `Status = Indisponível`; exige escolha explícita antes de salvar.
+   - Campo condicional **`Data prevista de retorno`** (`Input/TextField` / `type="date"`), exibido apenas quando `Status = Lesionado` (opcional; rejeita datas passadas no fuso `America/Sao_Paulo` e limpa automaticamente ao trocar para outro status).
+   - Campo **`Observação`** (`Input/Textarea` `71:194`, opcional, até 500 caracteres — para detalhes de suspensão, afastamento ou retorno — história 16).
+   - Nota informativa fixa: `"Alterar o status do elenco atualiza o cadastro geral do jogador e não altera a disponibilidade de um jogo específico."` (história 19).
+   - Rodapé com botões **`Cancelar`** (`Secondary`) e **`Salvar alteração`** (`Primary`).
 
 ### Desktop (`>= 1024px`) — Sidebar com Ícone + Rótulo (`D1`)
 - Navegação lateral esquerda fixa com **ícone Lucide `20×20` + rótulo `Oxygen 14px`** em cada item (`Home`, `Evento`, `Playbook`, `Jogo`, `Elenco` ativo em pílula `#0F2D52`, `Perfil`).
