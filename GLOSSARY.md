@@ -97,8 +97,20 @@ _Avoid_: celular obrigatório, contato de emergência
 ### Estado do jogador
 
 **Status do elenco**:
-Condição cadastral do jogador: `disponivel`, `indisponivel`, `lesionado` ou `reformado`.
+Condição cadastral do jogador: `disponivel`, `indisponivel`, `lesionado` ou `reformado`. Quando `indisponivel`, carrega a classificação do staff (`justificada` ou `injustificada`) ou permanece pendente de análise.
 _Avoid_: estado, situação, condição
+
+**Indisponibilidade justificada**:
+Indisponibilidade do jogador avaliada e classificada pelo staff como justificada.
+_Avoid_: falta abonada, ausência aprovada
+
+**Indisponibilidade injustificada**:
+Indisponibilidade do jogador classificada pelo staff como injustificada, incluindo ausências sem justificativa aceita e suspensões.
+_Avoid_: falta não abonada, suspensão como status separado
+
+**Indisponibilidade pendente**:
+Indisponibilidade informada pelo jogador com motivo que ainda aguarda classificação do staff entre justificada ou injustificada.
+_Avoid_: indisponibilidade em análise, ausência provisória
 
 **Lesionado**:
 Status do jogador afastado por lesão, com data prevista de retorno opcional.

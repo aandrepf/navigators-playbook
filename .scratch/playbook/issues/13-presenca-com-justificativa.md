@@ -11,4 +11,5 @@
 - [ ] Resposta sem justificativa na recusa é recusada com mensagem clara
 - [ ] Staff vê o consolidado em três grupos: confirmados, ausentes com justificativa, sem resposta
 - [ ] Staff vê a justificativa completa; outros jogadores veem apenas "ausente"
+- [ ] Staff classifica recusas/ausências em treinos como `Justificada` ou `Injustificada` (ausência sem justificativa entra como `Injustificada`, seguindo a ADR-0008)
 - [ ] Testes de autorização e de privacidade da justificativa

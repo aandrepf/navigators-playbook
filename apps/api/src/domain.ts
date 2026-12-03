@@ -45,6 +45,9 @@ export const ROSTER_STATUSES = [
 ] as const;
 export type RosterStatus = (typeof ROSTER_STATUSES)[number];
 
+export const UNAVAILABILITY_TYPES = ['justificada', 'injustificada'] as const;
+export type UnavailabilityType = (typeof UNAVAILABILITY_TYPES)[number];
+
 /**
  * Subpapéis do staff. Head coach, coordenador ofensivo e coordenador defensivo
  * são exclusivos por time; coordenador de special teams é aditivo.
@@ -72,7 +75,14 @@ export function isRosterStatus(value: unknown): value is RosterStatus {
   );
 }
 
-/** Representação pública de um usuário (nunca inclui justificativa nem segredos). */
+export function isUnavailabilityType(value: unknown): value is UnavailabilityType {
+  return (
+    typeof value === 'string' &&
+    (UNAVAILABILITY_TYPES as readonly string[]).includes(value)
+  );
+}
+
+/** Representação pública de um usuário (nunca inclui justificativa de terceiros nem segredos). */
 export interface PublicUser {
   id: string;
   email: string;
@@ -89,9 +99,11 @@ export interface PublicUser {
   rosterStatus: RosterStatus | null;
   rosterNote: string | null;
   expectedReturnAt: string | null;
+  unavailabilityType: UnavailabilityType | null;
+  unavailabilityReason: string | null;
 }
 
-/** Jogador do elenco retornado em `GET /roster` (nunca inclui justificativas nem segredos). */
+/** Jogador do elenco retornado em `GET /roster` e `PATCH /roster/:playerId/status` (restrito a staff ativo). */
 export interface RosterPlayer {
   id: string;
   userId: string;
@@ -100,6 +112,8 @@ export interface RosterPlayer {
   rosterStatus: RosterStatus;
   note: string | null;
   expectedReturnAt: string | null;
+  unavailabilityType: UnavailabilityType | null;
+  unavailabilityReason: string | null;
   positions: PlayerPosition[];
   units: Unit[];
 }
