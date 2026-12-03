@@ -10,6 +10,20 @@ function uniqueTag(): string {
   return `T${Date.now().toString(36)}${tagCounter}${Math.random().toString(36).slice(2, 6)}`
 }
 
+function futureDateInfo(daysAhead = 30): { iso: string; br: string } {
+  const target = new Date(Date.now() + daysAhead * 24 * 60 * 60 * 1000)
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Sao_Paulo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(target)
+  const year = parts.find((p) => p.type === 'year')!.value
+  const month = parts.find((p) => p.type === 'month')!.value
+  const day = parts.find((p) => p.type === 'day')!.value
+  return { iso: `${year}-${month}-${day}`, br: `${day}/${month}/${year}` }
+}
+
 async function selectDropdownOption(
   page: Page,
   trigger: Locator,
@@ -121,9 +135,241 @@ test.describe('Tela Elenco para Staff', () => {
 
     await expect(searchInput).toHaveValue('')
     await expect(unitSelect).toHaveText('Todas')
+    await expect(page.getByLabel('Posição')).toHaveText('Todas')
     await expect(statusSelect).toHaveText('Todos')
     await expect(page.locator('article.roster-row').filter({ hasText: offenseName })).toBeVisible()
     await expect(page.locator('article.roster-row').filter({ hasText: defenseName })).toBeVisible()
+  })
+
+  test('fluxo jogador → staff: informar indisponibilidade, filtrar por Posição/Status e classificar Justificada e Injustificada', async ({
+    page,
+    headCoach,
+  }) => {
+    const tag = uniqueTag()
+    const playerName = `Lucas Indisp ${tag}`
+    const player = await createAccount({
+      role: 'jogador',
+      name: playerName,
+      positions: ['TE'],
+    })
+
+    // 1. Jogador abre /perfil e informa indisponibilidade (valida erro vazio → envia motivo)
+    await openAs(page, player, '/perfil')
+    await expect(page.getByRole('heading', { name: 'Meu Perfil', exact: true })).toBeVisible()
+
+    await page.getByRole('button', { name: 'Informar indisponibilidade', exact: true }).click()
+    const reportDialog = page.getByRole('dialog')
+    await expect(reportDialog).toBeVisible()
+
+    // Tenta enviar vazio -> exibe role="alert"
+    await reportDialog
+      .getByRole('button', { name: 'Enviar indisponibilidade', exact: true })
+      .click()
+    await expect(reportDialog.getByRole('alert')).toBeVisible()
+    await expect(reportDialog).toBeVisible()
+
+    // Envia motivo válido
+    const reasonText = `Viagem a trabalho até sexta-feira (${tag})`
+    await reportDialog.getByLabel('Motivo da indisponibilidade').fill(reasonText)
+    await reportDialog
+      .getByRole('button', { name: 'Enviar indisponibilidade', exact: true })
+      .click()
+    await expect(reportDialog).toHaveCount(0)
+
+    // Verifica atualização imediata em leitura no Perfil, sem controles de staff
+    const mainCard = page.getByTestId('profile-main-container')
+    await expect(mainCard.getByText('Indisponível (Aguardando análise)', { exact: true })).toBeVisible()
+    await expect(mainCard).toContainText(reasonText)
+    await expect(page.getByRole('combobox')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /alterar status/i })).toHaveCount(0)
+
+    // 2. Staff abre /elenco, usa filtro Posição + Status (Aguardando análise) e classifica Justificada
+    await page.context().clearCookies()
+    await openAs(page, headCoach, '/elenco')
+    await expect(page.getByRole('heading', { name: 'Elenco', exact: true })).toBeVisible()
+
+    await page.getByLabel('Buscar jogador').fill(tag)
+    await selectDropdownOption(page, page.getByLabel('Posição'), 'TE')
+    await selectDropdownOption(
+      page,
+      page.getByLabel('Status do elenco'),
+      'Indisponível — Aguardando análise',
+    )
+
+    const playerRow = page.locator('article.roster-row').filter({ hasText: playerName })
+    await expect(playerRow).toBeVisible()
+    await expect(playerRow).toContainText(reasonText)
+    await expect(
+      playerRow.getByText('Indisponível (Aguardando análise)', { exact: true }),
+    ).toBeVisible()
+
+    await playerRow.getByRole('button', { name: /alterar status/i }).click()
+    const editDialog = page.getByRole('dialog')
+    await expect(editDialog).toBeVisible()
+    await expect(editDialog).toContainText('Motivo informado pelo jogador')
+    await expect(editDialog).toContainText(reasonText)
+
+    await selectDropdownOption(
+      page,
+      editDialog.getByLabel('Tipo de indisponibilidade'),
+      'Justificada',
+    )
+    await editDialog.getByLabel('Observação').fill('Autorizado pela comissão técnica')
+    await editDialog.getByRole('button', { name: 'Salvar alteração', exact: true }).click()
+    await expect(editDialog).toHaveCount(0)
+
+    await expect(playerRow.getByText('Indisponível (Justificada)', { exact: true })).toBeVisible()
+    await expect(playerRow).toContainText('Autorizado pela comissão técnica')
+
+    // 3. Staff altera para Injustificada com observação de suspensão disciplinar
+    await playerRow.getByRole('button', { name: /alterar status/i }).click()
+    await expect(editDialog).toBeVisible()
+    await selectDropdownOption(
+      page,
+      editDialog.getByLabel('Tipo de indisponibilidade'),
+      'Injustificada',
+    )
+    const suspensionNote = 'Suspensão disciplinar de 1 semana'
+    await editDialog.getByLabel('Observação').fill(suspensionNote)
+    await editDialog.getByRole('button', { name: 'Salvar alteração', exact: true }).click()
+    await expect(editDialog).toHaveCount(0)
+
+    await expect(
+      playerRow.getByText('Indisponível (Injustificada)', { exact: true }),
+    ).toBeVisible()
+
+    // Confirma no filtro "Indisponível — Injustificada" contra a API real
+    await selectDropdownOption(
+      page,
+      page.getByLabel('Status do elenco'),
+      'Indisponível — Injustificada',
+    )
+    await expect(playerRow).toBeVisible()
+    await expect(
+      playerRow.getByText('Indisponível (Injustificada)', { exact: true }),
+    ).toBeVisible()
+    await expect(playerRow).toContainText(suspensionNote)
+
+    // 4. Jogador recarrega /perfil e vê Indisponível (Injustificada) + observação sem opção de voltar sozinho para Disponível
+    await page.context().clearCookies()
+    await openAs(page, player, '/perfil')
+    await page.reload()
+    await expect(page.getByRole('heading', { name: 'Meu Perfil', exact: true })).toBeVisible()
+    await expect(
+      mainCard.getByText('Indisponível (Injustificada)', { exact: true }),
+    ).toBeVisible()
+    await expect(mainCard).toContainText(suspensionNote)
+    await expect(page.getByRole('button', { name: /disponível/i })).toHaveCount(0)
+    await expect(page.getByRole('combobox')).toHaveCount(0)
+  })
+
+  test('staff altera para Lesionado (valida data passada e futura), Reformado e restaura para Disponível', async ({
+    page,
+    headCoach,
+  }) => {
+    const tag = uniqueTag()
+    const playerName = `Bruno Lesao ${tag}`
+    const player = await createAccount({
+      role: 'jogador',
+      name: playerName,
+      positions: ['RB'],
+    })
+    const futureDate = futureDateInfo(30)
+
+    const summaryCount = (label: string) =>
+      page
+        .locator('.roster-summary-card')
+        .filter({ has: page.getByText(label, { exact: true }) })
+        .locator('.roster-summary-card__count')
+
+    await openAs(page, headCoach, '/elenco')
+    await expect(page.getByRole('heading', { name: 'Elenco', exact: true })).toBeVisible()
+    await page.getByLabel('Buscar jogador').fill(tag)
+
+    const playerRow = page.locator('article.roster-row').filter({ hasText: playerName })
+    await expect(playerRow).toBeVisible()
+    await expect(summaryCount('Disponíveis')).toHaveText('1')
+    await expect(summaryCount('Lesionados')).toHaveText('0')
+    await expect(summaryCount('Reformados')).toHaveText('0')
+
+    // 1. Lesionado com data passada -> modal permanece aberto com alerta; corrige para data futura
+    await playerRow.getByRole('button', { name: /alterar status/i }).click()
+    const editDialog = page.getByRole('dialog')
+    await expect(editDialog).toBeVisible()
+
+    await selectDropdownOption(page, editDialog.getByLabel('Status do elenco'), 'Lesionado')
+    await editDialog.getByLabel('Data prevista de retorno').fill('2020-01-15')
+    await editDialog.getByRole('button', { name: 'Salvar alteração', exact: true }).click()
+
+    await expect(editDialog).toBeVisible()
+    await expect(editDialog.getByRole('alert')).toBeVisible()
+
+    await editDialog.getByLabel('Data prevista de retorno').fill(futureDate.iso)
+    await editDialog.getByLabel('Observação').fill('Entorse no tornozelo esquerdo')
+    await editDialog.getByRole('button', { name: 'Salvar alteração', exact: true }).click()
+    await expect(editDialog).toHaveCount(0)
+
+    await expect(playerRow).toContainText('Lesionado')
+    await expect(playerRow).toContainText(`(retorno ${futureDate.br})`)
+    await expect(summaryCount('Disponíveis')).toHaveText('0')
+    await expect(summaryCount('Lesionados')).toHaveText('1')
+
+    // Verifica no /perfil do jogador: badge Lesionado com retorno e botão Informar indisponibilidade oculto
+    await page.context().clearCookies()
+    await openAs(page, player, '/perfil')
+    const mainCard = page.getByTestId('profile-main-container')
+    await expect(mainCard).toContainText('Lesionado')
+    await expect(mainCard).toContainText(`(retorno ${futureDate.br})`)
+    await expect(mainCard).toContainText('Entorse no tornozelo esquerdo')
+    await expect(
+      page.getByRole('button', { name: 'Informar indisponibilidade', exact: true }),
+    ).toHaveCount(0)
+
+    // 2. Staff altera para Reformado -> botão Informar indisponibilidade continua oculto para jogador
+    await page.context().clearCookies()
+    await openAs(page, headCoach, '/elenco')
+    await page.getByLabel('Buscar jogador').fill(tag)
+    await expect(playerRow).toBeVisible()
+
+    await playerRow.getByRole('button', { name: /alterar status/i }).click()
+    await expect(editDialog).toBeVisible()
+    await selectDropdownOption(page, editDialog.getByLabel('Status do elenco'), 'Reformado')
+    await editDialog.getByRole('button', { name: 'Salvar alteração', exact: true }).click()
+    await expect(editDialog).toHaveCount(0)
+
+    await expect(playerRow.getByText('Reformado', { exact: true })).toBeVisible()
+    await expect(playerRow).not.toContainText('(retorno')
+    await expect(summaryCount('Lesionados')).toHaveText('0')
+    await expect(summaryCount('Reformados')).toHaveText('1')
+
+    await page.context().clearCookies()
+    await openAs(page, player, '/perfil')
+    await expect(mainCard.getByText('Reformado', { exact: true })).toBeVisible()
+    await expect(
+      page.getByRole('button', { name: 'Informar indisponibilidade', exact: true }),
+    ).toHaveCount(0)
+
+    // 3. Staff restaura para Disponível -> limpa retorno/motivo/subtipo e atualiza contadores
+    await page.context().clearCookies()
+    await openAs(page, headCoach, '/elenco')
+    await page.getByLabel('Buscar jogador').fill(tag)
+    await expect(playerRow).toBeVisible()
+
+    await playerRow.getByRole('button', { name: /alterar status/i }).click()
+    await expect(editDialog).toBeVisible()
+    await selectDropdownOption(page, editDialog.getByLabel('Status do elenco'), 'Disponível')
+    await editDialog.getByLabel('Observação').fill('')
+    await editDialog.getByRole('button', { name: 'Salvar alteração', exact: true }).click()
+    await expect(editDialog).toHaveCount(0)
+
+    await expect(playerRow.getByText('Disponível', { exact: true })).toBeVisible()
+    await expect(playerRow).not.toContainText('(retorno')
+    await expect(playerRow).not.toContainText('Motivo do jogador:')
+    await expect(playerRow).toContainText('Sem observação')
+    await expect(summaryCount('Disponíveis')).toHaveText('1')
+    await expect(summaryCount('Indisponíveis')).toHaveText('0')
+    await expect(summaryCount('Lesionados')).toHaveText('0')
+    await expect(summaryCount('Reformados')).toHaveText('0')
   })
 })
 

@@ -22,6 +22,8 @@ export type PublicUser = {
   rosterStatus: 'disponivel' | 'indisponivel' | 'lesionado' | 'reformado' | null
   rosterNote: string | null
   expectedReturnAt: string | null
+  unavailabilityType: 'justificada' | 'injustificada' | null
+  unavailabilityReason: string | null
 }
 
 export type Account = {
