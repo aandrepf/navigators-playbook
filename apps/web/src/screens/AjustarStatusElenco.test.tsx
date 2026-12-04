@@ -55,6 +55,16 @@ describe('AjustarStatusElenco', () => {
     expect(screen.getByRole('combobox', { name: 'Status do elenco' })).toHaveTextContent('Reformado')
     expect(document.querySelector('.roster-status-badge')).toHaveTextContent('Disponível')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    const card = document.querySelector('.roster-status-card')
+    const footer = document.querySelector('.roster-status-footer')
+    expect(card?.contains(footer)).toBe(false)
+    expect(card?.parentElement?.tagName).toBe('FORM')
+    expect(card?.parentElement).toBe(footer?.parentElement)
+    expect(screen.getByRole('button', { name: 'Salvar alteração' })).toHaveClass('roster-status-submit')
+    expect(screen.getByRole('button', { name: 'Salvar alteração' })).not.toHaveClass(
+      'roster-status-submit--retry',
+    )
   })
 
   it('shows the conditional blocks for Indisponível and Lesionado and clears the return date when the status changes', async () => {
@@ -189,6 +199,9 @@ describe('AjustarStatusElenco', () => {
       'Não foi possível salvar a alteração de status do elenco.',
     )
     expect(screen.getByRole('button', { name: 'Tentar novamente' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Tentar novamente' })).toHaveClass(
+      'roster-status-submit--retry',
+    )
     expect(screen.getByRole('button', { name: 'Cancelar' })).toBeEnabled()
     expect(screen.getByRole('heading', { name: 'Alterar status do elenco' })).toBeInTheDocument()
 

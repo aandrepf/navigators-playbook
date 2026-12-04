@@ -278,7 +278,8 @@ export function AjustarStatusElenco() {
         <h1 className="roster-page-title">Alterar status do elenco</h1>
       </header>
 
-      <form className="roster-status-card" onSubmit={(event) => void handleSubmit(event)} noValidate>
+      <form className="roster-status-form" onSubmit={(event) => void handleSubmit(event)} noValidate>
+        <div className="roster-status-card">
         <div className="roster-status-player">
           <div className="roster-status-identity">
             <span className="roster-row__label">Jogador</span>
@@ -379,6 +380,7 @@ export function AjustarStatusElenco() {
             {saveAlert}
           </div>
         )}
+        </div>
 
         <div className="roster-status-footer">
           <Button
@@ -389,7 +391,16 @@ export function AjustarStatusElenco() {
           >
             Cancelar
           </Button>
-          <Button type="submit" variant="default" className="roster-status-submit" disabled={saving}>
+          <Button
+            type="submit"
+            variant="default"
+            className={
+              saveFailure === 'network'
+                ? 'roster-status-submit roster-status-submit--retry'
+                : 'roster-status-submit'
+            }
+            disabled={saving}
+          >
             {primaryLabel}
           </Button>
         </div>

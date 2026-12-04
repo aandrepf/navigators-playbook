@@ -773,6 +773,12 @@ button {
   padding: 14px 18px calc(78px + env(safe-area-inset-bottom));
 }
 
+.app-main--elenco:has(.roster-status-page) {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - 56px - env(safe-area-inset-top));
+}
+
 .app-main--flush {
   max-width: none;
   margin: 0;
@@ -865,6 +871,10 @@ button {
     max-width: none;
     margin: 0;
     padding: 40px 48px;
+  }
+
+  .app-shell .app-main--elenco:has(.roster-status-page) {
+    min-height: 100dvh;
   }
 
   .app-shell .app-main--flush {
@@ -3204,13 +3214,14 @@ a.ui-btn[aria-disabled='true'] {
   flex-direction: column;
   gap: 14px;
   width: 100%;
-  max-width: 1124px;
+  flex: 1 1 auto;
 }
 
 .roster-status-header {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  flex: 0 0 auto;
 }
 
 .roster-status-back {
@@ -3233,13 +3244,26 @@ a.ui-btn[aria-disabled='true'] {
   color: var(--primary-hover);
 }
 
+.roster-status-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  flex: 1 1 auto;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
 .roster-status-card {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 16px;
   width: 100%;
-  max-width: 640px;
+  flex: 1 1 auto;
   padding: 24px;
   background: var(--card);
   color: var(--card-foreground);
@@ -3339,7 +3363,9 @@ a.ui-btn[aria-disabled='true'] {
   justify-content: flex-end;
   align-items: center;
   gap: 12px;
-  padding-top: 4px;
+  flex: 0 0 44px;
+  height: 44px;
+  padding: 0;
 }
 
 .roster-status-cancel,
@@ -3356,8 +3382,17 @@ a.ui-btn[aria-disabled='true'] {
 }
 
 .roster-status-submit {
-  width: auto;
+  width: 156px;
   min-width: 156px;
+  flex: 0 0 156px;
+  padding-left: 12px;
+  padding-right: 12px;
+}
+
+.roster-status-submit--retry {
+  width: 170px;
+  min-width: 170px;
+  flex: 0 0 170px;
 }
 
 [data-theme='dark'] .roster-status-card,
