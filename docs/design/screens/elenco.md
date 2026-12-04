@@ -42,23 +42,15 @@ Histórias do spec atendidas: `8`, `9`, `10`, `13`, `14`, `15`, `16`, `17`, `18`
        - `+ Lesionado` (`19:514`) — exibe a **data prevista de retorno** (ex.: `"Retorno: 05/12/2026 • Entorse no tornozelo"`) em `#991B1B` (história 17)
        - `— Reformado` (`19:516`)
      - `ColObservacao`: micro-rótulo dinâmico (`Motivo / Observação`, `Motivo (enviado pelo jogador)` ou `Observação / Retorno`) + texto direto sem caixa interna.
-     - Botão secundário full-width **`"Alterar status"`** (`min-height: 44px`, `Button / Variant=Secondary` `19:422`) abrindo `Dialog/EditRosterStatus` (`71:198`) — obrigatório em **todos** os cartões no app web.
-6. **Diálogo de Edição de Status do Elenco (`Dialog/EditRosterStatus` — `71:198`)**:
-   - Cabeçalho com título `"Alterar status do elenco"` e identificação do jogador (nome, unidade e posições).
-   - Dropdown **`Status do elenco`** (`Input/Dropdown`: `Disponível`, `Indisponível`, `Lesionado`, `Reformado`).
-   - Bloco somente leitura **`"Motivo informado pelo jogador"`** (exibido quando o jogador enviou motivo pelo Perfil; dado privado visível apenas ao próprio jogador e ao staff).
-   - Dropdown obrigatório **`Tipo de indisponibilidade`** (`Justificada` | `Injustificada`) exibido quando `Status = Indisponível`; exige escolha explícita antes de salvar.
-   - Campo condicional **`Data prevista de retorno`** (`Input/TextField` / `type="date"`), exibido apenas quando `Status = Lesionado` (opcional; rejeita datas passadas no fuso `America/Sao_Paulo` e limpa automaticamente ao trocar para outro status).
-   - Campo **`Observação`** (`Input/Textarea` `71:194`, opcional, até 500 caracteres — para detalhes de suspensão, afastamento ou retorno — história 16).
-   - Nota informativa fixa: `"Alterar o status do elenco atualiza o cadastro geral do jogador e não altera a disponibilidade de um jogo específico."` (história 19).
-   - Rodapé com botões **`Cancelar`** (`Secondary`) e **`Salvar alteração`** (`Primary`).
+     - Botão secundário full-width **`"Alterar status"`** (`min-height: 44px`, `Button / Variant=Secondary` `19:422`) navega para `/elenco/ajustar-status/:jogadorId` — obrigatório em **todos** os cartões no app web. O rótulo do botão permanece **"Alterar status"**. Não abre modal.
+6. **Subpágina Alterar status** — spec completa na seção [Subpágina Alterar status do elenco](#subpágina-alterar-status-do-elenco). `Dialog/EditRosterStatus` (`71:198`) permanece na biblioteca e **não** é o destino do botão.
 
 ### Desktop (`>= 1024px`) — Sidebar com Ícone + Rótulo (`D1`)
 - Navegação lateral esquerda fixa (`Sidebar (Staff)` `2:1225`, `220×960`, `#F5F7F9`, sombra direita `2px 0 8px rgba(15, 23, 42, 0.07)`) com grupos `CAMPO` (`Home`, `Evento`, `Playbook`, `Jogo`), `TIME` (`Elenco` ativo em pílula `#0F2D52`), `CONTA` (`Perfil`) — cada item `184×44px` com ícone Lucide `20×20` (`stroke-width: 1.5px`) + rótulo `Oxygen 14px` — e `UserFooter` no rodapé.
 - Área de conteúdo (`ContentArea` `2:1263`, fundo canvas `#EEF1F4`, `padding: 40px 48px`, `gap: 24px`, largura útil `1124px`):
   1. `TitleBar` (`2:1264`): apenas o título `"Elenco"` (`Oxygen Bold 32px`, `ls: -2%`, `#111827`) — **sem** subtítulo, **sem** cartões de resumo por status e **sem** botão de ação no cabeçalho.
   2. `SearchAndFilterBar` (`2:1266`, linha única `1124×44px`, `justify-content: space-between`): `SearchInput` (`310×44px`, placeholder `"Pesquisar por nome ou posição..."`, lupa `"⌕"` à direita) à esquerda + grupo `InlineFilters` (`608×44px`, `gap: 10px`) à direita com os 3 dropdowns `Input/FilterSelect` (`Unidade: Todas`, `Posição: Todas`, `Status: Todos`) seguidos por `TotalCount` (`"Total"` + pílula `"45 jogadores"`).
-  3. Lista `RosterRowCards` (`2:1281`, `gap: 12px`) em formato **Row-Cards InvoiceXpress** (sem `<table>` / sem `<thead>`), com micro-rótulos inline por coluna (`ColStatus`, `ColJogador`, `ColUnidade`, `ColPosicoes`, `ColContext` e botão `Alterar status`).
+  3. Lista `RosterRowCards` (`2:1281`, `gap: 12px`) em formato **Row-Cards InvoiceXpress** (sem `<table>` / sem `<thead>`), com micro-rótulos inline por coluna (`ColStatus`, `ColJogador`, `ColUnidade`, `ColPosicoes`, `ColContext` e botão `Alterar status`). O botão **`"Alterar status"`** (`Button / Variant=Secondary` `19:422`, `141×44px` na linha desktop) navega para `/elenco/ajustar-status/:jogadorId`. O rótulo permanece **"Alterar status"**.
 
 ---
 
@@ -68,8 +60,8 @@ Histórias do spec atendidas: `8`, `9`, `10`, `13`, `14`, `15`, `16`, `17`, `18`
 | :--- | :--- |
 | **Carregando (`loading`)** | Skeleton para a pílula de contagem total (`Total · N jogadores`), barra de busca/filtros e 6 Row-Cards da lista de jogadores (`aria-busy="true"`). |
 | **Vazio (`empty`)** | 1) Nenhum jogador corresponde à combinação de filtros (`Unidade + Posição + Status`): `"Nenhum jogador encontrado para os filtros aplicados"` + botão `"Limpar filtros"` (e pílula exibe `0 jogadores`).<br>2) Fila de aprovação de staff vazia (para head coach): `"Nenhum cadastro de staff pendente no momento."` |
-| **Erro (`error`)** | Falha ao atualizar o status do elenco ou aprovar staff: mantém o modal aberto com alerta `role="alert"` (`"Não foi possível salvar a alteração de status do elenco."`) e botão `"Tentar novamente"`. |
-| **Sucesso (`default`)** | Atualização imediata do Row-Card do jogador e da pílula de contagem total quando aplicável (`"Status do elenco de Lucas Mendes atualizado para Lesionado (retorno previsto: 05/12)"`) anunciada em `aria-live="polite"`. |
+| **Erro (`error`)** | Falha ao salvar o status na subpágina `/elenco/ajustar-status/:jogadorId`: a página permanece aberta, mostra o alerta `role="alert"` `"Não foi possível salvar a alteração de status do elenco."` e o botão primário passa a `"Tentar novamente"`. Falha ao aprovar staff continua na superfície dessa fila. |
+| **Sucesso (`default`)** | Salvar com sucesso **sai** da subpágina e volta para `/elenco`. O Row-Card do jogador e a pílula de contagem total atualizam na hora. O aviso (`"Status do elenco de Lucas Mendes atualizado para Lesionado (retorno previsto: 05/12)"`) é anunciado em `aria-live="polite"` na lista. Não há modal de sucesso. |
 
 ---
 
@@ -83,6 +75,7 @@ Histórias do spec atendidas: `8`, `9`, `10`, `13`, `14`, `15`, `16`, `17`, `18`
   - Visualizam a lista de membros do staff em modo leitura (os botões de aprovar/recusar staff e alterar subpapéis são exclusivos do head coach).
 - **Jogador**:
   - **Não vê a aba Elenco na navegação principal.**
+  - **Não vê** o botão `"Alterar status"` nem a rota `/elenco/ajustar-status/:jogadorId`.
   - **Não tem mais** atalho de consulta ao elenco no Perfil/Jogo: a lista de companheiros (`Nome`, `Unidades`, `Posições` e `Status do elenco`) deixou de ser exposta ao jogador junto com a remoção do modal/gaveta (2026-12-01).
 
 ---
@@ -94,6 +87,131 @@ Histórias do spec atendidas: `8`, `9`, `10`, `13`, `14`, `15`, `16`, `17`, `18`
 3. **Formulário para registrar jogador pré-cadastrado no elenco** (história 77).
 4. **Fila de cadastros de staff pendentes, concessão de subpapel de coordenador de special teams e revogação de papel de staff** (histórias 9, 10, 75, 76).
 5. **Relatório administrativo de taxa de comparecimento de todos os jogadores** para cobrança de padrão de ausência (história 56).
+
+---
+
+## Subpágina Alterar status do elenco
+
+Rota fechada: **`/elenco/ajustar-status/:jogadorId`**. O parâmetro `:jogadorId` é obrigatório. A rota só é alcançada pelo botão **"Alterar status"** do cartão daquele jogador (desktop e mobile). Staff only. O jogador não vê o botão nem a rota.
+
+O rótulo do botão continua **"Alterar status"**. O título da página continua **"Alterar status do elenco"**. O segmento `ajustar-status` é só da URL.
+
+`Dialog/EditRosterStatus` (`71:198`) permanece na biblioteca e não é esticado para virar página. A subpágina é uma instância de `Form/EditRosterStatus` (`111:232`) no shell já aprovado de Elenco. A lista `D1` (`2:1224`) e `M4` (`2:1977`) não foi redesenhada.
+
+Arquivo Figma **Navs Playbook** `6Ix8cUX0Xaj2Q44w7A1YQC`, página `0:1`. Seção **`Elenco — Alterar status`** `111:272` (`9160×2143`, à direita da seção Elenco).
+
+### Shell
+
+Os frames copiam o chrome aprovado de `D1` / `M4`. A aba **Elenco** permanece ativa. Busca, filtros e lista saem só destes frames.
+
+| Viewport | Frame | Shell |
+| :--- | :--- | :--- |
+| Desktop `1440×960` | `D6-*` | `Sidebar (Staff)` `220×960`, clone de `D1` `2:1225`. Conteúdo `1220×960`, fundo `#EEF1F4`, `padding: 40px 48px`, `gap: 24px`, largura útil `1124px`. |
+| Mobile | `M6-*` | `MobileTopbar` `390×56` (clone de `M4` `2:1978`: marca + avatar) e `BottomNav (Staff • 6 abas)` `390×64` (clone de `M4` `2:2071`). Conteúdo entre os dois, `padding: 14px 18px`, `gap: 14px`, largura útil `354px`. |
+
+No app, top bar e bottom nav ficam fixos e o miolo rola. No Figma o frame cresce quando o formulário passa de `844px`, com a bottom nav **abaixo** do formulário (sem sobrepor os botões). Alturas estáticas:
+
+| Estado | Desktop | Mobile |
+| :--- | :--- | :--- |
+| Padrão | `D6-padrao — Alterar status` `111:273` `1440×960` | `M6-padrao — Alterar status` `111:507` `390×844` (conteúdo `FILL` `724`) |
+| Indisponível | `D6-indisponivel — Alterar status` `116:311` `1440×960` | `M6-indisponivel — Alterar status` `116:376` `390×909` (conteúdo `HUG` `789`) |
+| Lesionado | `D6-lesionado — Alterar status` `116:418` `1440×960` | `M6-lesionado — Alterar status` `116:483` `390×844` (conteúdo `FILL` `724`) |
+| Erro de validação do tipo | `D6-erro-validacao — Alterar status` `116:525` `1440×960` | `M6-erro-validacao — Alterar status` `116:590` `390×945` (conteúdo `HUG` `825`) |
+| Erro de salvamento | `D6-erro-salvamento — Alterar status` `116:632` `1440×960` | `M6-erro-salvamento — Alterar status` `116:697` `390×983` (conteúdo `HUG` `863`) |
+| Salvando | `D6-salvando — Alterar status` `116:739` `1440×960` | `M6-salvando — Alterar status` `116:804` `390×909` (conteúdo `HUG` `789`) |
+
+### Cabeçalho da página
+
+`PageHeader`, coluna, `gap: 8px`, sem padding próprio.
+
+1. **`BackToElenco`**: instância de `Link / Variant=Back` (`23:668`), `75×44px`, rótulo **"← Voltar"**. Destino `/elenco`. Substitui o fechar do modal. Alvo `>= 44×44px`.
+2. **`PageTitle`**: **"Alterar status do elenco"**.
+   - Desktop: `Oxygen Bold 32px`, `letter-spacing: -2%`, `#111827`, altura `40px`. Header `92px`.
+   - Mobile: `Oxygen Bold 28px`, `letter-spacing: -1.5%`, `#111827`, altura `35px`. Header `87px`. O título pode quebrar; nos frames de amostra cabe em uma linha.
+
+Não há subtítulo, busca, filtros nem pílula de contagem nesta rota.
+
+### Formulário `Form/EditRosterStatus` (`111:232`)
+
+Componente novo. Cartão branco, `radius: 16px`, stroke `1px solid #E5E7EB`, sombra `0 2px 4px rgba(15, 23, 42, 0.06)`, `padding: 24px`, `gap: 16px`, layout vertical.
+
+- Desktop: largura fixa **`640px`**, alinhado à esquerda da área útil (`1124px`). Miolo `590px`.
+- Mobile: largura **`354px`** (100% da coluna). Miolo `306px`.
+
+O mestre deixa todos os blocos condicionais visíveis para as instâncias poderem ocultá-los. No app, renderizar só os blocos da regra abaixo. O mestre não é uma tela.
+
+Rótulos de campo: `Oxygen Bold 13px`, `#111827`, `gap: 6px` até o controle. Controles `min-height: 44px`.
+
+| Bloco | Quando aparece | Medida e tipo |
+| :--- | :--- | :--- |
+| `PlayerRow` | Sempre | Coluna, `gap: 8px`. `PlayerIdentity` (coluna, `gap: 2px`): sobretítulo **"Jogador"** `Oxygen Regular 11px` `#6B7280` + nome `Oxygen Bold 15px` `#111827`, quebra de linha. Abaixo, `Badge/RosterStatus` (`19:518`) alinhado à esquerda. O badge é o **status já salvo** do jogador (o mesmo da lista). Não acompanha o dropdown antes de salvar. Identidade nos frames: `"{Nome} • {Unidades} ({Posições})"`. |
+| `FieldStatus` | Sempre | Rótulo **"Status do elenco"**. `Input/Dropdown` (`54:667`). Opções, nesta ordem: `Disponível`, `Indisponível`, `Lesionado`, `Reformado`. Altura do campo `66px` (rótulo `16` + `gap 6` + trigger `44`). |
+| `ReasonBlock` | Status do dropdown = `Indisponível` **e** existe motivo informado pelo jogador | Somente leitura. `padding: 12px 14px`, `gap: 4px`, `radius: 10px`, fill `#F6F8FA`, stroke `1px #E3E7EC`. Rótulo **"Motivo informado pelo jogador"** `Oxygen Bold 12px` `#374151`. Valor `Oxygen Regular 13px` `#374151`. Some nos outros status. |
+| `FieldTipo` | Status do dropdown = `Indisponível` | Rótulo **"Tipo de indisponibilidade *"** (asterisco faz parte do rótulo). `Input/Dropdown`. Opções: `Justificada`, `Injustificada`. Vazio: prompt **"Selecione"**. Obrigatório antes de salvar. |
+| `TipoError` | `Indisponível` e o tipo ainda está vazio no submit | `Oxygen Regular 12px` `#DC2626`, abaixo do dropdown: **"Escolha se a indisponibilidade é justificada ou injustificada."** O dropdown usa `Input/Dropdown / State=Error` (`54:663`): borda `1px #DC2626` e halo `0 0 8px rgba(220, 38, 38, 0.25)`. A página não navega. |
+| `FieldData` | Status do dropdown = `Lesionado` | Rótulo **"Data prevista de retorno"** sem asterisco. `Input/TextField / State=Default` (`19:455`), `type="date"`. Opcional. Rejeita data passada no fuso `America/Sao_Paulo` com o texto já usado no formulário: **"A data prevista de retorno não pode estar no passado."** Limpa o valor ao trocar para outro status. Não há frame separado de erro de data. |
+| `FieldObservacao` | Sempre | Rótulo **"Observação"**. `Input/Textarea` (`71:194`), `min-height: 96px`, opcional, máximo **500** caracteres. Sem contador na interface. Placeholder quando vazio: **"Observação interna do staff, suspensão ou retorno..."**. |
+| `InfoNote` | Sempre | `padding: 10px 12px`, `radius: 10px`, fill `#EFF6FF`, stroke `1px #BFDBFE`. Texto `Oxygen Regular 12px` `#1E3A8A`: **"Alterar o status do elenco atualiza o cadastro geral do jogador e não altera a disponibilidade de um jogo específico."** Desktop `52px` (2 linhas). Mobile `67px` (3 linhas). |
+| `SaveAlert` | Só depois de falha ao salvar | Dentro do cartão, acima do rodapé. `padding: 12px 14px`, `radius: 10px`, fill `#FEF2F2`, stroke `1px #FECACA`. Texto `Oxygen Regular 13px` `#991B1B`, `role="alert"`: **"Não foi possível salvar a alteração de status do elenco."** Desktop `42px`. Mobile `58px` (quebra em 2 linhas). |
+| `FormFooter` | Sempre | Linha, `gap: 12px`, `padding-top: 4px`, botões alinhados à direita (`primaryAxisAlignItems: MAX`). `BtnCancelar`: `Button / Variant=Secondary` (`19:422`), rótulo **"Cancelar"**, `109×44`. `BtnSalvar`: `Button / Variant=Primary` (`19:420`), rótulo **"Salvar alteração"**, `156×44`. |
+
+### O que cada frame mostra
+
+| Estado | Jogador de amostra | Badge salvo | Dropdown | Blocos extras | Botão primário |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Padrão | Gabriel Silva • Ofensiva, Special teams (WR, KR) | `Status=Disponivel` `19:510` | `Disponível`, `State=Closed` `54:641` | Observação preenchida **"Apto para jogo"** | **Salvar alteração** |
+| Indisponível | Thiago Almeida • Defesa, Special teams (DL) | `Status=IndisponivelJustificada` `71:179` | `Indisponível` | Motivo **"Viagem a trabalho até 20/12"**; tipo **"Justificada"** | **Salvar alteração** |
+| Lesionado | Lucas Mendes • Defesa, Special teams (LB) | `Status=Lesionado` `19:514` | `Lesionado` | Data **"05/12/2026"**; observação **"Entorse no tornozelo"** | **Salvar alteração** |
+| Erro de validação | Mateus Ferreira • Ofensiva, Defesa (WR, CB) | `Status=IndisponivelPendente` `71:183` | `Indisponível` | Motivo **"Compromisso familiar — em análise"**; tipo vazio **"Selecione"** em `State=Error`; `TipoError` visível | **Salvar alteração** |
+| Erro de salvamento | Thiago Almeida • Defesa, Special teams (DL) | `Status=IndisponivelJustificada` `71:179` | `Indisponível` | Igual ao estado Indisponível, mais `SaveAlert` | **Tentar novamente** (`Variant=Primary`) |
+| Salvando | Thiago Almeida • Defesa, Special teams (DL) | `Status=IndisponivelJustificada` `71:179` | `Indisponível`, `State=Disabled` `54:659` | Tipo `State=Disabled`; observação `Input/Textarea / State=Disabled` `71:192`. Fill desabilitado `#E7EAEE`. Sem `SaveAlert` e sem spinner | **Salvando…** (`Button / Variant=Disabled` `19:431`) |
+
+Nos frames de Indisponível, erro de validação, erro de salvamento e salvando a observação está vazia: o texto visível é o placeholder, não um valor salvo.
+
+### Voltar, cancelar, erro e sucesso
+
+- **← Voltar** e **Cancelar** navegam para `/elenco` em qualquer estado, inclusive salvando. Cancelar continua o botão secundário habilitado. Esta spec não define se a requisição em curso é abortada.
+- **Salvar alteração** com status `Indisponível` e tipo vazio não envia: mostra `TipoError` e o dropdown em erro.
+- Data passada em `Lesionado` não envia e mostra **"A data prevista de retorno não pode estar no passado."**
+- Falha de rede ou de servidor: permanece na rota, mostra `SaveAlert` e troca o primário para **Tentar novamente**, que reenvia o mesmo payload.
+- Sucesso: navega para `/elenco` e a lista anuncia a mudança em `aria-live="polite"`. Sem segundo modal.
+
+### PNGs
+
+Exportados do Figma para `docs/design/screens/exports/elenco-ajustar-status/`. `@1x` é o tamanho do frame. `@2x` é export do Figma com escala 2.
+
+Os 12 frames têm `@1x`:
+
+- `D6-padrao.png` `1440×960` (`111:273`)
+- `M6-padrao.png` `390×844` (`111:507`)
+- `D6-indisponivel.png` `1440×960` (`116:311`)
+- `M6-indisponivel.png` `390×909` (`116:376`)
+- `D6-lesionado.png` `1440×960` (`116:418`)
+- `M6-lesionado.png` `390×844` (`116:483`)
+- `D6-erro-validacao.png` `1440×960` (`116:525`)
+- `M6-erro-validacao.png` `390×945` (`116:590`)
+- `D6-erro-salvamento.png` `1440×960` (`116:632`)
+- `M6-erro-salvamento.png` `390×983` (`116:697`)
+- `D6-salvando.png` `1440×960` (`116:739`)
+- `M6-salvando.png` `390×909` (`116:804`)
+
+`@2x` neste diretório:
+
+- `D6-padrao@2x.png` `2880×1920` (`111:273`)
+- `M6-padrao@2x.png` `780×1688` (`111:507`)
+- `D6-indisponivel@2x.png` `2880×1920` (`116:311`)
+- `M6-indisponivel@2x.png` `780×1818` (`116:376`)
+- `D6-lesionado@2x.png` `2880×1920` (`116:418`)
+- `M6-lesionado@2x.png` `780×1688` (`116:483`)
+- `M6-erro-validacao@2x.png` `780×1890` (`116:590`)
+
+Cinco frames ainda não têm PNG `@2x`. A cota mensal de leitura do Figma MCP no plano Starter esgotou durante o export em escala 2. As medidas continuam na tabela de estados:
+
+- `D6-erro-validacao` (`116:525`), esperado `2880×1920`
+- `D6-erro-salvamento` (`116:632`), esperado `2880×1920`
+- `D6-salvando` (`116:739`), esperado `2880×1920`
+- `M6-erro-salvamento` (`116:697`), esperado `780×1966`
+- `M6-salvando` (`116:804`), esperado `780×1818`
 
 ---
 
