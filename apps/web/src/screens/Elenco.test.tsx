@@ -29,17 +29,21 @@ describe('Elenco', () => {
       expect(screen.getByRole('heading', { name: /elenco/i })).toBeInTheDocument()
     })
 
-    expect(screen.getByRole('button', { name: /registrar jogador/i })).toBeInTheDocument()
-    expect(screen.getByLabelText(/buscar jogador/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/unidade/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/posição/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/status do elenco/i)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /registrar jogador/i })).not.toBeInTheDocument()
+    expect(screen.queryByText(/lista completa do time/i)).not.toBeInTheDocument()
+    expect(screen.queryByText('Disponíveis')).not.toBeInTheDocument()
+    expect(screen.queryByText('Indisponíveis')).not.toBeInTheDocument()
+    expect(screen.queryByText('Lesionados')).not.toBeInTheDocument()
+    expect(screen.queryByText('Reformados')).not.toBeInTheDocument()
 
-    // Contadores de status
-    expect(screen.getByText('Disponíveis')).toBeInTheDocument()
-    expect(screen.getByText('Indisponíveis')).toBeInTheDocument()
-    expect(screen.getByText('Lesionados')).toBeInTheDocument()
-    expect(screen.getByText('Reformados')).toBeInTheDocument()
+    const search = screen.getByLabelText('Pesquisar por nome ou posição')
+    expect(search).toHaveAttribute('placeholder', 'Pesquisar por nome ou posição...')
+    expect(screen.getByLabelText('Unidade')).toBeInTheDocument()
+    expect(screen.getByLabelText('Posição')).toBeInTheDocument()
+    expect(screen.getByLabelText('Status do elenco')).toBeInTheDocument()
+    expect(screen.getByTestId('roster-total-mobile')).toHaveTextContent('5 jogadores')
+    expect(screen.getByTestId('roster-total-desktop')).toHaveTextContent('5 jogadores')
+    expect(screen.getByText('Total')).toBeInTheDocument()
 
     // Jogadores vindos do GET /roster
     expect(screen.getByText('Rafael Costa')).toBeInTheDocument()
@@ -66,7 +70,7 @@ describe('Elenco', () => {
     })
 
     // Filtrar por unidade Defesa
-    await user.click(screen.getByLabelText(/unidade/i))
+    await user.click(screen.getByLabelText('Unidade'))
     await user.click(screen.getByRole('option', { name: 'Defesa' }))
 
     await waitFor(() => {
@@ -75,9 +79,9 @@ describe('Elenco', () => {
     })
 
     // Limpar unidade e filtrar por status Indisponível (todos)
-    await user.click(screen.getByLabelText(/unidade/i))
+    await user.click(screen.getByLabelText('Unidade'))
     await user.click(screen.getByRole('option', { name: 'Todas' }))
-    await user.click(screen.getByLabelText(/status do elenco/i))
+    await user.click(screen.getByLabelText('Status do elenco'))
     await user.click(screen.getByRole('option', { name: 'Indisponível (todos)' }))
 
     await waitFor(() => {
@@ -86,7 +90,7 @@ describe('Elenco', () => {
     })
 
     // Filtrar por posição QB e por subtipo Indisponível — Aguardando análise
-    await user.click(screen.getByLabelText(/status do elenco/i))
+    await user.click(screen.getByLabelText('Status do elenco'))
     await user.click(screen.getByRole('option', { name: 'Indisponível — Aguardando análise' }))
 
     await waitFor(() => {
@@ -94,9 +98,9 @@ describe('Elenco', () => {
       expect(screen.queryByText('Lucas Mendes')).not.toBeInTheDocument()
     })
 
-    await user.click(screen.getByLabelText(/status do elenco/i))
+    await user.click(screen.getByLabelText('Status do elenco'))
     await user.click(screen.getByRole('option', { name: 'Todos' }))
-    await user.click(screen.getByLabelText(/posição/i))
+    await user.click(screen.getByLabelText('Posição'))
     await user.click(screen.getByRole('option', { name: 'QB' }))
 
     await waitFor(() => {
@@ -105,13 +109,14 @@ describe('Elenco', () => {
     })
 
     // Limpar posição e buscar por nome
-    await user.click(screen.getByLabelText(/posição/i))
+    await user.click(screen.getByLabelText('Posição'))
     await user.click(screen.getByRole('option', { name: 'Todas' }))
-    await user.type(screen.getByLabelText(/buscar jogador/i), 'Bruno')
+    await user.type(screen.getByLabelText('Pesquisar por nome ou posição'), 'Bruno')
 
     await waitFor(() => {
       expect(screen.getByText('Bruno Ferreira')).toBeInTheDocument()
       expect(screen.queryByText('Lucas Mendes')).not.toBeInTheDocument()
+      expect(screen.getByTestId('roster-total-mobile')).toHaveTextContent('1 jogador')
     })
   })
 
@@ -125,10 +130,11 @@ describe('Elenco', () => {
       expect(screen.getByText('Rafael Costa')).toBeInTheDocument()
     })
 
-    await user.type(screen.getByLabelText(/buscar jogador/i), 'Jogador Inexistente')
+    await user.type(screen.getByLabelText('Pesquisar por nome ou posição'), 'Jogador Inexistente')
 
     await waitFor(() => {
       expect(screen.getByText(/nenhum jogador encontrado/i)).toBeInTheDocument()
+      expect(screen.getByTestId('roster-total-mobile')).toHaveTextContent('0 jogadores')
     })
 
     const clearBtn = screen.getByRole('button', { name: /limpar filtros/i })

@@ -57,6 +57,7 @@ export function AppShell() {
   const closeTimerRef = useRef<number | null>(null)
 
   const isProfileRoute = location.pathname.startsWith('/perfil')
+  const isElencoRoute = location.pathname.startsWith('/elenco')
   const isMenuMounted = isProfileRoute && menuOpenedOnPath === location.pathname
   const menuState: ProfileMenuState = !isMenuMounted
     ? 'closed'
@@ -173,7 +174,10 @@ export function AppShell() {
             <div className="sidebar-nav-groups">
               {sidebarGroups.map((group) => (
                 <div key={group.label} className="sidebar-nav-group">
-                  <p className="sidebar-nav-group-label">{group.label}</p>
+                  <div className="sidebar-nav-group-header">
+                    <p className="sidebar-nav-group-label">{group.label}</p>
+                    <span className="sidebar-nav-group-divider" aria-hidden="true" />
+                  </div>
                   <ul className="sidebar-nav-list">
                     {group.items.map((item) => (
                       <li key={item.to}>
@@ -201,15 +205,21 @@ export function AppShell() {
               data-slot="profile-card"
               title={user.name ?? user.email}
             >
-              <Avatar alt={user.name ?? user.email} size="default" />
+              <Avatar alt={user.name ?? user.email} size="sm" />
               <div data-slot="profile-card-details">
                 <span data-slot="profile-card-name">{user.name ?? user.email}</span>
                 <span data-slot="profile-card-body">{roleSummary}</span>
               </div>
-              {isPending && (
+              {isPending ? (
                 <span className="sidebar-profile-card__badge">
                   <Badge variant="unavailable">Pendente</Badge>
                 </span>
+              ) : (
+                !isProfileRoute && (
+                  <span className="sidebar-profile-card__chevron" aria-hidden="true">
+                    ▸
+                  </span>
+                )
               )}
             </div>
           )}
@@ -219,7 +229,13 @@ export function AppShell() {
           <TopBar />
           <main
             id="conteudo-principal"
-            className={isProfileRoute ? 'app-main app-main--flush' : 'app-main'}
+            className={
+              isProfileRoute
+                ? 'app-main app-main--flush'
+                : isElencoRoute
+                  ? 'app-main app-main--elenco'
+                  : 'app-main'
+            }
             tabIndex={-1}
           >
             <Outlet />

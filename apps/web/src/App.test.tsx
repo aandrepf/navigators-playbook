@@ -164,6 +164,12 @@ describe('App shell', () => {
     const sidebar = screen.getByRole('navigation', { name: /navegação principal desktop/i })
     expect(sidebar).toHaveAttribute('data-collapsed', 'false')
     expect(sidebar).not.toHaveClass('app-sidebar--collapsed')
+    expect(sidebar.querySelector('.sidebar-profile-card__chevron')).toHaveTextContent('▸')
+
+    const topbar = document.querySelector('[data-slot="mobile-topbar"]')
+    expect(topbar).toHaveAttribute('data-route-mode', 'operational')
+    expect(topbar?.querySelector('.mobile-topbar__avatar')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /menu da conta/i })).not.toBeInTheDocument()
 
     await user.click(within(sidebar).getByRole('link', { name: 'Perfil' }))
 
@@ -173,6 +179,14 @@ describe('App shell', () => {
 
     expect(sidebar).toHaveAttribute('data-collapsed', 'true')
     expect(sidebar).toHaveClass('app-sidebar--collapsed')
+    expect(sidebar.querySelector('.sidebar-profile-card__chevron')).not.toBeInTheDocument()
+    expect(document.querySelector('[data-slot="mobile-topbar"]')).toHaveAttribute(
+      'data-route-mode',
+      'profile',
+    )
+    expect(screen.getByRole('button', { name: /abrir menu da conta/i })).toBeInTheDocument()
+    expect(document.querySelector('.mobile-topbar__avatar')).not.toBeInTheDocument()
+    expect(screen.getByRole('complementary', { name: /sub-navegação de conta/i })).toBeInTheDocument()
 
     for (const label of ['Home', 'Evento', 'Playbook', 'Jogo', 'Perfil']) {
       const link = within(sidebar).getByRole('link', { name: label })

@@ -18,7 +18,6 @@ import { InfoIcon, SearchIcon } from '../components/NavIcons'
 import {
   Badge,
   Button,
-  Card,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -30,7 +29,6 @@ import {
   FieldHint,
   FieldLabel,
   Input,
-  SectionHeading,
   Select,
   Textarea,
 } from '../components/ui'
@@ -145,10 +143,6 @@ function formatStatusAnnouncement(player: RosterPlayer): string {
     return `Status do elenco de ${playerName} atualizado para Indisponível (Injustificada).`
   }
   return `Status do elenco de ${playerName} atualizado para Indisponível (Aguardando análise).`
-}
-
-function countByStatus(players: RosterPlayer[], status: RosterStatus): number {
-  return players.filter((player) => player.rosterStatus === status).length
 }
 
 type RosterContextBlock = {
@@ -515,33 +509,22 @@ export function Elenco() {
     search.trim() || unitFilter || positionFilter || statusFilter,
   )
   const { players } = rosterState
-
-  const summaryItems = [
-    { label: 'Disponíveis', count: countByStatus(players, 'disponivel') },
-    { label: 'Indisponíveis', count: countByStatus(players, 'indisponivel') },
-    { label: 'Lesionados', count: countByStatus(players, 'lesionado') },
-    { label: 'Reformados', count: countByStatus(players, 'reformado') },
-  ]
+  const totalPlayersLabel =
+    players.length === 1 ? '1 jogador' : `${players.length} jogadores`
 
   const minReturnDate = todayInSaoPaulo()
 
   return (
-    <section aria-label="Elenco" className="stack-md">
-      <SectionHeading
-        title="Elenco"
-        body="Lista completa do time com posições, unidades e status do elenco."
-        justification="space-between"
-      >
-        <Button variant="default">Registrar jogador</Button>
-      </SectionHeading>
-
-      <div className="roster-summary-grid" aria-live="polite">
-        {summaryItems.map((item) => (
-          <div key={item.label} className="roster-summary-card">
-            <span className="roster-summary-card__count">{item.count}</span>
-            <span className="roster-summary-card__label">{item.label}</span>
-          </div>
-        ))}
+    <section aria-label="Elenco" className="roster-page">
+      <div className="roster-header-bar">
+        <h1 className="roster-page-title">Elenco</h1>
+        <span
+          className="roster-total-pill roster-total-pill--mobile"
+          aria-live="polite"
+          data-testid="roster-total-mobile"
+        >
+          {totalPlayersLabel}
+        </span>
       </div>
 
       {statusAnnouncement && (
@@ -550,53 +533,64 @@ export function Elenco() {
         </div>
       )}
 
-      <Card className="roster-filters-card">
-        <div className="roster-filters">
-          <Field>
-            <FieldLabel htmlFor="elenco-search">Buscar jogador</FieldLabel>
-            <div className="search-input-wrap">
-              <SearchIcon size={18} className="search-input-wrap__icon" />
-              <Input
-                type="search"
-                id="elenco-search"
-                placeholder="Buscar jogador"
-                value={search}
-                onChange={(event) => handleSearchChange(event.target.value)}
-              />
-            </div>
-          </Field>
+      <div className="roster-controls-bar">
+        <div className="roster-search-wrap">
+          <Input
+            type="search"
+            id="elenco-search"
+            aria-label="Pesquisar por nome ou posição"
+            placeholder="Pesquisar por nome ou posição..."
+            className="roster-search-input"
+            value={search}
+            onChange={(event) => handleSearchChange(event.target.value)}
+          />
+          <SearchIcon size={16} strokeWidth={1.75} className="roster-search-wrap__icon" />
+        </div>
 
-          <Field>
-            <FieldLabel htmlFor="elenco-unit">Unidade</FieldLabel>
+        <div className="roster-inline-filters-group">
+          <div className="roster-inline-filters">
             <Select
               id="elenco-unit"
+              aria-label="Unidade"
+              prefix="Unidade:"
+              mobilePrefix="Unid.:"
               value={unitFilter}
               options={UNIT_OPTIONS}
+              className="roster-filter-trigger"
               onChange={(event) => handleUnitChange(event.target.value)}
             />
-          </Field>
 
-          <Field>
-            <FieldLabel htmlFor="elenco-position">Posição</FieldLabel>
             <Select
               id="elenco-position"
+              aria-label="Posição"
+              prefix="Posição:"
+              mobilePrefix="Pos.:"
               value={positionFilter}
               options={POSITION_OPTIONS}
+              className="roster-filter-trigger"
               onChange={(event) => handlePositionChange(event.target.value)}
             />
-          </Field>
 
-          <Field className="roster-filters__status">
-            <FieldLabel htmlFor="elenco-status">Status do elenco</FieldLabel>
             <Select
               id="elenco-status"
+              aria-label="Status do elenco"
+              prefix="Status:"
+              menuAlign="end"
               value={statusFilter}
               options={STATUS_FILTER_OPTIONS}
+              className="roster-filter-trigger"
               onChange={(event) => handleStatusChange(event.target.value)}
             />
-          </Field>
+          </div>
+
+          <div className="roster-total-desktop" aria-live="polite">
+            <span className="roster-total-label">Total</span>
+            <span className="roster-total-pill" data-testid="roster-total-desktop">
+              {totalPlayersLabel}
+            </span>
+          </div>
         </div>
-      </Card>
+      </div>
 
       {rosterState.loading ? (
         <LoadingState label="Carregando elenco" />
