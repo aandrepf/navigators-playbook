@@ -114,11 +114,11 @@ No app, top bar e bottom nav ficam fixos e o miolo rola. No Figma o frame cresce
 | Estado | Desktop | Mobile |
 | :--- | :--- | :--- |
 | Padrão | `D6-padrao — Alterar status` `111:273` `1440×960` | `M6-padrao — Alterar status` `111:507` `390×844` (conteúdo `FILL` `724`) |
-| Indisponível | `D6-indisponivel — Alterar status` `116:311` `1440×960` | `M6-indisponivel — Alterar status` `116:376` `390×909` (conteúdo `HUG` `789`) |
+| Indisponível | `D6-indisponivel — Alterar status` `116:311` `1440×960` | `M6-indisponivel — Alterar status` `116:376` `390×905` (conteúdo `HUG` `785`) |
 | Lesionado | `D6-lesionado — Alterar status` `116:418` `1440×960` | `M6-lesionado — Alterar status` `116:483` `390×844` (conteúdo `FILL` `724`) |
-| Erro de validação do tipo | `D6-erro-validacao — Alterar status` `116:525` `1440×960` | `M6-erro-validacao — Alterar status` `116:590` `390×945` (conteúdo `HUG` `825`) |
-| Erro de salvamento | `D6-erro-salvamento — Alterar status` `116:632` `1440×960` | `M6-erro-salvamento — Alterar status` `116:697` `390×983` (conteúdo `HUG` `863`) |
-| Salvando | `D6-salvando — Alterar status` `116:739` `1440×960` | `M6-salvando — Alterar status` `116:804` `390×909` (conteúdo `HUG` `789`) |
+| Erro de validação do tipo | `D6-erro-validacao — Alterar status` `116:525` `1440×960` | `M6-erro-validacao — Alterar status` `116:590` `390×941` (conteúdo `HUG` `821`) |
+| Erro de salvamento | `D6-erro-salvamento — Alterar status` `116:632` `1440×960` | `M6-erro-salvamento — Alterar status` `116:697` `390×979` (conteúdo `HUG` `859`) |
+| Salvando | `D6-salvando — Alterar status` `116:739` `1440×960` | `M6-salvando — Alterar status` `116:804` `390×905` (conteúdo `HUG` `785`) |
 
 ### Cabeçalho da página
 
@@ -133,12 +133,18 @@ Não há subtítulo, busca, filtros nem pílula de contagem nesta rota.
 
 ### Formulário `Form/EditRosterStatus` (`111:232`)
 
-Componente novo. Cartão branco, `radius: 16px`, stroke `1px solid #E5E7EB`, sombra `0 2px 4px rgba(15, 23, 42, 0.06)`, `padding: 24px`, `gap: 16px`, layout vertical.
+Coluna transparente, `gap: 16px`, sem fill, sem stroke e sem sombra. Dois filhos, nesta ordem:
 
-- Desktop: largura fixa **`640px`**, alinhado à esquerda da área útil (`1124px`). Miolo `590px`.
-- Mobile: largura **`354px`** (100% da coluna). Miolo `306px`.
+1. **`FormCard` (`139:651`)** — cartão branco. `radius: 16px`, stroke `1px solid #E5E7EB`, sombra `0 2px 4px rgba(15, 23, 42, 0.06)`, `padding: 24px`, `gap: 16px`, layout vertical. Ocupa **100% da largura útil** e a altura que sobra acima dos botões. O miolo do formulário fica aqui.
+2. **`FormFooter` (`111:267`)** — fora do cartão, depois do stroke e do fundo branco, no fim da área de conteúdo.
 
-O mestre deixa todos os blocos condicionais visíveis para as instâncias poderem ocultá-los. No app, renderizar só os blocos da regra abaixo. O mestre não é uma tela.
+Medidas da instância na página:
+
+- Desktop: instância **`1124×764`**. Cartão **`1124×704`**. Campos internos medem `1074px` de largura. Não há faixa vazia ao lado do cartão.
+- Mobile no frame `390×844`: instância **`354×595`**. Cartão **`354×535`**. Campos internos medem `304px`.
+- Mobile quando o miolo passa de `844px`: o cartão abraça o conteúdo, o frame cresce e os botões ficam abaixo do cartão. A bottom nav fica abaixo dos botões.
+
+O mestre deixa todos os blocos condicionais visíveis para as instâncias poderem ocultá-los. No app, renderizar só os blocos da regra abaixo. O mestre não é uma tela. A pré-visualização do mestre na seção Componentes continua com largura de componente `640px`; nas telas a instância é `FILL` da coluna útil.
 
 Rótulos de campo: `Oxygen Bold 13px`, `#111827`, `gap: 6px` até o controle. Controles `min-height: 44px`.
 
@@ -151,9 +157,9 @@ Rótulos de campo: `Oxygen Bold 13px`, `#111827`, `gap: 6px` até o controle. Co
 | `TipoError` | `Indisponível` e o tipo ainda está vazio no submit | `Oxygen Regular 12px` `#DC2626`, abaixo do dropdown: **"Escolha se a indisponibilidade é justificada ou injustificada."** O dropdown usa `Input/Dropdown / State=Error` (`54:663`): borda `1px #DC2626` e halo `0 0 8px rgba(220, 38, 38, 0.25)`. A página não navega. |
 | `FieldData` | Status do dropdown = `Lesionado` | Rótulo **"Data prevista de retorno"** sem asterisco. `Input/TextField / State=Default` (`19:455`), `type="date"`. Opcional. Rejeita data passada no fuso `America/Sao_Paulo` com o texto já usado no formulário: **"A data prevista de retorno não pode estar no passado."** Limpa o valor ao trocar para outro status. Não há frame separado de erro de data. |
 | `FieldObservacao` | Sempre | Rótulo **"Observação"**. `Input/Textarea` (`71:194`), `min-height: 96px`, opcional, máximo **500** caracteres. Sem contador na interface. Placeholder quando vazio: **"Observação interna do staff, suspensão ou retorno..."**. |
-| `InfoNote` | Sempre | `padding: 10px 12px`, `radius: 10px`, fill `#EFF6FF`, stroke `1px #BFDBFE`. Texto `Oxygen Regular 12px` `#1E3A8A`: **"Alterar o status do elenco atualiza o cadastro geral do jogador e não altera a disponibilidade de um jogo específico."** Desktop `52px` (2 linhas). Mobile `67px` (3 linhas). |
-| `SaveAlert` | Só depois de falha ao salvar | Dentro do cartão, acima do rodapé. `padding: 12px 14px`, `radius: 10px`, fill `#FEF2F2`, stroke `1px #FECACA`. Texto `Oxygen Regular 13px` `#991B1B`, `role="alert"`: **"Não foi possível salvar a alteração de status do elenco."** Desktop `42px`. Mobile `58px` (quebra em 2 linhas). |
-| `FormFooter` | Sempre | Linha, `gap: 12px`, `padding-top: 4px`, botões alinhados à direita (`primaryAxisAlignItems: MAX`). `BtnCancelar`: `Button / Variant=Secondary` (`19:422`), rótulo **"Cancelar"**, `109×44`. `BtnSalvar`: `Button / Variant=Primary` (`19:420`), rótulo **"Salvar alteração"**, `156×44`. |
+| `InfoNote` | Sempre | `padding: 10px 12px`, `radius: 10px`, fill `#EFF6FF`, stroke `1px #BFDBFE`. Texto `Oxygen Regular 12px` `#1E3A8A`: **"Alterar o status do elenco atualiza o cadastro geral do jogador e não altera a disponibilidade de um jogo específico."** Desktop `37px` (1 linha na largura nova). Mobile `67px` (3 linhas). |
+| `SaveAlert` | Só depois de falha ao salvar | Dentro do cartão, depois da nota. O rodapé de botões não entra no cartão. `padding: 12px 14px`, `radius: 10px`, fill `#FEF2F2`, stroke `1px #FECACA`. Texto `Oxygen Regular 13px` `#991B1B`, `role="alert"`: **"Não foi possível salvar a alteração de status do elenco."** Desktop `42px`. Mobile `58px` (quebra em 2 linhas). |
+| `FormFooter` | Sempre, fora do cartão | Linha, `gap: 12px`, sem padding, altura `44px`, `16px` abaixo do cartão, botões alinhados à direita (`primaryAxisAlignItems: MAX`). `BtnCancelar`: `Button / Variant=Secondary` (`19:422`), rótulo **"Cancelar"**, `109×44`. `BtnSalvar`: `Button / Variant=Primary` (`19:420`), rótulo **"Salvar alteração"**, `156×44`. **"Tentar novamente"** mede `170×44`. |
 
 ### O que cada frame mostra
 
@@ -178,7 +184,9 @@ Nos frames de Indisponível, erro de validação, erro de salvamento e salvando 
 
 ### PNGs
 
-Exportados do Figma para `docs/design/screens/exports/elenco-ajustar-status/`. `@1x` é o tamanho do frame. `@2x` é export do Figma com escala 2.
+Os arquivos em `docs/design/screens/exports/elenco-ajustar-status/` são o export anterior, com o cartão a `640px` e os botões dentro do cartão. A cota mensal de leitura do Figma MCP no plano Starter esgotou de novo antes de um PNG novo ficar completo. Nenhum arquivo desta pasta foi substituído neste ajuste. As medidas vigentes são as desta seção, não as desses PNGs.
+
+`@1x` no disco (defasado):
 
 Os 12 frames têm `@1x`:
 
@@ -205,13 +213,13 @@ Os 12 frames têm `@1x`:
 - `M6-lesionado@2x.png` `780×1688` (`116:483`)
 - `M6-erro-validacao@2x.png` `780×1890` (`116:590`)
 
-Cinco frames ainda não têm PNG `@2x`. A cota mensal de leitura do Figma MCP no plano Starter esgotou durante o export em escala 2. As medidas continuam na tabela de estados:
+Cinco frames ainda não têm PNG `@2x`. Os `@2x` que existem também mostram o layout anterior. No layout atual, um export em escala 2 teria:
 
-- `D6-erro-validacao` (`116:525`), esperado `2880×1920`
-- `D6-erro-salvamento` (`116:632`), esperado `2880×1920`
-- `D6-salvando` (`116:739`), esperado `2880×1920`
-- `M6-erro-salvamento` (`116:697`), esperado `780×1966`
-- `M6-salvando` (`116:804`), esperado `780×1818`
+- `D6-erro-validacao` (`116:525`), `2880×1920`
+- `D6-erro-salvamento` (`116:632`), `2880×1920`
+- `D6-salvando` (`116:739`), `2880×1920`
+- `M6-erro-salvamento` (`116:697`), `780×1958`
+- `M6-salvando` (`116:804`), `780×1810`
 
 ---
 

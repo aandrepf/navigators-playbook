@@ -135,7 +135,7 @@ Alinhados ao dropdown `"Opções"` usado dentro de `"Datas"` em Orçamentos no I
   - `IndisponivelInjustificada` (`71:181`): `! Indisponível (Injustificada)` (`#FFEDD5` / borda sólida `#C2410C` / texto `#9A3412`);
   - `IndisponivelPendente` (`71:183`): `! Indisponível (Aguardando análise)` (`#EFF6FF` / borda tracejada `#2563EB` / texto `#1E40AF`).
 - **`Dialog/ReportUnavailability` (`71:234`)**: superfície `#FFFFFF` (`radius: 16px`, padding `24px`), `role="dialog"` / `aria-modal="true"`, alvos `>= 44×44px`.
-- **Alterar status do elenco deixou de ser modal.** `Dialog/EditRosterStatus` (`71:198`) permanece na biblioteca e **não** é o destino do botão. O staff abre a subpágina `/elenco/ajustar-status/:jogadorId` (spec em `docs/design/screens/elenco.md`). O formulário é a instância de `Form/EditRosterStatus` (`111:232`, `640px`, `#FFFFFF`, `radius: 16px`, padding `24px`, `gap: 16px`) dentro da seção `Elenco — Alterar status` (`111:272`). Voltar, cancelar e sucesso retornam a `/elenco`.
+- **Alterar status do elenco deixou de ser modal.** `Dialog/EditRosterStatus` (`71:198`) permanece na biblioteca e **não** é o destino do botão. O staff abre a subpágina `/elenco/ajustar-status/:jogadorId` (spec em `docs/design/screens/elenco.md`). O formulário é a instância de `Form/EditRosterStatus` (`111:232`) dentro da seção `Elenco — Alterar status` (`111:272`). `FormCard` (`139:651`) é o cartão branco (`#FFFFFF`, `radius: 16px`, padding `24px`, `gap: 16px`) e ocupa a largura útil inteira (`1124px` no desktop, `354px` no mobile) e a altura que sobra. `FormFooter` (`111:267`, Cancelar e Salvar) fica `16px` abaixo do cartão, fora do stroke. Voltar, cancelar e sucesso retornam a `/elenco`.
 
 ### 5.6. Shell Compartilhado (`AppShell` — Auditoria `D1`–`D3` e `M1`–`M4`)
 
