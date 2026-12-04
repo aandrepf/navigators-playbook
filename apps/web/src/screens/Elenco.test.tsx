@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
@@ -207,6 +207,7 @@ describe('Elenco', () => {
 
     expect(screen.getByText('A tela Elenco é exclusiva do staff.')).toBeInTheDocument()
     expect(screen.queryByText(/companheiros/i)).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /alterar status/i })).not.toBeInTheDocument()
   })
 
   it('shows blocked empty state for pending staff', async () => {
@@ -223,235 +224,19 @@ describe('Elenco', () => {
     })
   })
 
-  it('allows staff to edit player status to Lesionado with future return date and updates UI immediately', async () => {
+  it('links Alterar status to the player route and does not open a dialog', async () => {
     mockStaffSession()
-    const user = userEvent.setup()
-    let capturedBody: Record<string, unknown> | null = null
-
-    server.use(
-      http.patch('/roster/:playerId/status', async ({ params, request }) => {
-        capturedBody = (await request.json()) as Record<string, unknown>
-        const target = mockRosterPlayers.find((p) => p.id === params.playerId)!
-        return HttpResponse.json({
-          player: {
-            ...target,
-            rosterStatus: 'lesionado',
-            unavailabilityType: null,
-            unavailabilityReason: null,
-            expectedReturnAt: '2027-01-15T00:00:00.000Z',
-            note: 'Recuperação de estiramento muscular',
-          },
-        })
-      }),
-    )
 
     renderWithRouter(<Elenco />)
 
-    await waitFor(() => {
-      expect(screen.getByText('Rafael Costa')).toBeInTheDocument()
-    })
-
-    await user.click(screen.getByRole('button', { name: /alterar status de rafael costa/i }))
-
-    const dialog = screen.getByRole('dialog')
-    expect(within(dialog).getByRole('heading', { name: /alterar status do elenco/i })).toBeInTheDocument()
-
-    await user.click(within(dialog).getByLabelText(/status do elenco/i))
-    await user.click(within(dialog).getByRole('option', { name: 'Lesionado' }))
-
-    const dateInput = within(dialog).getByLabelText(/data prevista de retorno/i)
-    fireEvent.change(dateInput, { target: { value: '2027-01-15' } })
-
-    const noteTextarea = within(dialog).getByLabelText(/observação/i)
-    await user.clear(noteTextarea)
-    await user.type(noteTextarea, 'Recuperação de estiramento muscular')
-
-    await user.click(within(dialog).getByRole('button', { name: /salvar alteração/i }))
-
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    })
-
-    expect(capturedBody).toEqual({
-      rosterStatus: 'lesionado',
-      expectedReturnAt: '2027-01-15',
-      note: 'Recuperação de estiramento muscular',
-    })
-    expect(screen.getByRole('status')).toHaveTextContent(
-      /status do elenco de rafael costa atualizado para lesionado \(retorno previsto: 15\/01\/2027\)/i,
+    const link = await screen.findByRole('link', { name: /alterar status de rafael costa/i })
+    expect(link).toHaveAttribute('href', '/elenco/ajustar-status/roster-1')
+    expect(screen.getByRole('link', { name: /alterar status de diego almeida/i })).toHaveAttribute(
+      'href',
+      '/elenco/ajustar-status/roster-2',
     )
-    expect(
-      screen.getByText('Retorno: 15/01/2027 • Recuperação de estiramento muscular'),
-    ).toBeInTheDocument()
-  })
-
-  it('requires unavailabilityType when staff sets status to Indisponível and classifies pending player', async () => {
-    mockStaffSession()
-    const user = userEvent.setup()
-
-    renderWithRouter(<Elenco />)
-
-    await waitFor(() => {
-      expect(screen.getByText('Thiago Martins')).toBeInTheDocument()
-    })
-
-    // Thiago Martins está como Indisponível (Aguardando análise) com motivo informado
-    await user.click(screen.getByRole('button', { name: /alterar status de thiago martins/i }))
-
-    const dialog = screen.getByRole('dialog')
-    expect(within(dialog).getByText(/motivo informado pelo jogador/i)).toBeInTheDocument()
-    expect(within(dialog).getByText(/prova da faculdade no domingo/i)).toBeInTheDocument()
-
-    // Tentar salvar sem classificar Justificada / Injustificada mantém o modal aberto com alerta
-    await user.click(within(dialog).getByRole('button', { name: /salvar alteração/i }))
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent(/justificada ou injustificada/i)
-    expect(screen.getByRole('dialog')).toBeInTheDocument()
-
-    // Classifica como Injustificada e salva
-    await user.click(within(dialog).getByLabelText(/tipo de indisponibilidade/i))
-    await user.click(within(dialog).getByRole('option', { name: 'Injustificada' }))
-    await user.type(within(dialog).getByLabelText(/observação/i), 'Suspensão por ausência sem aviso')
-    await user.click(within(dialog).getByRole('button', { name: /salvar alteração/i }))
-
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    })
-
-    expect(screen.getByText('Indisponível (Injustificada)')).toBeInTheDocument()
-    expect(screen.getByText(/suspensão por ausência sem aviso/i)).toBeInTheDocument()
-  })
-
-  it('keeps dialog open with alert when return date is in the past or API fails', async () => {
-    mockStaffSession()
-    const user = userEvent.setup()
-
-    renderWithRouter(<Elenco />)
-
-    await waitFor(() => {
-      expect(screen.getByText('Diego Almeida')).toBeInTheDocument()
-    })
-
-    await user.click(screen.getByRole('button', { name: /alterar status de diego almeida/i }))
-
-    const dialog = screen.getByRole('dialog')
-    const dateInput = within(dialog).getByLabelText(/data prevista de retorno/i)
-    fireEvent.change(dateInput, { target: { value: '2020-01-01' } })
-
-    await user.click(within(dialog).getByRole('button', { name: /salvar alteração/i }))
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent(/não pode estar no passado/i)
-    expect(screen.getByRole('dialog')).toBeInTheDocument()
-
-    // Corrige a data, mas força erro 500 na API
-    server.use(
-      http.patch('/roster/:playerId/status', () => {
-        return HttpResponse.json(
-          { error: 'Não foi possível salvar a alteração de status do elenco.' },
-          { status: 500 },
-        )
-      }),
-    )
-
-    fireEvent.change(dateInput, { target: { value: '2027-02-10' } })
-    await user.click(within(dialog).getByRole('button', { name: /salvar alteração/i }))
-
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      /não foi possível salvar a alteração de status do elenco/i,
-    )
-    expect(screen.getByRole('dialog')).toBeInTheDocument()
-  })
-
-  it('sends expectedUnavailabilityReason and handles 409 conflict by keeping dialog open and refreshing player reason', async () => {
-    mockStaffSession()
-    const user = userEvent.setup()
-    const capturedPayloads: Array<Record<string, unknown>> = []
-    let rosterFetchCount = 0
-
-    server.use(
-      http.get('/roster', () => {
-        rosterFetchCount += 1
-        const updatedList =
-          rosterFetchCount >= 2
-            ? mockRosterPlayers.map((player) =>
-                player.id === 'roster-5'
-                  ? { ...player, unavailabilityReason: 'Prova reagendada para segunda-feira' }
-                  : player,
-              )
-            : mockRosterPlayers
-        return HttpResponse.json({ players: updatedList })
-      }),
-      http.patch('/roster/:playerId/status', async ({ params, request }) => {
-        const body = (await request.json()) as Record<string, unknown>
-        capturedPayloads.push(body)
-
-        if (capturedPayloads.length === 1) {
-          return HttpResponse.json(
-            {
-              error:
-                'O jogador atualizou o motivo enquanto você revisava. Revise o novo texto antes de classificar.',
-            },
-            { status: 409 },
-          )
-        }
-
-        const target = mockRosterPlayers.find((p) => p.id === params.playerId)!
-        return HttpResponse.json({
-          player: {
-            ...target,
-            rosterStatus: 'indisponivel',
-            unavailabilityType: 'justificada',
-            unavailabilityReason: 'Prova reagendada para segunda-feira',
-            note: 'Revisado e aprovado',
-          },
-        })
-      }),
-    )
-
-    renderWithRouter(<Elenco />)
-
-    await waitFor(() => {
-      expect(screen.getByText('Thiago Martins')).toBeInTheDocument()
-    })
-
-    await user.click(screen.getByRole('button', { name: /alterar status de thiago martins/i }))
-
-    const dialog = screen.getByRole('dialog')
-    expect(within(dialog).getByText(/prova da faculdade no domingo/i)).toBeInTheDocument()
-
-    await user.click(within(dialog).getByLabelText(/tipo de indisponibilidade/i))
-    await user.click(within(dialog).getByRole('option', { name: 'Justificada' }))
-    await user.type(within(dialog).getByLabelText(/observação/i), 'Revisado e aprovado')
-    await user.click(within(dialog).getByRole('button', { name: /salvar alteração/i }))
-
-    // 409 mantém o modal aberto com alerta e recarrega o novo motivo informado pelo jogador
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      /o jogador atualizou o motivo enquanto você revisava/i,
-    )
-    expect(screen.getByRole('dialog')).toBeInTheDocument()
-    expect(
-      await within(dialog).findByText(/prova reagendada para segunda-feira/i),
-    ).toBeInTheDocument()
-    expect(capturedPayloads[0]).toMatchObject({
-      rosterStatus: 'indisponivel',
-      unavailabilityType: 'justificada',
-      expectedUnavailabilityReason: 'Prova da faculdade no domingo',
-    })
-
-    // Após conferir o novo motivo, o staff consegue salvar normalmente com o expected atualizado
-    await user.click(within(dialog).getByRole('button', { name: /salvar alteração/i }))
-
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    })
-
-    expect(capturedPayloads[1]).toMatchObject({
-      rosterStatus: 'indisponivel',
-      unavailabilityType: 'justificada',
-      expectedUnavailabilityReason: 'Prova reagendada para segunda-feira',
-      note: 'Revisado e aprovado',
-    })
-    expect(screen.getByRole('status')).toHaveTextContent(
-      /status do elenco de thiago martins atualizado para indisponível \(justificada\)/i,
-    )
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /alterar status/i })).not.toBeInTheDocument()
   })
 
   it('renders Figma D1/M4 row-cards with inline micro-labels and all context composition rules without avatar, email or table header', async () => {

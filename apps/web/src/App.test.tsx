@@ -459,10 +459,13 @@ describe('Design system data-slot', () => {
     })
 
     const iconGlyphs = /[\u2713\u2715\u002B\u271A\u2795\u26A0\u21BB\u2191\u2193\u2190\u2192\u1F514]/u
-    const buttons = screen.getAllByRole('button')
-    expect(buttons.length).toBeGreaterThan(0)
-    for (const button of buttons) {
-      expect(button.textContent).not.toMatch(iconGlyphs)
+    const controls = [
+      ...screen.queryAllByRole('button'),
+      ...screen.getAllByRole('link', { name: /alterar status/i }),
+    ]
+    expect(controls.length).toBeGreaterThan(0)
+    for (const control of controls) {
+      expect(control.textContent).not.toMatch(iconGlyphs)
     }
   })
 
