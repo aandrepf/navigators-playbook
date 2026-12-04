@@ -135,3 +135,24 @@ Alinhados ao dropdown `"Opções"` usado dentro de `"Datas"` em Orçamentos no I
   - `IndisponivelInjustificada` (`71:181`): `! Indisponível (Injustificada)` (`#FFEDD5` / borda sólida `#C2410C` / texto `#9A3412`);
   - `IndisponivelPendente` (`71:183`): `! Indisponível (Aguardando análise)` (`#EFF6FF` / borda tracejada `#2563EB` / texto `#1E40AF`).
 - **Diálogos Card 05 (`Dialog/EditRosterStatus` `71:198` e `Dialog/ReportUnavailability` `71:234`)**: superfícies `#FFFFFF` (`radius: 16px`, padding `24px`) compostas por instâncias de `Input/Dropdown`, `Input/TextField`, `Input/Textarea` e `Button` (`Secondary` + `Primary`), mantendo alvos `>= 44×44px` e `role="dialog"`/`aria-modal="true"`.
+
+### 5.6. Shell Compartilhado (`AppShell` — Auditoria `D1`–`D3` e `M1`–`M4`)
+
+Extraído ao vivo da sessão do Figma **`Navs Playbook`** (`6Ix8cUX0Xaj2Q44w7A1YQC`, página `0:1`) em `2026-12-03` (sem alterações no canvas), consolidando os tokens exatos do shell compartilhado entre todas as telas:
+
+- **Fundo da página (canvas)**: `#EEF1F4` (`opacity: 1`) em todos os frames (`D1`–`D3`, `M1`–`M4`).
+- **Sidebar Desktop (`D1` `2:1225`, `D2` `2:1404`, `D3` `26:370`) — Consistente nos 3 frames**:
+  - Container: `220×960`, fundo `#F5F7F9`, sem borda (`strokes: []`), sombra direita `2px 0 8px rgba(15, 23, 42, 0.07)`, `padding: 28px 18px`, `gap: 24px`, `justify-content: space-between`. *(Ao entrar em `/perfil`, colapsa para `~75px` conforme §5.3.)*
+  - `Brand` (`184×32`, `pad: 0 6px`, `gap: 10px`): `NavigatorsMark` `32×32`, `r: 9px`, `#0F2D52`, `"N"` `Oxygen Bold 16px #FFFFFF` + `"Navigators"` `Oxygen Bold 18px`, `ls: -1%`, `#0F2D52`.
+  - Grupos (`CAMPO`, `TIME` [exclusivo staff], `CONTA`): `GroupHeader` (`pad: 0 10px`, `gap: 6px`), rótulo `Oxygen Bold 11px`, `ls: 4%`, `#6B7280` + `Divider` `164×1px` `#E5E9EC`.
+  - `NavItem` (`184×44px`, `r: 13px`, `pad: 10px 14px`, `gap: 8px`): ícone Lucide `20×20` (`stroke-width: 1.5px`) + rótulo `Oxygen 14px`. Ativo: `#0F2D52` fill + `#FFFFFF Bold`; inativo: transparente + `#374151 Regular`.
+  - `UserFooter` (`184×52px`, `r: 13px`, `pad: 10px 12px`, `gap: 10px`, `SPACE_BETWEEN`): `Avatar` `32×32` `r: 99px` `#E0ECFF` + iniciais `12px Bold #0F2D52`, nome `13px Bold #111827`, papel `12px Regular #6B7280`.
+  - **Micro-divergência cross-frame**: `D1` (`2:1257`) exibe `ChevronIndicator` (`"▸"`, `2:2424`, `14px Bold #0F2D52`) no lado direito do `UserFooter`, enquanto `D2` (`2:1430`) e `D3` (`26:411`) omitem `"▸"` (usuário já está em Perfil). Prevalece exibir `"▸"` quando o footer aciona navegação/menu fora de `/perfil`.
+- **TopBar Mobile (`M4` `2:1978` vs `M1` `2:2671` / `M2` `2:2730` vs `M3` `26:522`) — Divergência cross-frame mapeada**:
+  - `M4` (Elenco, `2:1978`): `390×56px`, `#F5F7F9`, `pad: 12px 20px`, sem borda e sem sombra; esquerda `Brand` (`NavigatorsMark` `28×28 r=8` + `"Navigators"` `16px Bold -1%`); direita **`Avatar` (`32×32` `r=99` `#E0ECFF` / `#0F2D52`)**.
+  - `M1`/`M2` (Meu Perfil, `2:2671`/`2:2730`): `390×64px`, `#F5F7F9`, `pad: 14px 20px`, sem borda, sombra `0 2px 6px rgba(15, 23, 42, 0.08)`; esquerda `Brand` (`30×30` + `"Navigators"`); direita **`MenuToggleBtn (☰)` (`44×44`)** para abrir `M2-Menu`.
+  - `M3` (Aparência, `26:522`, instância de `Nav/MobileTopbar` `19:580`): `390×64px`, `#F5F7F9`, `pad: 10px 12px 10px 16px`, borda `1px #E5E7EB`, sem sombra; esquerda `NavigatorsMark` `30×30` + título contextual `"Aparência"`; direita **`MenuToggleBtn` (`44×44`)**.
+  - **Regra de precedência (`AppShell`)**: superfície `#F5F7F9` única (`56px` em `M4` ou `64px` unificado), mantendo **`Brand` + `Avatar` (`32×32`)** nas telas operacionais (`Home`, `Evento`, `Playbook`, `Jogo`, `Elenco` — padrão `M4`) e trocando o slot direito pelo **`MenuToggleBtn (☰)` (`44×44`)** exclusivamente nas sub-rotas de **`/perfil/*`** (`M1`/`M2`/`M3`) para acionar o drawer de conta `M2-Menu`.
+- **BottomNav Mobile (`M1` `19:111`, `M2` `19:137`, `M3` `26:593`, `M4` `2:2071`) — 100% consistente nos 4 frames**:
+  - Container: `390×64px` (`+ env(safe-area-inset-bottom)` no web), fundo `#F5F7F9`, sem borda, sombra superior `0 -2px 8px rgba(15, 23, 42, 0.07)`, `pad: 8px 10px 12px 10px`, `gap: 4px`.
+  - Abas (`NavTab`): **somente ícone (`0` textos visíveis)**, Lucide `24×24` (`stroke-width: 1.8px`), `h: 44px`, `r: 13px`, `pad: 8px 6px`, largura `71px` (Jogador, 5 abas) / `58px` (Staff, 6 abas). Ativa: `#0F2D52` fill + `#FFFFFF`; inativa: transparente + `#374151`. Nome acessível obrigatório via `aria-label` / `sr-only`.
