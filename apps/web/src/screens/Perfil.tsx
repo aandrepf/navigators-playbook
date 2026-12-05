@@ -707,27 +707,26 @@ export function Perfil() {
                       </div>
                     ) : (
                       <div className="badge-row" aria-label="Status de validação das posições">
-                        {user.positions.map((item) => (
-                          <Badge
-                            key={`${item.unit}-${item.position}`}
-                            variant={
-                              item.approvalState === 'aprovada' ? 'available' : 'unavailable'
-                            }
-                            className={
-                              item.approvalState === 'aprovada'
-                                ? 'position-pill--approved'
-                                : 'position-pill--pending'
-                            }
-                          >
-                            {item.approvalState === 'aprovada' ? (
-                              `✓ ${item.position} — Aprovada`
-                            ) : (
+                        {user.positions.map((item) =>
+                          item.approvalState === 'aprovada' ? (
+                            <span
+                              key={`${item.unit}-${item.position}`}
+                              className="roster-row__positions-text"
+                            >
+                              {item.position}
+                            </span>
+                          ) : (
+                            <Badge
+                              key={`${item.unit}-${item.position}`}
+                              variant="unavailable"
+                              className="position-pill--pending"
+                            >
                               <PendingClockLabel tone="position" label="Aguardando validação">
                                 {item.position}
                               </PendingClockLabel>
-                            )}
-                          </Badge>
-                        ))}
+                            </Badge>
+                          ),
+                        )}
                       </div>
                     )}
 

@@ -65,7 +65,10 @@ describe('Elenco', () => {
       'aria-label',
       'Aguardando validação',
     )
-    expect(rafaelPositions?.children[1]).toHaveTextContent('WR')
+    expect(rafaelPositions?.children[1]).toHaveTextContent(/^WR$/)
+    expect(rafaelPositions?.children[1]).toHaveClass('roster-row__positions-text')
+    expect(rafaelPositions?.children[1]?.closest('[data-slot="badge"]')).toBeNull()
+    expect(rafaelPositions?.querySelector('.position-pill--approved')).toBeNull()
     expect(rafaelPositions?.children[0]).toHaveClass('position-pill--pending')
     const diegoRow = screen.getByText('Diego Almeida').closest('article')
     expect(diegoRow).toHaveAttribute('data-pending-positions', 'false')
@@ -362,7 +365,10 @@ describe('Elenco', () => {
     const rowPendente = rows[1] as HTMLElement
     expect(within(rowPendente).getByText('Motivo (enviado pelo jogador)')).toBeInTheDocument()
     expect(within(rowPendente).getByText('Compromisso familiar — em análise')).toBeInTheDocument()
-    expect(within(rowPendente).getByText('WR, CB')).toBeInTheDocument()
+    const approvedPositions = within(rowPendente).getByText('WR, CB')
+    expect(approvedPositions).toHaveClass('roster-row__positions-text')
+    expect(approvedPositions.closest('[data-slot="badge"]')).toBeNull()
+    expect(rowPendente.querySelector('.position-pill--approved')).toBeNull()
     expect(rowPendente).toHaveAttribute('data-long-badge', 'true')
     expect(rowPendente).toHaveAttribute('data-pending-positions', 'false')
     const pendingClock = within(rowPendente).getByRole('img', { name: 'Aguardando análise' })

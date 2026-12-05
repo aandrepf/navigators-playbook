@@ -494,11 +494,17 @@ describe('Perfil', () => {
     renderWithAuth(<Perfil />, { route: '/perfil' })
 
     await waitFor(() => {
-      expect(screen.getByText('✓ WR — Aprovada')).toBeInTheDocument()
+      expect(
+        within(screen.getByLabelText('Status de validação das posições')).getByText(/^WR$/),
+      ).toBeInTheDocument()
     })
     const positionRow = screen.getByLabelText('Status de validação das posições')
     expect(positionRow).toHaveClass('badge-row')
-    expect(within(positionRow).getByText('✓ WR — Aprovada')).toBeInTheDocument()
+    const approvedPosition = within(positionRow).getByText(/^WR$/)
+    expect(approvedPosition).toHaveClass('roster-row__positions-text')
+    expect(approvedPosition.closest('[data-slot="badge"]')).toBeNull()
+    expect(positionRow.querySelector('.position-pill--approved')).toBeNull()
+    expect(positionRow).not.toHaveTextContent(/Aprovada|✓/)
 
     // Verifica que ProfileExternalSaveRow está fora do ProfileMainContainer
     const mainCard = screen.getByTestId('profile-main-container')
@@ -518,6 +524,11 @@ describe('Perfil', () => {
     })
 
     expect(capturedBody).toEqual({ positions: ['WR', 'CB'] })
+    const savedRow = screen.getByLabelText('Status de validação das posições')
+    const approvedAfterSave = within(savedRow).getByText(/^WR$/)
+    expect(approvedAfterSave).toHaveClass('roster-row__positions-text')
+    expect(approvedAfterSave.closest('[data-slot="badge"]')).toBeNull()
+    expect(savedRow.querySelector('.position-pill--approved')).toBeNull()
     const pendingPosition = screen.getByRole('img', { name: 'Aguardando validação' })
     expect(pendingPosition).toHaveAttribute('data-icon', 'clock')
     expect(pendingPosition.closest('.position-pill--pending')).toHaveTextContent(/^CB$/)
