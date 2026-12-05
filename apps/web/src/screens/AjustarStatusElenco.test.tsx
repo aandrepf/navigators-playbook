@@ -74,7 +74,9 @@ describe('AjustarStatusElenco', () => {
     renderRoster('/elenco/ajustar-status/roster-5')
 
     expect(await screen.findByText('Thiago Martins • Ofensiva (TE)')).toBeInTheDocument()
-    expect(screen.getByText('Indisponível (Aguardando análise)')).toBeInTheDocument()
+    const pendingClock = screen.getByRole('img', { name: 'Aguardando análise' })
+    expect(pendingClock).toHaveAttribute('data-icon', 'clock')
+    expect(pendingClock.closest('[data-slot="badge"]')).toHaveTextContent(/^Indisponível$/)
     expect(screen.getByText('Motivo informado pelo jogador')).toBeInTheDocument()
     expect(screen.getByText('Prova da faculdade no domingo')).toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: /tipo de indisponibilidade/i })).toHaveTextContent(
@@ -271,7 +273,10 @@ describe('AjustarStatusElenco', () => {
     )
     expect(screen.getByRole('heading', { name: 'Alterar status do elenco' })).toBeInTheDocument()
     expect(await screen.findByText('Prova reagendada para segunda-feira')).toBeInTheDocument()
-    expect(screen.getByText('Indisponível (Aguardando análise)')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Aguardando análise' })).toHaveAttribute(
+      'data-icon',
+      'clock',
+    )
     expect(captured[0]).toMatchObject({
       rosterStatus: 'indisponivel',
       unavailabilityType: 'justificada',

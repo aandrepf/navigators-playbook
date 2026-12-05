@@ -280,6 +280,55 @@ export function InfoIcon({ size = 18, strokeWidth = 1.75, className = 'nav-icon'
   )
 }
 
+export function ClockIcon({
+  size = 16,
+  strokeWidth = 1.5,
+  label,
+  tone,
+}: IconProps & { label: string; tone: 'status' | 'position' }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      role="img"
+      aria-label={label}
+      data-slot="icon"
+      data-icon="clock"
+      className={
+        tone === 'position'
+          ? 'pending-clock pending-clock--position'
+          : 'pending-clock pending-clock--status'
+      }
+    >
+      <circle cx="12" cy="12" r="10" />
+      <polyline points="12 6 12 12 16 14" />
+    </svg>
+  )
+}
+
+export function PendingClockLabel({
+  children,
+  tone,
+  label,
+}: {
+  children: React.ReactNode
+  tone: 'status' | 'position'
+  label: string
+}) {
+  return (
+    <span className="pending-label">
+      <span className="pending-label__text">{children}</span>
+      <ClockIcon tone={tone} label={label} />
+    </span>
+  )
+}
+
 export function AlertCircleIcon({
   size = 20,
   strokeWidth = 1.75,

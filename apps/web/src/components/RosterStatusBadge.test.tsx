@@ -27,14 +27,30 @@ describe('RosterStatusBadge', () => {
     expectPlainPill(badge, label)
   })
 
-  it('renders Indisponível (Aguardando análise) when unavailabilityType is null or omitted', () => {
-    render(<RosterStatusBadge status="indisponivel" unavailabilityType={null} />)
+  it('renders Indisponível with a clock when unavailabilityType is null or omitted', () => {
+    const { rerender } = render(
+      <RosterStatusBadge status="indisponivel" unavailabilityType={null} />,
+    )
 
-    const badge = screen.getByText('Indisponível (Aguardando análise)')
-    expect(badge).toHaveAttribute('data-slot', 'badge')
-    expect(badge).toHaveAttribute('data-variant', 'unavailable')
-    expect(badge).toHaveAttribute('data-subvariant', 'pendente')
-    expectPlainPill(badge, 'Indisponível (Aguardando análise)')
+    const expectPendingClock = () => {
+      const clock = screen.getByRole('img', { name: 'Aguardando análise' })
+      const badge = clock.closest('[data-slot="badge"]')
+      expect(badge).toHaveAttribute('data-variant', 'unavailable')
+      expect(badge).toHaveAttribute('data-subvariant', 'pendente')
+      expect(badge).toHaveTextContent(/^Indisponível$/)
+      expect(badge?.textContent ?? '').not.toMatch(/Aguardando análise/)
+      expect(clock).toHaveAttribute('data-icon', 'clock')
+      expect(clock).toHaveAttribute('aria-label', 'Aguardando análise')
+      expect(clock).toHaveAttribute('width', '16')
+      expect(clock).toHaveAttribute('height', '16')
+      expect(clock).toHaveAttribute('stroke-width', '1.5')
+      expect(clock).toHaveClass('pending-clock--status')
+      expect(badge?.querySelector('.pending-label')).toBeInTheDocument()
+    }
+
+    expectPendingClock()
+    rerender(<RosterStatusBadge status="indisponivel" />)
+    expectPendingClock()
   })
 
   it('renders Indisponível (Justificada) when unavailabilityType is justificada', () => {

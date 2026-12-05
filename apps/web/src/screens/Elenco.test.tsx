@@ -56,12 +56,15 @@ describe('Elenco', () => {
       screen.getByText('Retorno: 15/12/2026 • Entorse no tornozelo esquerdo em fisioterapia'),
     ).toBeInTheDocument()
     expect(screen.getByText('Viagem a trabalho até sexta-feira')).toBeInTheDocument()
-    expect(screen.getByText('CB — Aguardando validação')).toBeInTheDocument()
     const rafaelRow = screen.getByText('Rafael Costa').closest('article')
     expect(rafaelRow).toHaveAttribute('data-pending-positions', 'true')
     expect(rafaelRow).toHaveAttribute('data-long-badge', 'false')
     const rafaelPositions = rafaelRow?.querySelector('.roster-row__positions-value')
-    expect(rafaelPositions?.children[0]).toHaveTextContent('CB — Aguardando validação')
+    expect(rafaelPositions?.children[0]).toHaveTextContent(/^CB$/)
+    expect(rafaelPositions?.children[0]?.querySelector('[data-icon="clock"]')).toHaveAttribute(
+      'aria-label',
+      'Aguardando validação',
+    )
     expect(rafaelPositions?.children[1]).toHaveTextContent('WR')
     expect(rafaelPositions?.children[0]).toHaveClass('position-pill--pending')
     const diegoRow = screen.getByText('Diego Almeida').closest('article')
@@ -101,7 +104,7 @@ describe('Elenco', () => {
 
     // Filtrar por posição QB e por subtipo Indisponível — Aguardando análise
     await user.click(screen.getByLabelText('Status do elenco'))
-    await user.click(screen.getByRole('option', { name: 'Indisponível — Aguardando análise' }))
+    await user.click(screen.getByRole('option', { name: /indisponível\s*aguardando análise/i }))
 
     await waitFor(() => {
       expect(screen.getByText('Thiago Martins')).toBeInTheDocument()
@@ -362,7 +365,9 @@ describe('Elenco', () => {
     expect(within(rowPendente).getByText('WR, CB')).toBeInTheDocument()
     expect(rowPendente).toHaveAttribute('data-long-badge', 'true')
     expect(rowPendente).toHaveAttribute('data-pending-positions', 'false')
-    expect(within(rowPendente).getByText('Indisponível (Aguardando análise)')).toBeInTheDocument()
+    const pendingClock = within(rowPendente).getByRole('img', { name: 'Aguardando análise' })
+    expect(pendingClock).toHaveAttribute('data-icon', 'clock')
+    expect(pendingClock.closest('[data-slot="badge"]')).toHaveTextContent(/^Indisponível$/)
 
     // 3. Motivo + observação simultâneos -> exibe ambos sem ocultar o motivo do jogador
     const rowCombinado = rows[2] as HTMLElement

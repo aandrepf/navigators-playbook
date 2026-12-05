@@ -7,7 +7,7 @@ import { LoadingState } from '../components/LoadingState'
 import { ErrorState } from '../components/ErrorState'
 import { EmptyState } from '../components/EmptyState'
 import { RosterStatusBadge } from '../components/RosterStatusBadge'
-import { SearchIcon } from '../components/NavIcons'
+import { PendingClockLabel, SearchIcon } from '../components/NavIcons'
 import { Badge, Input, Select } from '../components/ui'
 import { ROSTER_STATUS_ANNOUNCEMENT_KEY } from './rosterStatusEdit'
 
@@ -49,7 +49,14 @@ const STATUS_FILTER_OPTIONS = [
   { value: 'indisponivel', label: 'Indisponível (todos)' },
   { value: 'indisponivel:justificada', label: 'Indisponível — Justificada' },
   { value: 'indisponivel:injustificada', label: 'Indisponível — Injustificada' },
-  { value: 'indisponivel:pendente', label: 'Indisponível — Aguardando análise' },
+  {
+    value: 'indisponivel:pendente',
+    label: (
+      <PendingClockLabel tone="status" label="Aguardando análise">
+        Indisponível
+      </PendingClockLabel>
+    ),
+  },
   { value: 'lesionado', label: 'Lesionado' },
   { value: 'reformado', label: 'Reformado' },
 ]
@@ -462,7 +469,9 @@ export function Elenco() {
                             variant="unavailable"
                             className="position-pill--pending"
                           >
-                            {pos.position} — Aguardando validação
+                            <PendingClockLabel tone="position" label="Aguardando validação">
+                              {pos.position}
+                            </PendingClockLabel>
                           </Badge>
                         ))}
                         {approvedPositionsText && (

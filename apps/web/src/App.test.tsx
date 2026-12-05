@@ -380,7 +380,12 @@ describe('Design system data-slot', () => {
     const badges = document.querySelectorAll('[data-slot="badge"]')
     expect(badges.length).toBeGreaterThan(0)
     expect(Array.from(badges).some((b) => b.classList.contains('position-pill--pending'))).toBe(true)
-    expect(screen.getByText('CB — Aguardando validação')).toBeInTheDocument()
+    const pendingPill = document.querySelector('.position-pill--pending')
+    expect(pendingPill).toHaveTextContent(/^CB$/)
+    expect(pendingPill?.querySelector('[data-icon="clock"]')).toHaveAttribute(
+      'aria-label',
+      'Aguardando validação',
+    )
     expect(Array.from(badges).some((b) => b.getAttribute('data-variant') === 'available')).toBe(true)
   })
 

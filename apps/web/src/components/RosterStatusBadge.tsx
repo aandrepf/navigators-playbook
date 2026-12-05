@@ -1,4 +1,6 @@
+import type { ReactNode } from 'react'
 import type { UnavailabilityType } from '../api/client'
+import { PendingClockLabel } from './NavIcons'
 import { Badge, type BadgeProps } from './ui'
 
 export type RosterStatus =
@@ -17,14 +19,18 @@ const STATUS_CONFIG: Record<
   reformado: { label: 'Reformado', variant: 'retired' },
 }
 
-function getUnavailabilityLabel(unavailabilityType?: UnavailabilityType | null): string {
+function getUnavailabilityLabel(unavailabilityType?: UnavailabilityType | null): ReactNode {
   if (unavailabilityType === 'justificada') {
     return 'Indisponível (Justificada)'
   }
   if (unavailabilityType === 'injustificada') {
     return 'Indisponível (Injustificada)'
   }
-  return 'Indisponível (Aguardando análise)'
+  return (
+    <PendingClockLabel tone="status" label="Aguardando análise">
+      Indisponível
+    </PendingClockLabel>
+  )
 }
 
 export function RosterStatusBadge({

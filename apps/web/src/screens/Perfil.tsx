@@ -19,6 +19,7 @@ import {
   ChevronRightIcon,
   InfoIcon,
   NavigatorsMark,
+  PendingClockLabel,
   ThemeModeIcon,
 } from '../components/NavIcons'
 import { useProfileMenu } from '../components/ProfileMenuContext'
@@ -718,9 +719,13 @@ export function Perfil() {
                                 : 'position-pill--pending'
                             }
                           >
-                            {item.approvalState === 'aprovada'
-                              ? `✓ ${item.position} — Aprovada`
-                              : `${item.position} — Aguardando validação`}
+                            {item.approvalState === 'aprovada' ? (
+                              `✓ ${item.position} — Aprovada`
+                            ) : (
+                              <PendingClockLabel tone="position" label="Aguardando validação">
+                                {item.position}
+                              </PendingClockLabel>
+                            )}
                           </Badge>
                         ))}
                       </div>
@@ -1144,9 +1149,13 @@ export function Perfil() {
                   <InfoIcon size={18} className="profile-callout__icon" />
                   <p className="profile-callout__body">
                     Ao enviar, seu status passa para{' '}
-                    <strong>Indisponível (Aguardando análise)</strong> até que o staff classifique
-                    como <strong>Justificada</strong> ou <strong>Injustificada</strong>. Apenas
-                    você e o staff podem visualizar o motivo.
+                    <strong>
+                      <PendingClockLabel tone="status" label="Aguardando análise">
+                        Indisponível
+                      </PendingClockLabel>
+                    </strong>{' '}
+                    até que o staff classifique como <strong>Justificada</strong> ou{' '}
+                    <strong>Injustificada</strong>. Apenas você e o staff podem visualizar o motivo.
                   </p>
                 </div>
               </div>

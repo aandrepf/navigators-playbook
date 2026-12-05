@@ -2480,6 +2480,42 @@ a.ui-btn[aria-disabled='true'] {
   text-overflow: clip;
 }
 
+.pending-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ui-dropdown__value:has(.pending-label) {
+  display: flex;
+  align-items: center;
+}
+
+.ui-dropdown__value .pending-label {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ui-dropdown__value .pending-label__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pending-clock {
+  display: block;
+  flex: 0 0 auto;
+}
+
+.pending-clock--status {
+  color: #1e40af;
+}
+
+.pending-clock--position {
+  color: #92400e;
+}
+
 /* Input, Textarea & Select (InvoiceXpress style: h=44, r=12, pad 10px 20px, Oxygen 400) */
 .ui-input,
 .ui-textarea,

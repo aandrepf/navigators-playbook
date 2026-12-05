@@ -253,6 +253,12 @@ describe('Perfil', () => {
     expect(
       within(dialog).getByRole('heading', { name: /informar indisponibilidade/i }),
     ).toBeInTheDocument()
+    expect(within(dialog).getByText(/até que o staff classifique/i)).toBeInTheDocument()
+    expect(within(dialog).getByRole('img', { name: 'Aguardando análise' })).toHaveAttribute(
+      'data-icon',
+      'clock',
+    )
+    expect(within(dialog).queryByText('Indisponível (Aguardando análise)')).not.toBeInTheDocument()
 
     // Validação de motivo vazio
     await user.click(within(dialog).getByRole('button', { name: /enviar indisponibilidade/i }))
@@ -272,7 +278,9 @@ describe('Perfil', () => {
     })
 
     expect(capturedReason).toBe('Viagem profissional até sexta-feira')
-    expect(screen.getByText('Indisponível (Aguardando análise)')).toBeInTheDocument()
+    expect(
+      screen.getByRole('img', { name: 'Aguardando análise' }).closest('[data-slot="badge"]'),
+    ).toHaveTextContent(/^Indisponível$/)
     expect(screen.getByText(/viagem profissional até sexta-feira/i)).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent(/indisponibilidade enviada/i)
   })
@@ -335,7 +343,9 @@ describe('Perfil', () => {
     })
 
     expect(capturedReason).toBe('Prova da faculdade reagendada para segunda')
-    expect(screen.getByText('Indisponível (Aguardando análise)')).toBeInTheDocument()
+    expect(
+      screen.getByRole('img', { name: 'Aguardando análise' }).closest('[data-slot="badge"]'),
+    ).toHaveTextContent(/^Indisponível$/)
     expect(screen.getByText(/prova da faculdade reagendada para segunda/i)).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent(
       /motivo da indisponibilidade atualizado\. seu status segue aguardando análise do staff\./i,
@@ -508,7 +518,9 @@ describe('Perfil', () => {
     })
 
     expect(capturedBody).toEqual({ positions: ['WR', 'CB'] })
-    expect(screen.getByText(/CB — Aguardando validação/i)).toBeInTheDocument()
+    const pendingPosition = screen.getByRole('img', { name: 'Aguardando validação' })
+    expect(pendingPosition).toHaveAttribute('data-icon', 'clock')
+    expect(pendingPosition.closest('.position-pill--pending')).toHaveTextContent(/^CB$/)
     expect(screen.getByText('DEFESA')).toBeInTheDocument()
   })
 
