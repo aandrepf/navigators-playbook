@@ -379,7 +379,8 @@ describe('Design system data-slot', () => {
 
     const badges = document.querySelectorAll('[data-slot="badge"]')
     expect(badges.length).toBeGreaterThan(0)
-    expect(Array.from(badges).some((b) => b.getAttribute('data-variant') === 'position')).toBe(true)
+    expect(Array.from(badges).some((b) => b.classList.contains('position-pill--pending'))).toBe(true)
+    expect(screen.getByText('CB — Aguardando validação')).toBeInTheDocument()
     expect(Array.from(badges).some((b) => b.getAttribute('data-variant') === 'available')).toBe(true)
   })
 
@@ -424,11 +425,14 @@ describe('Design system data-slot', () => {
       expect(screen.getByRole('heading', { name: /elenco/i })).toBeInTheDocument()
     })
 
-    const iconGlyphs = /[\u2713\u2715\u0021\u2605\u23F3\u{1F4F2}\u2694\u{1F6E1}\u{1F9B6}\u002B\u2014]/u
+    const iconGlyphs = /[\u2713\u2715\u0021\u2605\u23F3\u{1F4F2}\u2694\u{1F6E1}\u{1F9B6}\u002B]/u
     const allBadges = document.querySelectorAll('[data-slot="badge"]')
     expect(allBadges.length).toBeGreaterThan(0)
     for (const badge of Array.from(allBadges)) {
       expect(badge.textContent).not.toMatch(iconGlyphs)
+      if (!badge.classList.contains('position-pill--pending') && !badge.classList.contains('position-pill--approved')) {
+        expect(badge.textContent).not.toMatch(/\u2014/u)
+      }
     }
   })
 

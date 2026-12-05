@@ -486,6 +486,9 @@ describe('Perfil', () => {
     await waitFor(() => {
       expect(screen.getByText('✓ WR — Aprovada')).toBeInTheDocument()
     })
+    const positionRow = screen.getByLabelText('Status de validação das posições')
+    expect(positionRow).toHaveClass('badge-row')
+    expect(within(positionRow).getByText('✓ WR — Aprovada')).toBeInTheDocument()
 
     // Verifica que ProfileExternalSaveRow está fora do ProfileMainContainer
     const mainCard = screen.getByTestId('profile-main-container')

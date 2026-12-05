@@ -56,7 +56,17 @@ describe('Elenco', () => {
       screen.getByText('Retorno: 15/12/2026 • Entorse no tornozelo esquerdo em fisioterapia'),
     ).toBeInTheDocument()
     expect(screen.getByText('Viagem a trabalho até sexta-feira')).toBeInTheDocument()
-    expect(screen.getByText('CB (pendente)')).toBeInTheDocument()
+    expect(screen.getByText('CB — Aguardando validação')).toBeInTheDocument()
+    const rafaelRow = screen.getByText('Rafael Costa').closest('article')
+    expect(rafaelRow).toHaveAttribute('data-pending-positions', 'true')
+    expect(rafaelRow).toHaveAttribute('data-long-badge', 'false')
+    const rafaelPositions = rafaelRow?.querySelector('.roster-row__positions-value')
+    expect(rafaelPositions?.children[0]).toHaveTextContent('CB — Aguardando validação')
+    expect(rafaelPositions?.children[1]).toHaveTextContent('WR')
+    expect(rafaelPositions?.children[0]).toHaveClass('position-pill--pending')
+    const diegoRow = screen.getByText('Diego Almeida').closest('article')
+    expect(diegoRow).toHaveAttribute('data-pending-positions', 'false')
+    expect(diegoRow).toHaveAttribute('data-long-badge', 'false')
   })
 
   it('filters roster by search, unit and status via GET /roster query params', async () => {
@@ -342,12 +352,17 @@ describe('Elenco', () => {
     expect(within(rowJustificada).getByText('Motivo / Observação')).toBeInTheDocument()
     expect(within(rowJustificada).getByText('Viagem a trabalho até 20/12')).toBeInTheDocument()
     expect(rowJustificada).toHaveAttribute('data-long-badge', 'true')
+    expect(rowJustificada).toHaveAttribute('data-pending-positions', 'false')
+    expect(within(rowJustificada).getByText('Indisponível (Justificada)')).toBeInTheDocument()
 
     // 2. Indisponível (Aguardando análise) -> "Motivo (enviado pelo jogador)"
     const rowPendente = rows[1] as HTMLElement
     expect(within(rowPendente).getByText('Motivo (enviado pelo jogador)')).toBeInTheDocument()
     expect(within(rowPendente).getByText('Compromisso familiar — em análise')).toBeInTheDocument()
     expect(within(rowPendente).getByText('WR, CB')).toBeInTheDocument()
+    expect(rowPendente).toHaveAttribute('data-long-badge', 'true')
+    expect(rowPendente).toHaveAttribute('data-pending-positions', 'false')
+    expect(within(rowPendente).getByText('Indisponível (Aguardando análise)')).toBeInTheDocument()
 
     // 3. Motivo + observação simultâneos -> exibe ambos sem ocultar o motivo do jogador
     const rowCombinado = rows[2] as HTMLElement

@@ -992,7 +992,12 @@ button {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
+  align-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow: visible;
 }
 
 .badge {
@@ -2463,6 +2468,18 @@ a.ui-btn[aria-disabled='true'] {
   border: none;
 }
 
+/* A fileira quebra; a badge continua no tamanho do texto. */
+.badge-row > .ui-badge,
+.roster-row__positions-value > .ui-badge,
+.roster-row__status > .ui-badge,
+.roster-status-player > .ui-badge {
+  flex: 0 0 auto;
+  width: max-content;
+  max-width: none;
+  overflow: visible;
+  text-overflow: clip;
+}
+
 /* Input, Textarea & Select (InvoiceXpress style: h=44, r=12, pad 10px 20px, Oxygen 400) */
 .ui-input,
 .ui-textarea,
@@ -3616,6 +3633,7 @@ a.ui-btn[aria-disabled='true'] {
   border: none;
   border-radius: var(--radius-13);
   box-shadow: 0 2px 4px rgba(15, 23, 42, 0.06);
+  overflow: visible;
 }
 
 .roster-row[data-slot='card'][data-long-badge='true'],
@@ -3639,17 +3657,39 @@ a.ui-btn[aria-disabled='true'] {
 .roster-row__status {
   grid-area: status;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   justify-self: end;
   align-self: center;
   gap: 8px;
-  min-width: 0;
+  min-width: max-content;
+  max-width: 100%;
+  overflow: visible;
 }
 
 .roster-row[data-long-badge='true'] .roster-row__status {
   justify-content: flex-start;
   justify-self: start;
+}
+
+.roster-row[data-pending-positions='true'] {
+  grid-template-areas:
+    'player status'
+    'unit unit'
+    'positions positions'
+    'context context'
+    'actions actions';
+}
+
+.roster-row[data-long-badge='true'][data-pending-positions='true'] {
+  grid-template-areas:
+    'player player'
+    'status status'
+    'unit unit'
+    'positions positions'
+    'context context'
+    'actions actions';
 }
 
 .roster-row__cell {
@@ -3670,6 +3710,8 @@ a.ui-btn[aria-disabled='true'] {
 
 .roster-row__positions {
   grid-area: positions;
+  max-width: 100%;
+  overflow: visible;
 }
 
 .roster-row__context {
@@ -3724,8 +3766,11 @@ a.ui-btn[aria-disabled='true'] {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  align-content: flex-start;
+  gap: 8px;
   min-width: 0;
+  max-width: 100%;
+  overflow: visible;
 }
 
 .roster-row__positions-text {
@@ -3737,23 +3782,7 @@ a.ui-btn[aria-disabled='true'] {
   overflow-wrap: anywhere;
 }
 
-.ui-badge.roster-pending-pos-pill {
-  padding: 3px 9px;
-  border-radius: var(--radius-pill);
-  background: #fef3c7;
-  color: #92400e;
-  border: none;
-  font-size: 0.6875rem; /* 11px M4 */
-  font-weight: 700;
-  line-height: 1.25;
-  letter-spacing: 0;
-}
 
-[data-theme='dark'] .ui-badge.roster-pending-pos-pill,
-.dark .ui-badge.roster-pending-pos-pill {
-  background: var(--pill-pending-bg);
-  color: var(--pill-pending-fg);
-}
 
 .roster-row__context-block {
   display: flex;
@@ -4058,12 +4087,16 @@ a.ui-btn[aria-disabled='true'] {
 .profile-main-container {
   border-radius: var(--radius-16);
   padding: 24px;
+  min-width: 0;
+  overflow: visible;
 }
 
 .profile-section-block {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  min-width: 0;
+  overflow: visible;
 }
 
 .profile-section-divider {
@@ -4433,13 +4466,20 @@ a.ui-btn[aria-disabled='true'] {
   .roster-row,
   .roster-row[data-long-badge='true'] {
     grid-template-columns:
-      minmax(220px, 242px) minmax(130px, 1.05fr) minmax(120px, 1.1fr) minmax(100px, 0.95fr)
-      minmax(160px, 1.6fr) auto;
+      max-content minmax(140px, 1.15fr) max-content minmax(0, 1fr) minmax(140px, 1.4fr) auto;
     grid-template-areas: 'status player unit positions context actions';
     gap: 10px;
     align-items: center;
     padding: 16px 24px;
     min-height: 76px;
+  }
+
+  .roster-row[data-pending-positions='true'],
+  .roster-row[data-long-badge='true'][data-pending-positions='true'] {
+    grid-template-columns: max-content minmax(140px, 1.2fr) max-content minmax(160px, 1.5fr) auto;
+    grid-template-areas:
+      'status player unit context actions'
+      'positions positions positions positions positions';
   }
 
   .roster-row__status {
@@ -4455,15 +4495,6 @@ a.ui-btn[aria-disabled='true'] {
   .roster-row__unit-value,
   .roster-row__positions-text {
     font-size: 0.9375rem; /* 15px D1 */
-  }
-
-  .roster-row__positions-value {
-    gap: 8px;
-  }
-
-  .ui-badge.roster-pending-pos-pill {
-    padding: 4px 10px;
-    font-size: 0.75rem; /* 12px D1 */
   }
 
   .roster-row__context-value {

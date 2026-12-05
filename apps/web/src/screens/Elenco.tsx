@@ -430,6 +430,7 @@ export function Elenco() {
                 className="roster-row"
                 data-slot="card"
                 data-long-badge={isLongBadge ? 'true' : 'false'}
+                data-pending-positions={pendingPositions.length > 0 ? 'true' : 'false'}
               >
                 <div className="roster-row__status">
                   <RosterStatusBadge
@@ -455,20 +456,20 @@ export function Elenco() {
                       <span className="roster-row__positions-text">Sem posição definida</span>
                     ) : (
                       <>
+                        {pendingPositions.map((pos) => (
+                          <Badge
+                            key={`${pos.unit}-${pos.position}`}
+                            variant="unavailable"
+                            className="position-pill--pending"
+                          >
+                            {pos.position} — Aguardando validação
+                          </Badge>
+                        ))}
                         {approvedPositionsText && (
                           <span className="roster-row__positions-text">
                             {approvedPositionsText}
                           </span>
                         )}
-                        {pendingPositions.map((pos) => (
-                          <Badge
-                            key={`${pos.unit}-${pos.position}`}
-                            variant="position"
-                            className="roster-pending-pos-pill"
-                          >
-                            {pos.position} (pendente)
-                          </Badge>
-                        ))}
                       </>
                     )}
                   </div>
