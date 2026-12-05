@@ -484,7 +484,7 @@ describe('Perfil', () => {
     renderWithAuth(<Perfil />, { route: '/perfil' })
 
     await waitFor(() => {
-      expect(screen.getByText(/WR — Aprovada/i)).toBeInTheDocument()
+      expect(screen.getByText('✓ WR — Aprovada')).toBeInTheDocument()
     })
 
     // Verifica que ProfileExternalSaveRow está fora do ProfileMainContainer

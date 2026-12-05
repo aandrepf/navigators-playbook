@@ -2211,7 +2211,7 @@ a.ui-btn[aria-disabled='true'] {
   border: 1px dashed #2563eb;
 }
 
-/* Figma Badge/RosterStatus (19:518): pílula sem glifo, sem borda, texto preto. */
+/* Figma Badge/RosterStatus (19:518): pílula sem glifo, sem borda, texto no tom do fundo. */
 .ui-badge.roster-status-badge {
   box-sizing: border-box;
   height: 32px;
@@ -2220,7 +2220,6 @@ a.ui-btn[aria-disabled='true'] {
   padding: 4px 16px;
   border: none;
   border-radius: 16px;
-  color: #000000;
   font-family: var(--font-sans);
   font-size: 16px;
   font-weight: 400;
@@ -2240,38 +2239,38 @@ a.ui-btn[aria-disabled='true'] {
 
 .ui-badge.roster-status-badge[data-variant='available'] {
   background: #dcfce7;
-  color: #000000;
+  color: #065f46;
   border: none;
 }
 
 .ui-badge.roster-status-badge[data-variant='unavailable'],
 .ui-badge.roster-status-badge[data-variant='unavailable'][data-subvariant='justificada'] {
   background: #fff085;
-  color: #000000;
+  color: #92400e;
   border: none;
 }
 
 .ui-badge.roster-status-badge[data-variant='unavailable'][data-subvariant='pendente'] {
   background: #dbeafe;
-  color: #000000;
+  color: #1e40af;
   border: none;
 }
 
 .ui-badge.roster-status-badge[data-variant='unavailable'][data-subvariant='injustificada'] {
   background: #ffedd5;
-  color: #000000;
+  color: #9a3412;
   border: none;
 }
 
 .ui-badge.roster-status-badge[data-variant='injured'] {
   background: #fee2e2;
-  color: #000000;
+  color: #b91c1c;
   border: none;
 }
 
 .ui-badge.roster-status-badge[data-variant='retired'] {
   background: #e7eaee;
-  color: #000000;
+  color: #4b5563;
   border: none;
 }
 
@@ -2298,14 +2297,13 @@ a.ui-btn[aria-disabled='true'] {
 
 [data-theme='dark'] .ui-badge.roster-status-badge,
 .dark .ui-badge.roster-status-badge {
-  color: #000000;
   border: none;
 }
 
 [data-theme='dark'] .ui-badge.roster-status-badge[data-variant='available'],
 .dark .ui-badge.roster-status-badge[data-variant='available'] {
   background: #dcfce7;
-  color: #000000;
+  color: #065f46;
   border: none;
 }
 
@@ -2314,35 +2312,35 @@ a.ui-btn[aria-disabled='true'] {
 [data-theme='dark'] .ui-badge.roster-status-badge[data-variant='unavailable'][data-subvariant='justificada'],
 .dark .ui-badge.roster-status-badge[data-variant='unavailable'][data-subvariant='justificada'] {
   background: #fff085;
-  color: #000000;
+  color: #92400e;
   border: none;
 }
 
 [data-theme='dark'] .ui-badge.roster-status-badge[data-variant='unavailable'][data-subvariant='pendente'],
 .dark .ui-badge.roster-status-badge[data-variant='unavailable'][data-subvariant='pendente'] {
   background: #dbeafe;
-  color: #000000;
+  color: #1e40af;
   border: none;
 }
 
 [data-theme='dark'] .ui-badge.roster-status-badge[data-variant='unavailable'][data-subvariant='injustificada'],
 .dark .ui-badge.roster-status-badge[data-variant='unavailable'][data-subvariant='injustificada'] {
   background: #ffedd5;
-  color: #000000;
+  color: #9a3412;
   border: none;
 }
 
 [data-theme='dark'] .ui-badge.roster-status-badge[data-variant='injured'],
 .dark .ui-badge.roster-status-badge[data-variant='injured'] {
   background: #fee2e2;
-  color: #000000;
+  color: #b91c1c;
   border: none;
 }
 
 [data-theme='dark'] .ui-badge.roster-status-badge[data-variant='retired'],
 .dark .ui-badge.roster-status-badge[data-variant='retired'] {
   background: #e7eaee;
-  color: #000000;
+  color: #4b5563;
   border: none;
 }
 
@@ -2362,6 +2360,28 @@ a.ui-btn[aria-disabled='true'] {
   padding: 3px 10px;
 }
 
+/* As regras genéricas de injured/retired vêm depois da base e não podem
+   encolher Lesionado nem Reformado. O atributo sobe a especificidade. */
+.ui-badge.roster-status-badge[data-variant] {
+  box-sizing: border-box;
+  height: 32px;
+  min-height: 32px;
+  max-width: none;
+  padding: 4px 16px;
+  border: none;
+  border-radius: 16px;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 24px;
+  letter-spacing: 0;
+  overflow: visible;
+  text-overflow: clip;
+  box-shadow:
+    0 4px 6px -1px rgba(0, 0, 0, 0.1),
+    0 2px 4px -2px rgba(0, 0, 0, 0.1);
+}
+
 .ui-badge[data-variant='position'] {
   background: var(--secondary);
   color: var(--color-text-primary);
@@ -2370,20 +2390,77 @@ a.ui-btn[aria-disabled='true'] {
   padding: 3px 10px;
 }
 
+/* Figma Badge/PositionPill (19:534): mesmo chrome do RosterStatus. */
+.ui-badge.position-pill--approved,
+.ui-badge.position-pill--pending {
+  box-sizing: border-box;
+  height: 32px;
+  min-height: 32px;
+  max-width: none;
+  padding: 4px 16px;
+  border: none;
+  border-radius: 16px;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 24px;
+  letter-spacing: 0;
+  overflow: visible;
+  text-overflow: clip;
+  box-shadow:
+    0 4px 6px -1px rgba(0, 0, 0, 0.1),
+    0 2px 4px -2px rgba(0, 0, 0, 0.1);
+}
+
 .ui-badge.position-pill--approved {
-  background: var(--pill-approved-bg);
-  color: var(--pill-approved-fg);
-  border: 1px solid var(--pill-approved-border);
-  border-radius: var(--radius-pill);
-  padding: 4px 12px;
+  background: #d3f8e4;
+  color: #065f46;
+  border: none;
 }
 
 .ui-badge.position-pill--pending {
-  background: var(--pill-pending-bg);
-  color: var(--pill-pending-fg);
-  border: 1px solid var(--pill-pending-border);
-  border-radius: var(--radius-pill);
-  padding: 4px 12px;
+  background: #fef3c7;
+  color: #92400e;
+  border: none;
+}
+
+/* Figma Badge/Unit (19:527): mesmo chrome, rótulos em caixa alta no componente. */
+.ui-badge.unit-badge {
+  box-sizing: border-box;
+  height: 32px;
+  min-height: 32px;
+  max-width: none;
+  padding: 4px 16px;
+  border: none;
+  border-radius: 16px;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 24px;
+  letter-spacing: 0;
+  overflow: visible;
+  text-overflow: clip;
+  box-shadow:
+    0 4px 6px -1px rgba(0, 0, 0, 0.1),
+    0 2px 4px -2px rgba(0, 0, 0, 0.1);
+}
+
+.ui-badge.unit-badge[data-variant='offense'] {
+  background: #e0f2fe;
+  color: #0369a1;
+  border: none;
+}
+
+.ui-badge.unit-badge[data-variant='defense'] {
+  background: #fee2e2;
+  color: #b91c1c;
+  border: none;
+}
+
+.ui-badge.unit-badge[data-variant='st'] {
+  background: #f3e8ff;
+  color: #7c3aed;
+  border: none;
 }
 
 /* Input, Textarea & Select (InvoiceXpress style: h=44, r=12, pad 10px 20px, Oxygen 400) */
@@ -2843,6 +2920,19 @@ a.ui-btn[aria-disabled='true'] {
   width: 56px;
   height: 56px;
   font-size: var(--text-lg);
+}
+
+.ui-avatar[data-size='default'] {
+  overflow: visible;
+  box-shadow:
+    0 4px 6px -1px rgba(0, 0, 0, 0.1),
+    0 2px 4px -2px rgba(0, 0, 0, 0.1);
+}
+
+.ui-avatar[data-size='default'] .ui-avatar__image,
+.ui-avatar[data-size='default'] .ui-avatar__fallback {
+  border-radius: inherit;
+  overflow: hidden;
 }
 
 .ui-avatar__image {

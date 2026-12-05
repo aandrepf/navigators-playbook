@@ -10,5 +10,9 @@ const UNIT_CONFIG: Record<Unit, { label: string; variant: BadgeProps['variant'] 
 
 export function UnitBadge({ unit }: { unit: Unit }) {
   const config = UNIT_CONFIG[unit]
-  return <Badge variant={config.variant}>{config.label}</Badge>
+  return (
+    <Badge variant={config.variant} className="unit-badge">
+      {config.label}
+    </Badge>
+  )
 }

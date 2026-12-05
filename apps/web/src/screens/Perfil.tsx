@@ -719,7 +719,7 @@ export function Perfil() {
                             }
                           >
                             {item.approvalState === 'aprovada'
-                              ? `${item.position} — Aprovada`
+                              ? `✓ ${item.position} — Aprovada`
                               : `${item.position} — Aguardando validação`}
                           </Badge>
                         ))}
