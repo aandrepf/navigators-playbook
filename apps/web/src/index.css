@@ -4610,6 +4610,13 @@ a.ui-btn[aria-disabled='true'] {
     max-width: 100%;
   }
 
+  .roster-row__player,
+  .roster-row__unit,
+  .roster-row__positions,
+  .roster-row__context {
+    align-self: start;
+  }
+
   .roster-row__player {
     grid-area: auto;
     grid-column: 4;
@@ -4632,6 +4639,14 @@ a.ui-btn[aria-disabled='true'] {
     grid-area: auto;
     grid-column: 10;
     grid-row: 1;
+  }
+
+  .roster-row__player > .roster-row__label,
+  .roster-row__unit > .roster-row__label,
+  .roster-row__positions > .roster-row__label,
+  .roster-row__context > .roster-row__context-block:first-child > .roster-row__label {
+    margin-top: 0;
+    line-height: 1.25;
   }
 
   .roster-row__cell,
