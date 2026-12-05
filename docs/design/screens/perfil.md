@@ -29,6 +29,11 @@ Histórias do spec atendidas: `4`, `5`, `6`, `11`, `12`, `20`, `72`, `73`, `74`,
      - Campos em leitura: Nome completo, e-mail verificado (`✓ Confirmado`), **papel** (`Jogador` ou `Staff`, com seus **subpapéis** ativos quando staff) e **unidades liberadas** derivadas das posições aprovadas (`Ofensiva`, `Defesa` e `Special teams` aberta a todo o time).
    - **Seção 2 — Posições em campo (Editável pelo Jogador — Histórias 4, 5, 6, 7, 8)**:
      - Pílulas de estado de validação das posições atuais (ex.: `✓ WR — Aprovada`, `CB — Aguardando validação`).
+     - **Quebra das badges**: a fileira que contém as badges usa auto layout horizontal com `wrap`. No mobile as pílulas podem ir para a linha de baixo. No desktop só quebram se não couberem na largura útil. `gap` mínimo de `8px` entre badges, na horizontal e na vertical. `clip content` fica desligado na fileira e no cartão, para a sombra e o texto não serem cortados. A badge continua hug: não estica, não usa ellipsis e não reduz a fonte. O texto inteiro fica visível.
+     - `M2` `ValidationPills` `2:2762`: `wrap` ligado, largura fill `318`, altura hug `72` (as duas pílulas empilhadas), `gap` `8/8`, `clip` desligado. Antes a segunda pílula (`696:684`, `CB — Aguardando validação`) saía do cartão e aparecia cortada. O cartão `ProfileMainContainer` `2:2741` também está com `clip` desligado.
+     - `D2` `CurrentPositionsStatus` `2:1473`: `wrap` ligado, largura fill `426`, altura hug `32` (as duas pílulas na mesma linha, porque cabem), `gap` `8/8`, `clip` desligado. A seção `2:1468` também está com `clip` desligado.
+     - `M1` `Section1Header` `2:2683`: uma só pílula curta `Disponível` (`684:687`) cabe na linha de `318px`, com `gap` Auto e `clip` desligado. Não havia corte.
+     - `M2-Menu` `2:2791` não tem badge de status nem pílula de posição. O meta `WR, CB (pendente)` é texto da linha de menu.
      - Seletor múltiplo de **Posições** (chips selecionáveis com `min-height: 44px` e `aria-pressed="true|false"`):
        - Ofensiva: `QB`, `RB`, `FB`, `WR`, `TE`, `OL (LT/LG/C/RG/RT)`
        - Defesa: `DL (DE/DT/NT)`, `LB (MLB/OLB)`, `CB`, `S (FS/SS)`
