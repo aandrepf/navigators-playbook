@@ -130,14 +130,17 @@ Alinhados ao dropdown `"Opções"` usado dentro de `"Datas"` em Orçamentos no I
 
 ### 5.5. Textarea, Badges de Indisponibilidade e Diálogos do Card 05
 - **`Input/Textarea` (`71:194`)**: `min-height: 96px`, `border-radius: 12px`, padding `12px 16px`, `Oxygen Regular 14px` (`16px` no mobile), estados `Default` (`#FFFFFF` / `1px #D1D5DB`), `Focus` (`0 0 8px #C0C1C4`), `Error` (`1px #DC2626` + halo `0 0 8px rgba(220,38,38,0.25)`), `Disabled` (fill sólido `#E7EAEE` / `1px #E3E7EC` / `#6B7280` com `opacity: 1`).
-- **`Badge/RosterStatus` (`19:518` — 7 variantes)**: pílula no estilo InvoiceXpress, sem glifo, sem ícone e sem borda. Texto `Oxygen Regular 16px`, `line-height: 24px`, `#000000`. Padding `4px 16px`, `radius: 16px`, altura `32px`, `clip content` desligado. Sombra `0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1)`.
-  - `Disponivel` (`19:510`): `Disponível`, `#DCFCE7`;
-  - `Indisponivel` (`19:512`): `Indisponível`, `#FFF085`;
-  - `IndisponivelJustificada` (`71:179`): `Indisponível (Justificada)`, `#FFF085`;
-  - `IndisponivelInjustificada` (`71:181`): `Indisponível (Injustificada)`, `#FFEDD5`;
-  - `IndisponivelPendente` (`71:183`): `Indisponível (Aguardando análise)`, `#DBEAFE`;
-  - `Lesionado` (`19:514`): `Lesionado`, `#FEE2E2`;
-  - `Reformado` (`19:516`): `Reformado`, `#E7EAEE`. `#E7EAEE` não é o fundo das outras variantes.
+- **`Badge/RosterStatus` (`19:518` — 7 variantes)**: pílula no estilo InvoiceXpress, sem glifo, sem ícone e sem borda. Texto `Oxygen Regular 16px`, `line-height: 24px`, num tom escuro da mesma família do preenchimento (não `#000000`). Padding `4px 16px`, `radius: 16px`, altura `32px`, `clip content` desligado. Sombra `0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1)`.
+  - `Disponivel` (`19:510`): `Disponível`, fundo `#DCFCE7`, texto `#065F46`;
+  - `Indisponivel` (`19:512`): `Indisponível`, fundo `#FFF085`, texto `#92400E`;
+  - `IndisponivelJustificada` (`71:179`): `Indisponível (Justificada)`, fundo `#FFF085`, texto `#92400E`;
+  - `IndisponivelInjustificada` (`71:181`): `Indisponível (Injustificada)`, fundo `#FFEDD5`, texto `#9A3412`;
+  - `IndisponivelPendente` (`71:183`): `Indisponível (Aguardando análise)`, fundo `#DBEAFE`, texto `#1E40AF`;
+  - `Lesionado` (`19:514`): `Lesionado`, fundo `#FEE2E2`, texto `#B91C1C`;
+  - `Reformado` (`19:516`): `Reformado`, fundo `#E7EAEE`, texto `#4B5563`. `#E7EAEE` não é o fundo das outras variantes.
+- **`Badge/Unit` (`19:527` — 3 variantes)**: o mesmo chrome (Regular `16/24`, pad `4px 16px`, radius `16`, altura `32`, sem borda, mesma sombra). Rótulos mantidos em caixa alta. `Ofensiva` (`19:521`) `#0369A1` sobre `#E0F2FE`; `Defesa` (`19:523`) `#B91C1C` sobre `#FEE2E2`; `Special Teams` (`19:525`) `#7C3AED` sobre `#F3E8FF`.
+- **`Badge/PositionPill` (`19:534` — 2 variantes)**: o mesmo chrome. `Status=Aprovada` (`19:530`) `✓ WR — Aprovada`, texto `#065F46` sobre `#D3F8E4`; `Status=Pendente` (`19:532`) `CB — Aguardando validação`, texto `#92400E` sobre `#FEF3C7`.
+- **`Avatar` (`19:537`)**: continua circular `36×36`, `radius: 999`, fill `#E0ECFF`, iniciais `GS` em `#0F2D52`. Não é pílula. Recebe a mesma sombra das badges, com `clip content` desligado. Os avatares de `32×32` do shell (`2:1258`, `2:1983`) são frames soltos e não mudam de tamanho.
 - **`Dialog/ReportUnavailability` (`71:234`)**: superfície `#FFFFFF` (`radius: 16px`, padding `24px`), `role="dialog"` / `aria-modal="true"`, alvos `>= 44×44px`.
 - **Alterar status do elenco deixou de ser modal.** `Dialog/EditRosterStatus` (`71:198`) permanece na biblioteca e **não** é o destino do botão. O staff abre a subpágina `/elenco/ajustar-status/:jogadorId` (spec em `docs/design/screens/elenco.md`). O formulário é a instância de `Form/EditRosterStatus` (`111:232`) dentro da seção `Elenco — Alterar status` (`111:272`). `FormCard` (`139:651`) é o cartão branco (`#FFFFFF`, `radius: 16px`, padding `24px`, `gap: 16px`) e ocupa a largura útil inteira (`1124px` no desktop, `354px` no mobile) e a altura que sobra. `FormFooter` (`111:267`, Cancelar e Salvar) fica `16px` abaixo do cartão, fora do stroke. Voltar, cancelar e sucesso retornam a `/elenco`.
 
