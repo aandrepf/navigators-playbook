@@ -2486,6 +2486,32 @@ a.ui-btn[aria-disabled='true'] {
   gap: 6px;
 }
 
+.ui-badge.badge-described {
+  position: relative;
+  overflow: visible;
+}
+
+.badge-description {
+  position: fixed;
+  z-index: 80;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 16px));
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 8px;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.35;
+  letter-spacing: 0;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
+}
+
 .ui-dropdown__value:has(.pending-label) {
   display: flex;
   align-items: center;

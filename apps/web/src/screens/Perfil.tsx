@@ -12,6 +12,7 @@ import { ApiClientError, api, type PasskeyItem } from '../api/client'
 import { formatReturnDate } from '../lib/formatDate'
 import { LoadingState } from '../components/LoadingState'
 import { ErrorState } from '../components/ErrorState'
+import { DescribedBadge } from '../components/DescribedBadge'
 import { RosterStatusBadge } from '../components/RosterStatusBadge'
 import { UnitBadge } from '../components/UnitBadge'
 import {
@@ -716,15 +717,16 @@ export function Perfil() {
                               {item.position}
                             </span>
                           ) : (
-                            <Badge
+                            <DescribedBadge
                               key={`${item.unit}-${item.position}`}
                               variant="unavailable"
                               className="position-pill--pending"
+                              description={`${item.position} — Aguardando validação`}
                             >
                               <PendingClockLabel tone="position" label="Aguardando validação">
                                 {item.position}
                               </PendingClockLabel>
-                            </Badge>
+                            </DescribedBadge>
                           ),
                         )}
                       </div>

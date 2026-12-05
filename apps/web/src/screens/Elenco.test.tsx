@@ -75,6 +75,29 @@ describe('Elenco', () => {
     expect(diegoRow).toHaveAttribute('data-long-badge', 'false')
   })
 
+  it('shows the pending position description on hover and hides it on leave', async () => {
+    mockStaffSession()
+    const user = userEvent.setup()
+    renderWithRouter(<Elenco />)
+
+    const pill = await screen.findByRole('img', { name: 'Aguardando validação' })
+    const badge = pill.closest('[data-slot="badge"]')
+    expect(badge).toHaveTextContent(/^CB$/)
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+
+    await user.hover(badge!)
+    expect(screen.getByRole('tooltip')).toHaveTextContent('CB — Aguardando validação')
+    expect(badge?.querySelector('.pending-label__text')).toHaveTextContent(/^CB$/)
+    expect(pill).toHaveAttribute('aria-label', 'Aguardando validação')
+
+    await user.unhover(badge!)
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+
+    const approved = screen.getByText('WR')
+    await user.hover(approved)
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+  })
+
   it('filters roster by search, unit and status via GET /roster query params', async () => {
     mockStaffSession()
     const user = userEvent.setup()

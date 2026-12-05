@@ -6,9 +6,10 @@ import { formatReturnDate } from '../lib/formatDate'
 import { LoadingState } from '../components/LoadingState'
 import { ErrorState } from '../components/ErrorState'
 import { EmptyState } from '../components/EmptyState'
+import { DescribedBadge } from '../components/DescribedBadge'
 import { RosterStatusBadge } from '../components/RosterStatusBadge'
 import { PendingClockLabel, SearchIcon, UnavailabilityMarkLabel } from '../components/NavIcons'
-import { Badge, Input, Select } from '../components/ui'
+import { Input, Select } from '../components/ui'
 import { ROSTER_STATUS_ANNOUNCEMENT_KEY } from './rosterStatusEdit'
 
 const UNIT_LABELS: Record<RosterPlayer['units'][number], string> = {
@@ -474,15 +475,16 @@ export function Elenco() {
                     ) : (
                       <>
                         {pendingPositions.map((pos) => (
-                          <Badge
+                          <DescribedBadge
                             key={`${pos.unit}-${pos.position}`}
                             variant="unavailable"
                             className="position-pill--pending"
+                            description={`${pos.position} — Aguardando validação`}
                           >
                             <PendingClockLabel tone="position" label="Aguardando validação">
                               {pos.position}
                             </PendingClockLabel>
-                          </Badge>
+                          </DescribedBadge>
                         ))}
                         {approvedPositionsText && (
                           <span className="roster-row__positions-text">

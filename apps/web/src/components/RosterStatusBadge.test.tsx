@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { RosterStatusBadge } from './RosterStatusBadge'
 
@@ -82,5 +83,51 @@ describe('RosterStatusBadge', () => {
   it('shows return date when injured', () => {
     render(<RosterStatusBadge status="lesionado" returnDate="30/11" />)
     expect(screen.getByText(/30\/11/i)).toBeInTheDocument()
+  })
+
+  it('shows the full description on hover and focus, then hides it', async () => {
+    const user = userEvent.setup()
+    const cases = [
+      [null, 'Indisponível (Aguardando análise)'],
+      ['justificada', 'Indisponível (Justificada)'],
+      ['injustificada', 'Indisponível (Injustificada)'],
+    ] as const
+
+    for (const [unavailabilityType, description] of cases) {
+      const { unmount } = render(
+        <RosterStatusBadge status="indisponivel" unavailabilityType={unavailabilityType} />,
+      )
+      const badge = screen.getByText('Indisponível').closest('[data-slot="badge"]')
+      expect(badge).toBeTruthy()
+      expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+
+      await user.hover(badge!)
+      const tooltip = screen.getByRole('tooltip')
+      expect(tooltip).toHaveTextContent(description)
+      expect(badge?.querySelector('.pending-label__text')).toHaveTextContent(/^Indisponível$/)
+
+      await user.unhover(badge!)
+      expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+
+      await user.tab()
+      expect(badge).toHaveFocus()
+      expect(screen.getByRole('tooltip')).toHaveTextContent(description)
+      await user.click(document.body)
+      expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+      unmount()
+    }
+  })
+
+  it.each([
+    ['disponivel', 'Disponível'],
+    ['lesionado', 'Lesionado'],
+    ['reformado', 'Reformado'],
+  ] as const)('does not open a popover for %s', async (status, label) => {
+    const user = userEvent.setup()
+    render(<RosterStatusBadge status={status} />)
+    const badge = screen.getByText(label)
+    await user.hover(badge)
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+    expect(badge).not.toHaveAttribute('tabindex')
   })
 })
