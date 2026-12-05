@@ -2516,6 +2516,19 @@ a.ui-btn[aria-disabled='true'] {
   color: #92400e;
 }
 
+.status-mark {
+  display: block;
+  flex: 0 0 auto;
+}
+
+.status-mark--justificada {
+  color: #92400e;
+}
+
+.status-mark--injustificada {
+  color: #9a3412;
+}
+
 /* Input, Textarea & Select (InvoiceXpress style: h=44, r=12, pad 10px 20px, Oxygen 400) */
 .ui-input,
 .ui-textarea,
@@ -3167,7 +3180,7 @@ a.ui-btn[aria-disabled='true'] {
   flex-direction: column;
   gap: 14px;
   width: 100%;
-  max-width: 1124px;
+  max-width: none;
 }
 
 .roster-header-bar {
@@ -3452,13 +3465,15 @@ a.ui-btn[aria-disabled='true'] {
   flex-direction: column;
   gap: 16px;
   width: 100%;
+  max-width: none;
   flex: 1 1 auto;
   padding: 24px;
-  background: var(--card);
+  background: #ffffff;
   color: var(--card-foreground);
-  border: 1px solid #e5e7eb;
-  border-radius: 16px;
-  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.06);
+  border: none;
+  border-radius: 12px;
+  box-shadow: none;
+  filter: drop-shadow(0 3px 1px rgba(0, 0, 0, 0.15));
 }
 
 .roster-status-player {
@@ -3586,8 +3601,10 @@ a.ui-btn[aria-disabled='true'] {
 
 [data-theme='dark'] .roster-status-card,
 .dark .roster-status-card {
-  border-color: var(--border);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+  background: #ffffff;
+  border: none;
+  box-shadow: none;
+  filter: drop-shadow(0 3px 1px rgba(0, 0, 0, 0.15));
 }
 
 [data-theme='dark'] .roster-status-reason,
@@ -3664,11 +3681,14 @@ a.ui-btn[aria-disabled='true'] {
     'actions actions';
   gap: 10px 8px;
   align-items: start;
-  padding: 14px 16px;
-  background: var(--color-bg-surface);
+  width: 100%;
+  max-width: none;
+  padding: 24px;
+  background: #ffffff;
   border: none;
-  border-radius: var(--radius-13);
-  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.06);
+  border-radius: 12px;
+  box-shadow: none;
+  filter: drop-shadow(0 3px 1px rgba(0, 0, 0, 0.15));
   overflow: visible;
 }
 
@@ -3686,8 +3706,10 @@ a.ui-btn[aria-disabled='true'] {
 .dark .roster-row[data-slot='card'],
 [data-theme='dark'] .roster-row,
 .dark .roster-row {
-  border: 1px solid var(--color-border-subtle);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+  background: #ffffff;
+  border: none;
+  box-shadow: none;
+  filter: drop-shadow(0 3px 1px rgba(0, 0, 0, 0.15));
 }
 
 .roster-row__status {
@@ -3922,7 +3944,7 @@ a.ui-btn[aria-disabled='true'] {
 .profile-content-area {
   padding: 20px 16px calc(88px + env(safe-area-inset-bottom));
   width: 100%;
-  max-width: 860px;
+  max-width: none;
 }
 
 .profile-section-panel {
@@ -4120,9 +4142,16 @@ a.ui-btn[aria-disabled='true'] {
   color: var(--color-text-primary);
 }
 
-.profile-main-container {
-  border-radius: var(--radius-16);
+.ui-card.profile-main-container {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  background: #ffffff;
+  border: none;
+  border-radius: 12px;
   padding: 24px;
+  box-shadow: none;
+  filter: drop-shadow(0 3px 1px rgba(0, 0, 0, 0.15));
   min-width: 0;
   overflow: visible;
 }
@@ -4506,7 +4535,7 @@ a.ui-btn[aria-disabled='true'] {
     grid-template-areas: 'status player unit positions context actions';
     gap: 10px;
     align-items: center;
-    padding: 16px 24px;
+    padding: 24px;
     min-height: 76px;
   }
 

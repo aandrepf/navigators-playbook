@@ -146,7 +146,9 @@ describe('AjustarStatusElenco', () => {
     expect(screen.getByRole('status')).toHaveTextContent(
       'Status do elenco de Thiago Martins atualizado para Indisponível (Injustificada).',
     )
-    expect(screen.getByText('Indisponível (Injustificada)')).toBeInTheDocument()
+    const unjustifiedMark = screen.getByRole('img', { name: 'Injustificada' })
+    expect(unjustifiedMark).toHaveAttribute('data-icon', 'circle-x')
+    expect(unjustifiedMark.closest('[data-slot="badge"]')).toHaveTextContent(/^Indisponível$/)
     expect(screen.getByText('Suspensão por ausência sem aviso')).toBeInTheDocument()
     expect(captured[0]).toMatchObject({
       rosterStatus: 'indisponivel',

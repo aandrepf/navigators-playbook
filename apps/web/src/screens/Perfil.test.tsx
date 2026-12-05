@@ -370,13 +370,14 @@ describe('Perfil', () => {
 
       renderWithAuth(<Perfil />, { route: '/perfil' })
 
-      const expectedLabel =
-        unavailabilityType === 'justificada'
-          ? 'Indisponível (Justificada)'
-          : 'Indisponível (Injustificada)'
-      await waitFor(() => {
-        expect(screen.getByText(expectedLabel)).toBeInTheDocument()
-      })
+      const accessibleName =
+        unavailabilityType === 'justificada' ? 'Justificada' : 'Injustificada'
+      const mark = await screen.findByRole('img', { name: accessibleName })
+      expect(mark).toHaveAttribute(
+        'data-icon',
+        unavailabilityType === 'justificada' ? 'circle-check' : 'circle-x',
+      )
+      expect(mark.closest('[data-slot="badge"]')).toHaveTextContent(/^Indisponível$/)
 
       expect(
         screen.queryByRole('button', { name: /informar indisponibilidade/i }),
@@ -443,7 +444,9 @@ describe('Perfil', () => {
       /sua indisponibilidade já foi classificada pelo staff/i,
     )
     expect(sessionCallCount).toBeGreaterThanOrEqual(2)
-    expect(await screen.findByText('Indisponível (Justificada)')).toBeInTheDocument()
+    const justifiedMark = await screen.findByRole('img', { name: 'Justificada' })
+    expect(justifiedMark).toHaveAttribute('data-icon', 'circle-check')
+    expect(justifiedMark.closest('[data-slot="badge"]')).toHaveTextContent(/^Indisponível$/)
     expect(screen.queryByRole('button', { name: /atualizar motivo/i })).not.toBeInTheDocument()
   })
 

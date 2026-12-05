@@ -53,25 +53,31 @@ describe('RosterStatusBadge', () => {
     expectPendingClock()
   })
 
-  it('renders Indisponível (Justificada) when unavailabilityType is justificada', () => {
-    render(<RosterStatusBadge status="indisponivel" unavailabilityType="justificada" />)
+  it.each([
+    ['justificada', 'Justificada', 'circle-check', 'status-mark--justificada'],
+    ['injustificada', 'Injustificada', 'circle-x', 'status-mark--injustificada'],
+  ] as const)(
+    'renders Indisponível with a %s icon',
+    (unavailabilityType, accessibleName, icon, toneClass) => {
+      render(<RosterStatusBadge status="indisponivel" unavailabilityType={unavailabilityType} />)
 
-    const badge = screen.getByText('Indisponível (Justificada)')
-    expect(badge).toHaveAttribute('data-slot', 'badge')
-    expect(badge).toHaveAttribute('data-variant', 'unavailable')
-    expect(badge).toHaveAttribute('data-subvariant', 'justificada')
-    expectPlainPill(badge, 'Indisponível (Justificada)')
-  })
-
-  it('renders Indisponível (Injustificada) when unavailabilityType is injustificada', () => {
-    render(<RosterStatusBadge status="indisponivel" unavailabilityType="injustificada" />)
-
-    const badge = screen.getByText('Indisponível (Injustificada)')
-    expect(badge).toHaveAttribute('data-slot', 'badge')
-    expect(badge).toHaveAttribute('data-variant', 'unavailable')
-    expect(badge).toHaveAttribute('data-subvariant', 'injustificada')
-    expectPlainPill(badge, 'Indisponível (Injustificada)')
-  })
+      const mark = screen.getByRole('img', { name: accessibleName })
+      const badge = mark.closest('[data-slot="badge"]')
+      expect(badge).toHaveAttribute('data-variant', 'unavailable')
+      expect(badge).toHaveAttribute('data-subvariant', unavailabilityType)
+      expect(badge).toHaveClass('roster-status-badge')
+      expect(badge).toHaveTextContent(/^Indisponível$/)
+      expect(badge?.textContent ?? '').not.toMatch(new RegExp(accessibleName))
+      expect(badge?.textContent ?? '').not.toMatch(GLYPHS)
+      expect(mark).toHaveAttribute('data-icon', icon)
+      expect(mark).toHaveAttribute('aria-label', accessibleName)
+      expect(mark).toHaveAttribute('width', '16')
+      expect(mark).toHaveAttribute('height', '16')
+      expect(mark).toHaveAttribute('stroke-width', '1.5')
+      expect(mark).toHaveClass(toneClass)
+      expect(badge?.querySelector('.pending-label')).toBeInTheDocument()
+    },
+  )
 
   it('shows return date when injured', () => {
     render(<RosterStatusBadge status="lesionado" returnDate="30/11" />)

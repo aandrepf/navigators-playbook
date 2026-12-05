@@ -329,6 +329,81 @@ export function PendingClockLabel({
   )
 }
 
+export function CircleCheckIcon({
+  size = 16,
+  strokeWidth = 1.5,
+  label,
+}: IconProps & { label: string }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      role="img"
+      aria-label={label}
+      data-slot="icon"
+      data-icon="circle-check"
+      className="status-mark status-mark--justificada"
+    >
+      <circle cx="12" cy="12" r="10" />
+      <path d="m9 12 2 2 4-4" />
+    </svg>
+  )
+}
+
+export function CircleXIcon({
+  size = 16,
+  strokeWidth = 1.5,
+  label,
+}: IconProps & { label: string }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      role="img"
+      aria-label={label}
+      data-slot="icon"
+      data-icon="circle-x"
+      className="status-mark status-mark--injustificada"
+    >
+      <circle cx="12" cy="12" r="10" />
+      <path d="m15 9-6 6" />
+      <path d="m9 9 6 6" />
+    </svg>
+  )
+}
+
+export function UnavailabilityMarkLabel({
+  children,
+  kind,
+}: {
+  children: React.ReactNode
+  kind: 'justificada' | 'injustificada'
+}) {
+  const label = kind === 'justificada' ? 'Justificada' : 'Injustificada'
+  return (
+    <span className="pending-label">
+      <span className="pending-label__text">{children}</span>
+      {kind === 'justificada' ? (
+        <CircleCheckIcon label={label} />
+      ) : (
+        <CircleXIcon label={label} />
+      )}
+    </span>
+  )
+}
+
 export function AlertCircleIcon({
   size = 20,
   strokeWidth = 1.75,

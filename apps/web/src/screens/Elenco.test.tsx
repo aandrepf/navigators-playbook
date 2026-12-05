@@ -359,7 +359,9 @@ describe('Elenco', () => {
     expect(within(rowJustificada).getByText('Viagem a trabalho até 20/12')).toBeInTheDocument()
     expect(rowJustificada).toHaveAttribute('data-long-badge', 'true')
     expect(rowJustificada).toHaveAttribute('data-pending-positions', 'false')
-    expect(within(rowJustificada).getByText('Indisponível (Justificada)')).toBeInTheDocument()
+    const justifiedMark = within(rowJustificada).getByRole('img', { name: 'Justificada' })
+    expect(justifiedMark).toHaveAttribute('data-icon', 'circle-check')
+    expect(justifiedMark.closest('[data-slot="badge"]')).toHaveTextContent(/^Indisponível$/)
 
     // 2. Indisponível (Aguardando análise) -> "Motivo (enviado pelo jogador)"
     const rowPendente = rows[1] as HTMLElement

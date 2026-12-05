@@ -7,7 +7,7 @@ import { LoadingState } from '../components/LoadingState'
 import { ErrorState } from '../components/ErrorState'
 import { EmptyState } from '../components/EmptyState'
 import { RosterStatusBadge } from '../components/RosterStatusBadge'
-import { PendingClockLabel, SearchIcon } from '../components/NavIcons'
+import { PendingClockLabel, SearchIcon, UnavailabilityMarkLabel } from '../components/NavIcons'
 import { Badge, Input, Select } from '../components/ui'
 import { ROSTER_STATUS_ANNOUNCEMENT_KEY } from './rosterStatusEdit'
 
@@ -47,8 +47,18 @@ const STATUS_FILTER_OPTIONS = [
   { value: '', label: 'Todos' },
   { value: 'disponivel', label: 'Disponível' },
   { value: 'indisponivel', label: 'Indisponível (todos)' },
-  { value: 'indisponivel:justificada', label: 'Indisponível — Justificada' },
-  { value: 'indisponivel:injustificada', label: 'Indisponível — Injustificada' },
+  {
+    value: 'indisponivel:justificada',
+    label: (
+      <UnavailabilityMarkLabel kind="justificada">Indisponível</UnavailabilityMarkLabel>
+    ),
+  },
+  {
+    value: 'indisponivel:injustificada',
+    label: (
+      <UnavailabilityMarkLabel kind="injustificada">Indisponível</UnavailabilityMarkLabel>
+    ),
+  },
   {
     value: 'indisponivel:pendente',
     label: (
