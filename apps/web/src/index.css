@@ -2211,72 +2211,68 @@ a.ui-btn[aria-disabled='true'] {
   border: 1px dashed #2563eb;
 }
 
-/* Figma Badge/RosterStatus (19:518): Oxygen Bold 13px, 4px 10px, h=26px, r=999px + CSS prefixes */
+/* Figma Badge/RosterStatus (19:518): pílula sem glifo, sem borda, texto preto. */
 .ui-badge.roster-status-badge {
-  min-height: 26px;
-  padding: 4px 10px;
-  border-radius: var(--radius-pill);
-  font-size: 0.8125rem;
-  font-weight: 700;
-  line-height: 1.25;
+  box-sizing: border-box;
+  height: 32px;
+  min-height: 32px;
+  max-width: none;
+  padding: 4px 16px;
+  border: none;
+  border-radius: 16px;
+  color: #000000;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 24px;
   letter-spacing: 0;
-  gap: 5px;
+  gap: 4px;
+  overflow: visible;
+  text-overflow: clip;
+  box-shadow:
+    0 4px 6px -1px rgba(0, 0, 0, 0.1),
+    0 2px 4px -2px rgba(0, 0, 0, 0.1);
+}
+
+.ui-badge.roster-status-badge::before {
+  content: none;
 }
 
 .ui-badge.roster-status-badge[data-variant='available'] {
-  background: #d3f8e4;
-  color: #0a5b42;
-  border: 1px solid #16a34a;
+  background: #dcfce7;
+  color: #000000;
+  border: none;
 }
 
-.ui-badge.roster-status-badge[data-variant='available']::before {
-  content: '\2713';
+.ui-badge.roster-status-badge[data-variant='unavailable'],
+.ui-badge.roster-status-badge[data-variant='unavailable'][data-subvariant='justificada'] {
+  background: #fff085;
+  color: #000000;
+  border: none;
 }
 
-.ui-badge.roster-status-badge[data-variant='unavailable']::before {
-  content: '!';
+.ui-badge.roster-status-badge[data-variant='unavailable'][data-subvariant='pendente'] {
+  background: #dbeafe;
+  color: #000000;
+  border: none;
+}
+
+.ui-badge.roster-status-badge[data-variant='unavailable'][data-subvariant='injustificada'] {
+  background: #ffedd5;
+  color: #000000;
+  border: none;
 }
 
 .ui-badge.roster-status-badge[data-variant='injured'] {
   background: #fee2e2;
-  color: #991b1b;
-  border: 1px solid #dc2626;
-  padding: 4px 10px;
-}
-
-.ui-badge.roster-status-badge[data-variant='injured']::before {
-  content: '+';
+  color: #000000;
+  border: none;
 }
 
 .ui-badge.roster-status-badge[data-variant='retired'] {
-  background: #f3f4f6;
-  color: #374151;
-  border: 1px solid #9ca3af;
-}
-
-.ui-badge.roster-status-badge[data-variant='retired']::before {
-  content: '\2014';
-}
-
-[data-theme='dark'] .ui-badge.roster-status-badge[data-variant='available'],
-.dark .ui-badge.roster-status-badge[data-variant='available'] {
-  background: rgba(6, 78, 59, 0.65);
-  color: #6ee7b7;
-  border-color: #34d399;
-}
-
-[data-theme='dark'] .ui-badge.roster-status-badge[data-variant='injured'],
-.dark .ui-badge.roster-status-badge[data-variant='injured'] {
-  background: rgba(127, 29, 29, 0.65);
-  color: #fca5a5;
-  border-color: #f87171;
-}
-
-[data-theme='dark'] .ui-badge.roster-status-badge[data-variant='retired'],
-.dark .ui-badge.roster-status-badge[data-variant='retired'] {
-  background: rgba(30, 41, 59, 0.85);
-  color: #cbd5e1;
-  border-color: #64748b;
+  background: #e7eaee;
+  color: #000000;
+  border: none;
 }
 
 [data-theme='dark'] .ui-badge[data-variant='unavailable'][data-subvariant='justificada'],
@@ -2298,6 +2294,56 @@ a.ui-btn[aria-disabled='true'] {
   background: rgba(30, 58, 138, 0.55);
   color: #bfdbfe;
   border-color: #60a5fa;
+}
+
+[data-theme='dark'] .ui-badge.roster-status-badge,
+.dark .ui-badge.roster-status-badge {
+  color: #000000;
+  border: none;
+}
+
+[data-theme='dark'] .ui-badge.roster-status-badge[data-variant='available'],
+.dark .ui-badge.roster-status-badge[data-variant='available'] {
+  background: #dcfce7;
+  color: #000000;
+  border: none;
+}
+
+[data-theme='dark'] .ui-badge.roster-status-badge[data-variant='unavailable'],
+.dark .ui-badge.roster-status-badge[data-variant='unavailable'],
+[data-theme='dark'] .ui-badge.roster-status-badge[data-variant='unavailable'][data-subvariant='justificada'],
+.dark .ui-badge.roster-status-badge[data-variant='unavailable'][data-subvariant='justificada'] {
+  background: #fff085;
+  color: #000000;
+  border: none;
+}
+
+[data-theme='dark'] .ui-badge.roster-status-badge[data-variant='unavailable'][data-subvariant='pendente'],
+.dark .ui-badge.roster-status-badge[data-variant='unavailable'][data-subvariant='pendente'] {
+  background: #dbeafe;
+  color: #000000;
+  border: none;
+}
+
+[data-theme='dark'] .ui-badge.roster-status-badge[data-variant='unavailable'][data-subvariant='injustificada'],
+.dark .ui-badge.roster-status-badge[data-variant='unavailable'][data-subvariant='injustificada'] {
+  background: #ffedd5;
+  color: #000000;
+  border: none;
+}
+
+[data-theme='dark'] .ui-badge.roster-status-badge[data-variant='injured'],
+.dark .ui-badge.roster-status-badge[data-variant='injured'] {
+  background: #fee2e2;
+  color: #000000;
+  border: none;
+}
+
+[data-theme='dark'] .ui-badge.roster-status-badge[data-variant='retired'],
+.dark .ui-badge.roster-status-badge[data-variant='retired'] {
+  background: #e7eaee;
+  color: #000000;
+  border: none;
 }
 
 .ui-badge[data-variant='injured'] {
