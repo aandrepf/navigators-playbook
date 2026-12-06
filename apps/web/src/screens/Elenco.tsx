@@ -9,7 +9,7 @@ import { EmptyState } from '../components/EmptyState'
 import { DescribedBadge } from '../components/DescribedBadge'
 import { RosterStatusBadge } from '../components/RosterStatusBadge'
 import { PendingClockLabel, SearchIcon, UnavailabilityMarkLabel } from '../components/NavIcons'
-import { Input, Select } from '../components/ui'
+import { Alert, Input, Select } from '../components/ui'
 import { ROSTER_STATUS_ANNOUNCEMENT_KEY } from './rosterStatusEdit'
 
 const UNIT_LABELS: Record<RosterPlayer['units'][number], string> = {
@@ -344,9 +344,9 @@ export function Elenco() {
       </div>
 
       {statusAnnouncement && (
-        <div role="status" aria-live="polite" className="roster-status-feedback">
+        <Alert variant="success" role="status" aria-live="polite">
           {statusAnnouncement}
-        </div>
+        </Alert>
       )}
 
       <div className="roster-controls-bar">

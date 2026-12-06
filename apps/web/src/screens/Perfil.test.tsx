@@ -118,7 +118,10 @@ describe('Perfil', () => {
     await user.click(screen.getByRole('button', { name: /ativar passkey neste aparelho/i }))
 
     await waitFor(() => {
-      expect(screen.getByRole('status')).toHaveTextContent(/passkey ativada neste aparelho/i)
+      const status = screen.getByRole('status')
+      expect(status).toHaveAttribute('data-slot', 'alert')
+      expect(status).toHaveAttribute('data-variant', 'success')
+      expect(status).toHaveTextContent(/passkey ativada neste aparelho/i)
     })
 
     const listItems = screen.getAllByRole('listitem')
@@ -164,7 +167,10 @@ describe('Perfil', () => {
       expect(screen.queryByText(/meu dispositivo/i)).not.toBeInTheDocument()
     })
 
-    expect(screen.getByRole('status')).toHaveTextContent(/passkey removida/i)
+    const passkeyStatus = screen.getByRole('status')
+    expect(passkeyStatus).toHaveAttribute('data-slot', 'alert')
+    expect(passkeyStatus).toHaveAttribute('data-variant', 'success')
+    expect(passkeyStatus).toHaveTextContent(/passkey removida/i)
   })
 
   it('displays real readonly roster status with return date and note without edit controls', async () => {
@@ -253,7 +259,10 @@ describe('Perfil', () => {
     expect(
       within(dialog).getByRole('heading', { name: /informar indisponibilidade/i }),
     ).toBeInTheDocument()
-    expect(within(dialog).getByText(/até que o staff classifique/i)).toBeInTheDocument()
+    const modalNote = within(dialog).getByRole('note')
+    expect(modalNote).toHaveAttribute('data-slot', 'alert')
+    expect(modalNote).toHaveAttribute('data-variant', 'info')
+    expect(modalNote).toHaveTextContent(/até que o staff classifique/i)
     expect(within(dialog).getByRole('img', { name: 'Aguardando análise' })).toHaveAttribute(
       'data-icon',
       'clock',
@@ -282,7 +291,10 @@ describe('Perfil', () => {
       screen.getByRole('img', { name: 'Aguardando análise' }).closest('[data-slot="badge"]'),
     ).toHaveTextContent(/^Indisponível$/)
     expect(screen.getByText(/viagem profissional até sexta-feira/i)).toBeInTheDocument()
-    expect(screen.getByRole('status')).toHaveTextContent(/indisponibilidade enviada/i)
+    const unavailStatus = screen.getByRole('status')
+    expect(unavailStatus).toHaveAttribute('data-slot', 'alert')
+    expect(unavailStatus).toHaveAttribute('data-variant', 'success')
+    expect(unavailStatus).toHaveTextContent(/indisponibilidade enviada/i)
   })
 
   it('allows updating pending unavailability reason with pre-filled textarea and dedicated copy', async () => {
@@ -440,7 +452,10 @@ describe('Perfil', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     })
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    const conflictAlert = await screen.findByRole('alert')
+    expect(conflictAlert).toHaveAttribute('data-slot', 'alert')
+    expect(conflictAlert).toHaveAttribute('data-variant', 'error')
+    expect(conflictAlert).toHaveTextContent(
       /sua indisponibilidade já foi classificada pelo staff/i,
     )
     expect(sessionCallCount).toBeGreaterThanOrEqual(2)
@@ -469,9 +484,11 @@ describe('Perfil', () => {
       expect(screen.getByText(/complete suas posições em campo/i)).toBeInTheDocument()
     })
 
-    expect(
-      screen.getByText(/você ainda não tem posições cadastradas/i),
-    ).toBeInTheDocument()
+    const note = screen.getByRole('note')
+    expect(note).toHaveAttribute('data-slot', 'alert')
+    expect(note).toHaveAttribute('data-variant', 'info')
+    expect(note).toHaveTextContent(/complete suas posições em campo/i)
+    expect(note).toHaveTextContent(/você ainda não tem posições cadastradas/i)
   })
 
   it('allows selecting positions and saving via external Guardar button to PUT /me/positions', async () => {
@@ -504,9 +521,10 @@ describe('Perfil', () => {
     const positionRow = screen.getByLabelText('Status de validação das posições')
     expect(positionRow).toHaveClass('badge-row')
     const approvedPosition = within(positionRow).getByText(/^WR$/)
-    expect(approvedPosition).toHaveClass('roster-row__positions-text')
-    expect(approvedPosition.closest('[data-slot="badge"]')).toBeNull()
-    expect(positionRow.querySelector('.position-pill--approved')).toBeNull()
+    expect(approvedPosition).toHaveAttribute('data-slot', 'badge')
+    expect(approvedPosition).toHaveAttribute('data-variant', 'available')
+    expect(approvedPosition).toHaveClass('position-pill--approved')
+    expect(approvedPosition.querySelector('svg')).toBeNull()
     expect(positionRow).not.toHaveTextContent(/Aprovada|✓/)
 
     // Verifica que ProfileExternalSaveRow está fora do ProfileMainContainer
@@ -523,15 +541,21 @@ describe('Perfil', () => {
     await user.click(saveButton)
 
     await waitFor(() => {
-      expect(screen.getByRole('status')).toHaveTextContent(/suas posições foram atualizadas/i)
+      const status = screen.getByRole('status')
+      expect(status).toHaveAttribute('data-slot', 'alert')
+      expect(status).toHaveAttribute('data-variant', 'success')
+      expect(status).toHaveTextContent(/suas posições foram atualizadas/i)
     })
 
     expect(capturedBody).toEqual({ positions: ['WR', 'CB'] })
     const savedRow = screen.getByLabelText('Status de validação das posições')
     const approvedAfterSave = within(savedRow).getByText(/^WR$/)
-    expect(approvedAfterSave).toHaveClass('roster-row__positions-text')
-    expect(approvedAfterSave.closest('[data-slot="badge"]')).toBeNull()
-    expect(savedRow.querySelector('.position-pill--approved')).toBeNull()
+    expect(approvedAfterSave).toHaveAttribute('data-slot', 'badge')
+    expect(approvedAfterSave).toHaveAttribute('data-variant', 'available')
+    expect(approvedAfterSave).toHaveClass('position-pill--approved')
+    expect(approvedAfterSave.querySelector('svg')).toBeNull()
+    await user.hover(approvedAfterSave)
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
     const pendingPosition = screen.getByRole('img', { name: 'Aguardando validação' })
     expect(pendingPosition).toHaveAttribute('data-icon', 'clock')
     const pendingPill = pendingPosition.closest('.position-pill--pending')
@@ -558,7 +582,10 @@ describe('Perfil', () => {
 
     await user.click(screen.getByRole('button', { name: /^guardar$/i }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    const positionError = await screen.findByRole('alert')
+    expect(positionError).toHaveAttribute('data-slot', 'alert')
+    expect(positionError).toHaveAttribute('data-variant', 'error')
+    expect(positionError).toHaveTextContent(
       /escolha ao menos uma posição antes de salvar/i,
     )
   })
@@ -609,7 +636,10 @@ describe('Perfil', () => {
 
     await user.click(screen.getByRole('button', { name: /^guardar$/i }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent(
+    const appearanceStatus = await screen.findByRole('status')
+    expect(appearanceStatus).toHaveAttribute('data-slot', 'alert')
+    expect(appearanceStatus).toHaveAttribute('data-variant', 'success')
+    expect(appearanceStatus).toHaveTextContent(
       /preferências de aparência salvas/i,
     )
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark')

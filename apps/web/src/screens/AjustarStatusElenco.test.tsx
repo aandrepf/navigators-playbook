@@ -41,11 +41,12 @@ describe('AjustarStatusElenco', () => {
     expect(screen.getByText('Rafael Costa • Ofensiva (WR)')).toBeInTheDocument()
     expect(document.querySelector('.roster-status-badge')).toHaveTextContent('Disponível')
     expect(screen.getByLabelText('Observação')).toHaveValue('Apto para jogo')
-    expect(
-      screen.getByText(
-        'Alterar o status do elenco atualiza o cadastro geral do jogador e não altera a disponibilidade de um jogo específico.',
-      ),
-    ).toBeInTheDocument()
+    const infoNote = screen.getByRole('note')
+    expect(infoNote).toHaveAttribute('data-slot', 'alert')
+    expect(infoNote).toHaveAttribute('data-variant', 'info')
+    expect(infoNote).toHaveTextContent(
+      'Alterar o status do elenco atualiza o cadastro geral do jogador e não altera a disponibilidade de um jogo específico.',
+    )
     expect(screen.queryByLabelText(/data prevista de retorno/i)).not.toBeInTheDocument()
     expect(screen.queryByLabelText(/tipo de indisponibilidade/i)).not.toBeInTheDocument()
 
@@ -143,7 +144,10 @@ describe('AjustarStatusElenco', () => {
     await user.click(screen.getByRole('button', { name: 'Salvar alteração' }))
 
     expect(await screen.findByRole('heading', { name: 'Elenco' })).toBeInTheDocument()
-    expect(screen.getByRole('status')).toHaveTextContent(
+    const status = screen.getByRole('status')
+    expect(status).toHaveAttribute('data-slot', 'alert')
+    expect(status).toHaveAttribute('data-variant', 'success')
+    expect(status).toHaveTextContent(
       'Status do elenco de Thiago Martins atualizado para Indisponível (Injustificada).',
     )
     const unjustifiedMark = screen.getByRole('img', { name: 'Injustificada' })
@@ -199,7 +203,10 @@ describe('AjustarStatusElenco', () => {
     fireEvent.change(dateInput, { target: { value: '2027-02-10' } })
     await user.click(screen.getByRole('button', { name: 'Salvar alteração' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    const saveErrorAlert = await screen.findByRole('alert')
+    expect(saveErrorAlert).toHaveAttribute('data-slot', 'alert')
+    expect(saveErrorAlert).toHaveAttribute('data-variant', 'error')
+    expect(saveErrorAlert).toHaveTextContent(
       'Não foi possível salvar a alteração de status do elenco.',
     )
     expect(screen.getByRole('button', { name: 'Tentar novamente' })).toBeEnabled()
@@ -270,7 +277,10 @@ describe('AjustarStatusElenco', () => {
     await user.type(screen.getByLabelText('Observação'), 'Revisado e aprovado')
     await user.click(screen.getByRole('button', { name: 'Salvar alteração' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    const conflictAlert = await screen.findByRole('alert')
+    expect(conflictAlert).toHaveAttribute('data-slot', 'alert')
+    expect(conflictAlert).toHaveAttribute('data-variant', 'error')
+    expect(conflictAlert).toHaveTextContent(
       /o jogador atualizou o motivo enquanto você revisava/i,
     )
     expect(screen.getByRole('heading', { name: 'Alterar status do elenco' })).toBeInTheDocument()

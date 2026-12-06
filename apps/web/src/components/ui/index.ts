@@ -24,6 +24,12 @@ export {
   type SectionHeadingProps,
 } from './primitives/section-heading'
 export { Banner, type BannerProps } from './primitives/banner'
+export {
+  Alert,
+  type AlertProps,
+  type AlertRole,
+  type AlertVariant,
+} from './primitives/alert'
 export { Spinner, type SpinnerProps } from './primitives/spinner'
 export { Skeleton, type SkeletonProps } from './primitives/skeleton'
 

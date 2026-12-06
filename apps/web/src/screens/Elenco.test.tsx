@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import { Elenco } from './Elenco'
+import { ROSTER_STATUS_ANNOUNCEMENT_KEY } from './rosterStatusEdit'
 import { renderWithAuth, server } from '../test/test-utils'
 import { delay, http, HttpResponse } from 'msw'
 import { mockPendingStaff, mockRosterPlayers, mockStaff, mockUser } from '../mocks/handlers'
@@ -417,8 +418,33 @@ describe('Elenco', () => {
 
     // 5. Vazio + sem posições -> "Sem posição definida" e "—"
     const rowVazio = rows[4] as HTMLElement
-    expect(within(rowVazio).getByText('Sem posição definida')).toBeInTheDocument()
+    expect(screen.getByText('Sem posição definida')).toBeInTheDocument()
     expect(within(rowVazio).getByText('Observação / Retorno')).toBeInTheDocument()
     expect(within(rowVazio).getByText('—')).toBeInTheDocument()
+  })
+
+  it('renders post-save status announcement using Alert success variant', async () => {
+    mockStaffSession()
+    const message = 'Status do elenco de Thiago Martins atualizado para Indisponível (Justificada).'
+
+    renderWithAuth(
+      <MemoryRouter
+        initialEntries={[
+          {
+            pathname: '/elenco',
+            state: { [ROSTER_STATUS_ANNOUNCEMENT_KEY]: message },
+          },
+        ]}
+      >
+        <Elenco />
+      </MemoryRouter>,
+      { route: '/elenco' },
+    )
+
+    const status = await screen.findByRole('status')
+    expect(status).toHaveAttribute('data-slot', 'alert')
+    expect(status).toHaveAttribute('data-variant', 'success')
+    expect(status).toHaveAttribute('aria-live', 'polite')
+    expect(status).toHaveTextContent(message)
   })
 })

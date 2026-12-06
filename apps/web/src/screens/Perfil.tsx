@@ -18,7 +18,6 @@ import { UnitBadge } from '../components/UnitBadge'
 import {
   CheckIcon,
   ChevronRightIcon,
-  InfoIcon,
   NavigatorsMark,
   PendingClockLabel,
   ThemeModeIcon,
@@ -26,6 +25,7 @@ import {
 import { useProfileMenu } from '../components/ProfileMenuContext'
 import { startPasskeyRegistration } from '../lib/webauthn'
 import {
+  Alert,
   Badge,
   Button,
   Card,
@@ -655,16 +655,12 @@ export function Perfil() {
                         </div>
                       )}
                       {unavailabilityFeedback && (
-                        <p
+                        <Alert
+                          variant={unavailabilityFeedback.type === 'alert' ? 'error' : 'success'}
                           role={unavailabilityFeedback.type === 'alert' ? 'alert' : 'status'}
-                          className={
-                            unavailabilityFeedback.type === 'alert'
-                              ? 'auth-resend-status auth-resend-status--error'
-                              : 'auth-resend-status auth-resend-status--success'
-                          }
                         >
                           {unavailabilityFeedback.text}
-                        </p>
+                        </Alert>
                       )}
                       <FieldHint>
                         Seu status do elenco é atualizado pelo staff e exibido em modo somente
@@ -696,26 +692,21 @@ export function Perfil() {
                     <CardTitle>Posições em campo</CardTitle>
 
                     {user.positions.length === 0 ? (
-                      <div className="profile-callout" role="note">
-                        <InfoIcon size={18} className="profile-callout__icon" />
-                        <div>
-                          <p className="profile-callout__title">Complete suas posições em campo</p>
-                          <p className="profile-callout__body">
-                            Você ainda não tem posições cadastradas. Selecione pelo menos uma
-                            posição abaixo e clique em Guardar para personalizar seu playbook.
-                          </p>
-                        </div>
-                      </div>
+                      <Alert variant="info" role="note" title="Complete suas posições em campo">
+                        Você ainda não tem posições cadastradas. Selecione pelo menos uma posição
+                        abaixo e clique em Guardar para personalizar seu playbook.
+                      </Alert>
                     ) : (
                       <div className="badge-row" aria-label="Status de validação das posições">
                         {user.positions.map((item) =>
                           item.approvalState === 'aprovada' ? (
-                            <span
+                            <Badge
                               key={`${item.unit}-${item.position}`}
-                              className="roster-row__positions-text"
+                              variant="available"
+                              className="position-pill--approved"
                             >
                               {item.position}
-                            </span>
+                            </Badge>
                           ) : (
                             <DescribedBadge
                               key={`${item.unit}-${item.position}`}
@@ -777,16 +768,12 @@ export function Perfil() {
                     </div>
 
                     {positionMessage && (
-                      <p
+                      <Alert
+                        variant={positionMessage.type === 'alert' ? 'error' : 'success'}
                         role={positionMessage.type === 'alert' ? 'alert' : 'status'}
-                        className={
-                          positionMessage.type === 'alert'
-                            ? 'auth-resend-status auth-resend-status--error'
-                            : 'auth-resend-status auth-resend-status--success'
-                        }
                       >
                         {positionMessage.text}
-                      </p>
+                      </Alert>
                     )}
                   </div>
                 </>
@@ -941,16 +928,12 @@ export function Perfil() {
                 </div>
 
                 {appearanceMessage && (
-                  <p
+                  <Alert
+                    variant={appearanceMessage.type === 'alert' ? 'error' : 'success'}
                     role={appearanceMessage.type === 'alert' ? 'alert' : 'status'}
-                    className={
-                      appearanceMessage.type === 'alert'
-                        ? 'auth-resend-status auth-resend-status--error'
-                        : 'auth-resend-status auth-resend-status--success'
-                    }
                   >
                     {appearanceMessage.text}
-                  </p>
+                  </Alert>
                 )}
               </div>
             </Card>
@@ -993,16 +976,12 @@ export function Perfil() {
 
                 <CardContent className="stack-sm">
                   {passkeyMessage && (
-                    <p
+                    <Alert
+                      variant={passkeyMessage.type === 'alert' ? 'error' : 'success'}
                       role={passkeyMessage.type === 'alert' ? 'alert' : 'status'}
-                      className={
-                        passkeyMessage.type === 'alert'
-                          ? 'auth-resend-status auth-resend-status--error'
-                          : 'auth-resend-status auth-resend-status--success'
-                      }
                     >
                       {passkeyMessage.text}
-                    </p>
+                    </Alert>
                   )}
 
                   <div>
@@ -1146,19 +1125,16 @@ export function Perfil() {
                   {unavailabilityError && <FieldError>{unavailabilityError}</FieldError>}
                 </Field>
 
-                <div className="profile-callout" role="note">
-                  <InfoIcon size={18} className="profile-callout__icon" />
-                  <p className="profile-callout__body">
-                    Ao enviar, seu status passa para{' '}
-                    <strong>
-                      <PendingClockLabel tone="status" label="Aguardando análise">
-                        Indisponível
-                      </PendingClockLabel>
-                    </strong>{' '}
-                    até que o staff classifique como <strong>Justificada</strong> ou{' '}
-                    <strong>Injustificada</strong>. Apenas você e o staff podem visualizar o motivo.
-                  </p>
-                </div>
+                <Alert variant="info" role="note">
+                  Ao enviar, seu status passa para{' '}
+                  <strong>
+                    <PendingClockLabel tone="status" label="Aguardando análise">
+                      Indisponível
+                    </PendingClockLabel>
+                  </strong>{' '}
+                  até que o staff classifique como <strong>Justificada</strong> ou{' '}
+                  <strong>Injustificada</strong>. Apenas você e o staff podem visualizar o motivo.
+                </Alert>
               </div>
 
               <DialogFooter>

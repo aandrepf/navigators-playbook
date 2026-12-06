@@ -12,7 +12,16 @@ import { LoadingState } from '../components/LoadingState'
 import { ErrorState } from '../components/ErrorState'
 import { EmptyState } from '../components/EmptyState'
 import { RosterStatusBadge } from '../components/RosterStatusBadge'
-import { Button, Field, FieldError, FieldLabel, Input, Select, Textarea } from '../components/ui'
+import {
+  Alert,
+  Button,
+  Field,
+  FieldError,
+  FieldLabel,
+  Input,
+  Select,
+  Textarea,
+} from '../components/ui'
 import {
   buildRosterStatusPayload,
   CONFLICT_ROSTER_STATUS_ERROR,
@@ -370,15 +379,15 @@ export function AjustarStatusElenco() {
           {fieldError === 'note' && <FieldError>{NOTE_TOO_LONG_ERROR}</FieldError>}
         </Field>
 
-        <p className="roster-status-note">
+        <Alert variant="info" role="note">
           Alterar o status do elenco atualiza o cadastro geral do jogador e não altera a
           disponibilidade de um jogo específico.
-        </p>
+        </Alert>
 
         {saveAlert && (
-          <div role="alert" className="roster-status-alert">
+          <Alert variant="error" role="alert">
             {saveAlert}
-          </div>
+          </Alert>
         )}
         </div>
 
