@@ -21,6 +21,33 @@ test.describe('Jogador', () => {
     await expect(page.getByRole('heading', { name: 'Elenco', exact: true })).toHaveCount(0)
   })
 
+  test('acessar /elenco/ajustar-status/:id pela URL mostra acesso restrito, sem vazar dados do jogador', async ({
+    page,
+    jogador,
+    headCoach,
+  }) => {
+    const target = await createAccount({
+      role: 'jogador',
+      name: 'Jogador Protegido D6',
+      positions: ['QB'],
+    })
+    const coachApi = await apiAs(headCoach)
+    let playerId: string
+    try {
+      const { players } = (await (await coachApi.get('/roster')).json()) as {
+        players: Array<{ id: string; userId: string }>
+      }
+      playerId = players.find((item) => item.userId === target.user.id)!.id
+    } finally {
+      await coachApi.dispose()
+    }
+
+    await openAs(page, jogador, `/elenco/ajustar-status/${playerId}`)
+    await expect(page.getByRole('heading', { name: 'Acesso restrito' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Alterar status do elenco' })).toHaveCount(0)
+    await expect(page.getByText('Jogador Protegido D6')).toHaveCount(0)
+  })
+
   test('sessão da API é jogador ativo e não acessa a fila de staff', async ({ jogador }) => {
     const api = await apiAs(jogador)
     try {
@@ -52,13 +79,34 @@ test.describe('Staff pendente', () => {
     await expect(page.getByRole('heading', { name: 'Próximos Eventos' })).toHaveCount(0)
   })
 
-  test('Playbook, Elenco, Evento e Jogo ficam bloqueados', async ({ page, staffPendente }) => {
+  test('Playbook, Elenco, Ajustar Status, Evento e Jogo ficam bloqueados', async ({
+    page,
+    staffPendente,
+    headCoach,
+  }) => {
+    const target = await createAccount({
+      role: 'jogador',
+      name: 'Jogador Bloqueado Staff Pendente',
+      positions: ['WR'],
+    })
+    const coachApi = await apiAs(headCoach)
+    let playerId: string
+    try {
+      const { players } = (await (await coachApi.get('/roster')).json()) as {
+        players: Array<{ id: string; userId: string }>
+      }
+      playerId = players.find((item) => item.userId === target.user.id)!.id
+    } finally {
+      await coachApi.dispose()
+    }
+
     await openAs(page, staffPendente)
 
-    for (const path of ['/playbook', '/elenco', '/evento', '/jogo']) {
+    for (const path of ['/playbook', '/elenco', `/elenco/ajustar-status/${playerId}`, '/evento', '/jogo']) {
       await page.goto(path)
       await expect(page.getByRole('heading', { name: 'Acesso bloqueado' }), `bloqueio em ${path}`).toBeVisible()
     }
+    await expect(page.getByText('Jogador Bloqueado Staff Pendente')).toHaveCount(0)
   })
 
   test('não vê ação de edição nem lista de elenco', async ({ page, staffPendente }) => {

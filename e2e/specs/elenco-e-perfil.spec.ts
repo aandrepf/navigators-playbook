@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
-import { apiAs, createAccount } from '../support/accounts'
+import { apiAs, createAccount, type Account } from '../support/accounts'
 import { expect, openAs, test } from '../support/fixtures'
 import { openProfileSection } from '../support/shell'
 
@@ -24,6 +24,17 @@ function futureDateInfo(daysAhead = 30): { iso: string; br: string } {
   return { iso: `${year}-${month}-${day}`, br: `${day}/${month}/${year}` }
 }
 
+function rosterSearchInput(page: Page): Locator {
+  return page.getByPlaceholder('Pesquisar por nome ou posição...')
+}
+
+function visibleTotalPill(page: Page): Locator {
+  const viewport = page.viewportSize()
+  return viewport && viewport.width >= 1024
+    ? page.getByTestId('roster-total-desktop')
+    : page.getByTestId('roster-total-mobile')
+}
+
 async function selectDropdownOption(
   page: Page,
   trigger: Locator,
@@ -36,55 +47,149 @@ async function selectDropdownOption(
   await listbox.getByRole('option', { name: optionLabel, exact: true }).click()
   await expect(listbox).toHaveCount(0)
   await expect(trigger).toHaveAttribute('aria-expanded', 'false')
-  await expect(trigger).toHaveText(optionLabel)
+
+  const valueSlot = trigger.locator('.ui-dropdown__value')
+  const unavailabilityMatch = /^Indisponível (Justificada|Injustificada|Aguardando análise)$/.exec(
+    optionLabel,
+  )
+  if (unavailabilityMatch) {
+    await expect(valueSlot).toContainText('Indisponível')
+    await expect(
+      valueSlot.getByRole('img', { name: unavailabilityMatch[1], exact: true }),
+    ).toBeVisible()
+  } else {
+    await expect(valueSlot).toHaveText(optionLabel)
+  }
+}
+
+async function expectIndisponivelBadge(
+  container: Locator,
+  subvariant: 'pendente' | 'justificada' | 'injustificada',
+): Promise<Locator> {
+  const expectedIcon =
+    subvariant === 'justificada'
+      ? { icon: 'circle-check', label: 'Justificada' }
+      : subvariant === 'injustificada'
+        ? { icon: 'circle-x', label: 'Injustificada' }
+        : { icon: 'clock', label: 'Aguardando análise' }
+
+  const badge = container.locator(`.roster-status-badge--${subvariant}`)
+  await expect(badge).toBeVisible()
+  await expect(badge).toHaveAttribute('data-subvariant', subvariant)
+  await expect(badge.locator('.pending-label__text')).toHaveText('Indisponível')
+  await expect(
+    badge.locator(`svg[data-icon="${expectedIcon.icon}"][aria-label="${expectedIcon.label}"]`),
+  ).toBeVisible()
+  return badge
+}
+
+async function expectPendingPositionBadge(
+  container: Locator,
+  position: string,
+): Promise<Locator> {
+  const badge = container.locator('.position-pill--pending').filter({
+    has: container.page().locator('.pending-label__text', { hasText: new RegExp(`^${position}$`) }),
+  })
+  await expect(badge).toBeVisible()
+  await expect(
+    badge.locator('svg[data-icon="clock"][aria-label="Aguardando validação"]'),
+  ).toBeVisible()
+  return badge
+}
+
+async function expectTooltipWithinViewport(page: Page, expectedText: string): Promise<void> {
+  const tooltip = page.getByRole('tooltip')
+  await expect(tooltip).toBeVisible()
+  await expect(tooltip).toHaveText(expectedText)
+  const box = await tooltip.boundingBox()
+  const viewport = page.viewportSize()
+  expect(box, 'tooltip boundingBox deve existir').not.toBeNull()
+  expect(viewport, 'viewport deve existir').not.toBeNull()
+  expect(box!.x).toBeGreaterThanOrEqual(0)
+  expect(box!.y).toBeGreaterThanOrEqual(0)
+  expect(box!.x + box!.width).toBeLessThanOrEqual(viewport!.width + 1)
+  expect(box!.y + box!.height).toBeLessThanOrEqual(viewport!.height + 1)
+}
+
+async function getPlayerRosterId(headCoach: Account, userId: string): Promise<string> {
+  const api = await apiAs(headCoach)
+  try {
+    const resp = await api.get('/roster')
+    expect(resp.status()).toBe(200)
+    const { players } = (await resp.json()) as {
+      players: Array<{ id: string; userId: string }>
+    }
+    const found = players.find((item) => item.userId === userId)
+    expect(found, `jogador ${userId} deve existir em GET /roster`).toBeDefined()
+    return found!.id
+  } finally {
+    await api.dispose()
+  }
 }
 
 test.describe('Tela Elenco para Staff', () => {
-  test('head coach vê jogadores reais com nome, posições, unidades e status do elenco', async ({
+  test('head coach vê jogadores reais no cabeçalho enxuto com Total, filtros inline, posições e status', async ({
     page,
     headCoach,
   }) => {
     const tag = uniqueTag()
-    const withPositions = await createAccount({
+    await createAccount({
       role: 'jogador',
       name: `Lucas Ataque ${tag}`,
       positions: ['QB', 'WR'],
     })
-    const withoutPositions = await createAccount({
+    await createAccount({
       role: 'jogador',
       name: `Mateus SemPos ${tag}`,
     })
 
     await openAs(page, headCoach, '/elenco')
-    await expect(page.getByRole('heading', { name: 'Elenco', exact: true })).toBeVisible()
-    await expect(page.getByText('Disponíveis', { exact: true })).toBeVisible()
-    await expect(page.getByText('Indisponíveis', { exact: true })).toBeVisible()
-    await expect(page.getByText('Lesionados', { exact: true })).toBeVisible()
-    await expect(page.getByText('Reformados', { exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Elenco', exact: true })).toBeVisible()
+    // Cards contadores antigos e botão "Registrar jogador" foram removidos em D1/M4
+    await expect(page.locator('.roster-summary-card')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /registrar jogador/i })).toHaveCount(0)
 
-    await page.getByLabel('Buscar jogador').fill(tag)
+    const searchInput = rosterSearchInput(page)
+    await expect(searchInput).toBeVisible()
+    await expect(searchInput).toHaveAttribute('aria-label', 'Pesquisar por nome ou posição')
+
+    // Prefixos inline responsivos (Desktop 1440×960 vs Mobile 390×844)
+    const unitCombobox = page.getByRole('combobox', { name: 'Unidade', exact: true })
+    const positionCombobox = page.getByRole('combobox', { name: 'Posição', exact: true })
+    const viewport = page.viewportSize()
+    if (viewport && viewport.width >= 1024) {
+      await expect(unitCombobox.locator('.ui-dropdown__prefix--desktop')).toBeVisible()
+      await expect(unitCombobox.locator('.ui-dropdown__prefix--desktop')).toHaveText('Unidade:')
+      await expect(positionCombobox.locator('.ui-dropdown__prefix--desktop')).toHaveText('Posição:')
+    } else {
+      await expect(unitCombobox.locator('.ui-dropdown__prefix--mobile')).toBeVisible()
+      await expect(unitCombobox.locator('.ui-dropdown__prefix--mobile')).toHaveText('Unid.:')
+      await expect(positionCombobox.locator('.ui-dropdown__prefix--mobile')).toHaveText('Pos.:')
+    }
+
+    await searchInput.fill(tag)
+    await expect(visibleTotalPill(page)).toHaveText('2 jogadores')
 
     const rowWithPositions = page.locator('article.roster-row').filter({
       hasText: `Lucas Ataque ${tag}`,
     })
     await expect(rowWithPositions).toBeVisible()
-    await expect(rowWithPositions).toContainText(withPositions.email)
-    await expect(rowWithPositions.getByText('QB', { exact: true })).toBeVisible()
-    await expect(rowWithPositions.getByText('WR', { exact: true })).toBeVisible()
-    await expect(rowWithPositions.getByText('Sem unidade', { exact: true })).toBeVisible()
+    await expectPendingPositionBadge(rowWithPositions, 'QB')
+    await expectPendingPositionBadge(rowWithPositions, 'WR')
+    await expect(rowWithPositions.locator('.roster-row__unit-value')).toHaveText('—')
     await expect(rowWithPositions.getByText('Disponível', { exact: true })).toBeVisible()
+    await expect(rowWithPositions.getByRole('link', { name: /alterar status/i })).toBeVisible()
 
     const rowWithoutPositions = page.locator('article.roster-row').filter({
       hasText: `Mateus SemPos ${tag}`,
     })
     await expect(rowWithoutPositions).toBeVisible()
-    await expect(rowWithoutPositions).toContainText(withoutPositions.email)
-    await expect(rowWithoutPositions.getByText('Sem posição', { exact: true })).toBeVisible()
-    await expect(rowWithoutPositions.getByText('Sem unidade', { exact: true })).toBeVisible()
+    await expect(rowWithoutPositions.getByText('Sem posição definida', { exact: true })).toBeVisible()
+    await expect(rowWithoutPositions.locator('.roster-row__unit-value')).toHaveText('—')
     await expect(rowWithoutPositions.getByText('Disponível', { exact: true })).toBeVisible()
   })
 
-  test('busca por nome ou posição, combina filtros de Unidade e Status e limpa no estado vazio', async ({
+  test('busca por nome ou posição, combina filtros de Unidade/Posição/Status, valida singular/plural no Total e limpa no estado vazio', async ({
     page,
     headCoach,
   }) => {
@@ -98,34 +203,46 @@ test.describe('Tela Elenco para Staff', () => {
     await openAs(page, headCoach, '/elenco')
     await expect(page.getByRole('heading', { name: 'Elenco', exact: true })).toBeVisible()
 
-    const searchInput = page.getByLabel('Buscar jogador')
-    const unitSelect = page.getByLabel('Unidade')
-    const statusSelect = page.getByLabel('Status do elenco')
+    const searchInput = rosterSearchInput(page)
+    const unitSelect = page.getByRole('combobox', { name: 'Unidade', exact: true })
+    const positionSelect = page.getByRole('combobox', { name: 'Posição', exact: true })
+    const statusSelect = page.getByRole('combobox', { name: 'Status do elenco', exact: true })
 
-    // Busca por nome
+    // Busca por nome -> singular ("1 jogador")
     await searchInput.fill(offenseName)
+    await expect(visibleTotalPill(page)).toHaveText('1 jogador')
     await expect(page.locator('article.roster-row').filter({ hasText: offenseName })).toBeVisible()
     await expect(page.locator('article.roster-row').filter({ hasText: defenseName })).toHaveCount(0)
 
-    // Busca por posição
+    // Busca por sigla de posição ("WR" e "CB")
+    await searchInput.fill('WR')
+    await expect(page.locator('article.roster-row').filter({ hasText: offenseName })).toBeVisible()
+    await expect(page.locator('article.roster-row').filter({ hasText: defenseName })).toHaveCount(0)
+
     await searchInput.fill('CB')
     await expect(page.locator('article.roster-row').filter({ hasText: defenseName })).toBeVisible()
     await expect(page.locator('article.roster-row').filter({ hasText: offenseName })).toHaveCount(0)
 
-    // Filtros combinados: busca + Unidade (Ofensiva) + Status (Disponível)
+    // Plural com busca pelo tag comum ("2 jogadores")
     await searchInput.fill(tag)
+    await expect(visibleTotalPill(page)).toHaveText('2 jogadores')
+
+    // Filtros combinados: busca + Unidade (Ofensiva) + Status (Disponível) -> singular
     await selectDropdownOption(page, unitSelect, 'Ofensiva')
     await selectDropdownOption(page, statusSelect, 'Disponível')
+    await expect(visibleTotalPill(page)).toHaveText('1 jogador')
     await expect(page.locator('article.roster-row').filter({ hasText: offenseName })).toBeVisible()
     await expect(page.locator('article.roster-row').filter({ hasText: defenseName })).toHaveCount(0)
 
     // Troca Unidade para Defesa mantendo busca + Status
     await selectDropdownOption(page, unitSelect, 'Defesa')
+    await expect(visibleTotalPill(page)).toHaveText('1 jogador')
     await expect(page.locator('article.roster-row').filter({ hasText: defenseName })).toBeVisible()
     await expect(page.locator('article.roster-row').filter({ hasText: offenseName })).toHaveCount(0)
 
-    // Combinação sem resultados mostra estado vazio + botão Limpar filtros
+    // Combinação sem resultados mostra "0 jogadores", estado vazio e botão "Limpar filtros"
     await selectDropdownOption(page, statusSelect, 'Lesionado')
+    await expect(visibleTotalPill(page)).toHaveText('0 jogadores')
     await expect(page.getByRole('heading', { name: 'Nenhum jogador encontrado' })).toBeVisible()
     await expect(page.getByText('Nenhum jogador corresponde aos filtros aplicados.')).toBeVisible()
 
@@ -134,14 +251,15 @@ test.describe('Tela Elenco para Staff', () => {
     await clearButton.click()
 
     await expect(searchInput).toHaveValue('')
-    await expect(unitSelect).toHaveText('Todas')
-    await expect(page.getByLabel('Posição')).toHaveText('Todas')
-    await expect(statusSelect).toHaveText('Todos')
+    await expect(unitSelect.locator('.ui-dropdown__value')).toHaveText('Todas')
+    await expect(positionSelect.locator('.ui-dropdown__value')).toHaveText('Todas')
+    await expect(statusSelect.locator('.ui-dropdown__value')).toHaveText('Todos')
+    await expect(visibleTotalPill(page)).toHaveText(/^\d+ jogadores$/)
     await expect(page.locator('article.roster-row').filter({ hasText: offenseName })).toBeVisible()
     await expect(page.locator('article.roster-row').filter({ hasText: defenseName })).toBeVisible()
   })
 
-  test('fluxo jogador → staff: informar indisponibilidade, filtrar por Posição/Status e classificar Justificada e Injustificada', async ({
+  test('fluxo jogador → staff: informar indisponibilidade (valida vazio/espaços), filtrar por Posição/Status e classificar via subpágina D6/M6', async ({
     page,
     headCoach,
   }) => {
@@ -153,7 +271,7 @@ test.describe('Tela Elenco para Staff', () => {
       positions: ['TE'],
     })
 
-    // 1. Jogador abre /perfil e informa indisponibilidade (valida erro vazio → envia motivo)
+    // 1. Jogador abre /perfil e informa indisponibilidade (valida vazio e espaços em branco)
     await openAs(page, player, '/perfil')
     await expect(page.getByRole('heading', { name: 'Meu Perfil', exact: true })).toBeVisible()
 
@@ -161,7 +279,15 @@ test.describe('Tela Elenco para Staff', () => {
     const reportDialog = page.getByRole('dialog')
     await expect(reportDialog).toBeVisible()
 
-    // Tenta enviar vazio -> exibe role="alert"
+    // Tenta enviar vazio -> exibe role="alert" e mantém diálogo aberto
+    await reportDialog
+      .getByRole('button', { name: 'Enviar indisponibilidade', exact: true })
+      .click()
+    await expect(reportDialog.getByRole('alert')).toBeVisible()
+    await expect(reportDialog).toBeVisible()
+
+    // Tenta enviar apenas espaços em branco -> exibe role="alert" e bloqueia envio
+    await reportDialog.getByLabel('Motivo da indisponibilidade').fill('     ')
     await reportDialog
       .getByRole('button', { name: 'Enviar indisponibilidade', exact: true })
       .click()
@@ -176,78 +302,96 @@ test.describe('Tela Elenco para Staff', () => {
       .click()
     await expect(reportDialog).toHaveCount(0)
 
-    // Verifica atualização imediata em leitura no Perfil, sem controles de staff
+    // Verifica atualização imediata em leitura no Perfil com Alert success e sem controles de staff
     const mainCard = page.getByTestId('profile-main-container')
-    await expect(mainCard.getByText('Indisponível (Aguardando análise)', { exact: true })).toBeVisible()
+    await expectIndisponivelBadge(mainCard, 'pendente')
     await expect(mainCard).toContainText(reasonText)
+    const profileSuccessAlert = mainCard.locator('[data-slot="alert"][data-variant="success"]')
+    await expect(profileSuccessAlert).toBeVisible()
+    await expect(profileSuccessAlert).toHaveAttribute('role', 'status')
     await expect(page.getByRole('combobox')).toHaveCount(0)
-    await expect(page.getByRole('button', { name: /alterar status/i })).toHaveCount(0)
+    await expect(page.getByRole('link', { name: /alterar status/i })).toHaveCount(0)
 
-    // 2. Staff abre /elenco, usa filtro Posição + Status (Aguardando análise) e classifica Justificada
+    // 2. Staff abre /elenco, usa filtro Posição + Status (Indisponível Aguardando análise) e navega para D6/M6
     await page.context().clearCookies()
     await openAs(page, headCoach, '/elenco')
     await expect(page.getByRole('heading', { name: 'Elenco', exact: true })).toBeVisible()
 
-    await page.getByLabel('Buscar jogador').fill(tag)
-    await selectDropdownOption(page, page.getByLabel('Posição'), 'TE')
+    await rosterSearchInput(page).fill(tag)
     await selectDropdownOption(
       page,
-      page.getByLabel('Status do elenco'),
-      'Indisponível — Aguardando análise',
+      page.getByRole('combobox', { name: 'Posição', exact: true }),
+      'TE',
+    )
+    await selectDropdownOption(
+      page,
+      page.getByRole('combobox', { name: 'Status do elenco', exact: true }),
+      'Indisponível Aguardando análise',
     )
 
     const playerRow = page.locator('article.roster-row').filter({ hasText: playerName })
     await expect(playerRow).toBeVisible()
     await expect(playerRow).toContainText(reasonText)
-    await expect(
-      playerRow.getByText('Indisponível (Aguardando análise)', { exact: true }),
-    ).toBeVisible()
+    await expectIndisponivelBadge(playerRow, 'pendente')
 
-    await playerRow.getByRole('button', { name: /alterar status/i }).click()
-    const editDialog = page.getByRole('dialog')
-    await expect(editDialog).toBeVisible()
-    await expect(editDialog).toContainText('Motivo informado pelo jogador')
-    await expect(editDialog).toContainText(reasonText)
+    await playerRow.getByRole('link', { name: /alterar status/i }).click()
+    await expect(page).toHaveURL(/\/elenco\/ajustar-status\/[^/]+$/)
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Alterar status do elenco', exact: true }),
+    ).toBeVisible()
+    await expect(page.getByRole('link', { name: '← Voltar', exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Cancelar', exact: true })).toBeVisible()
+    await expect(page.getByText('Motivo informado pelo jogador', { exact: true })).toBeVisible()
+    await expect(page.locator('.roster-status-reason__body')).toHaveText(reasonText)
+
+    // Tenta salvar Indisponível sem selecionar Tipo de indisponibilidade -> exibe erro e bloqueia envio
+    await page.getByRole('button', { name: 'Salvar alteração', exact: true }).click()
+    await expect(page).toHaveURL(/\/elenco\/ajustar-status\/[^/]+$/)
+    await expect(page.getByRole('alert')).toBeVisible()
 
     await selectDropdownOption(
       page,
-      editDialog.getByLabel('Tipo de indisponibilidade'),
+      page.getByLabel(/Tipo de indisponibilidade/),
       'Justificada',
     )
-    await editDialog.getByLabel('Observação').fill('Autorizado pela comissão técnica')
-    await editDialog.getByRole('button', { name: 'Salvar alteração', exact: true }).click()
-    await expect(editDialog).toHaveCount(0)
+    await page.getByLabel('Observação').fill('Autorizado pela comissão técnica')
+    await page.getByRole('button', { name: 'Salvar alteração', exact: true }).click()
 
-    await expect(playerRow.getByText('Indisponível (Justificada)', { exact: true })).toBeVisible()
+    await expect(page).toHaveURL(/\/elenco$/)
+    const rosterSuccessAlert = page.locator('[data-slot="alert"][data-variant="success"]')
+    await expect(rosterSuccessAlert).toBeVisible()
+    await expect(rosterSuccessAlert).toHaveAttribute('role', 'status')
+    await expect(rosterSuccessAlert).toContainText(playerName)
+
+    await rosterSearchInput(page).fill(tag)
+    await expectIndisponivelBadge(playerRow, 'justificada')
+    await expect(playerRow).toContainText(reasonText)
     await expect(playerRow).toContainText('Autorizado pela comissão técnica')
 
     // 3. Staff altera para Injustificada com observação de suspensão disciplinar
-    await playerRow.getByRole('button', { name: /alterar status/i }).click()
-    await expect(editDialog).toBeVisible()
+    await playerRow.getByRole('link', { name: /alterar status/i }).click()
+    await expect(page).toHaveURL(/\/elenco\/ajustar-status\/[^/]+$/)
     await selectDropdownOption(
       page,
-      editDialog.getByLabel('Tipo de indisponibilidade'),
+      page.getByLabel(/Tipo de indisponibilidade/),
       'Injustificada',
     )
     const suspensionNote = 'Suspensão disciplinar de 1 semana'
-    await editDialog.getByLabel('Observação').fill(suspensionNote)
-    await editDialog.getByRole('button', { name: 'Salvar alteração', exact: true }).click()
-    await expect(editDialog).toHaveCount(0)
+    await page.getByLabel('Observação').fill(suspensionNote)
+    await page.getByRole('button', { name: 'Salvar alteração', exact: true }).click()
 
-    await expect(
-      playerRow.getByText('Indisponível (Injustificada)', { exact: true }),
-    ).toBeVisible()
+    await expect(page).toHaveURL(/\/elenco$/)
+    await expect(rosterSuccessAlert).toBeVisible()
 
-    // Confirma no filtro "Indisponível — Injustificada" contra a API real
+    // Confirma no filtro "Indisponível Injustificada" contra a API real
+    await rosterSearchInput(page).fill(tag)
     await selectDropdownOption(
       page,
-      page.getByLabel('Status do elenco'),
-      'Indisponível — Injustificada',
+      page.getByRole('combobox', { name: 'Status do elenco', exact: true }),
+      'Indisponível Injustificada',
     )
     await expect(playerRow).toBeVisible()
-    await expect(
-      playerRow.getByText('Indisponível (Injustificada)', { exact: true }),
-    ).toBeVisible()
+    await expectIndisponivelBadge(playerRow, 'injustificada')
     await expect(playerRow).toContainText(suspensionNote)
 
     // 4. Jogador recarrega /perfil e vê Indisponível (Injustificada) + observação sem opção de voltar sozinho para Disponível
@@ -255,15 +399,13 @@ test.describe('Tela Elenco para Staff', () => {
     await openAs(page, player, '/perfil')
     await page.reload()
     await expect(page.getByRole('heading', { name: 'Meu Perfil', exact: true })).toBeVisible()
-    await expect(
-      mainCard.getByText('Indisponível (Injustificada)', { exact: true }),
-    ).toBeVisible()
+    await expectIndisponivelBadge(mainCard, 'injustificada')
     await expect(mainCard).toContainText(suspensionNote)
     await expect(page.getByRole('button', { name: /disponível/i })).toHaveCount(0)
     await expect(page.getByRole('combobox')).toHaveCount(0)
   })
 
-  test('staff altera para Lesionado (valida data passada e futura), Reformado e restaura para Disponível', async ({
+  test('staff altera para Lesionado (valida data passada e futura), Reformado e restaura para Disponível via subpágina D6/M6', async ({
     page,
     headCoach,
   }) => {
@@ -276,43 +418,53 @@ test.describe('Tela Elenco para Staff', () => {
     })
     const futureDate = futureDateInfo(30)
 
-    const summaryCount = (label: string) =>
-      page
-        .locator('.roster-summary-card')
-        .filter({ has: page.getByText(label, { exact: true }) })
-        .locator('.roster-summary-card__count')
-
     await openAs(page, headCoach, '/elenco')
     await expect(page.getByRole('heading', { name: 'Elenco', exact: true })).toBeVisible()
-    await page.getByLabel('Buscar jogador').fill(tag)
+    await rosterSearchInput(page).fill(tag)
 
     const playerRow = page.locator('article.roster-row').filter({ hasText: playerName })
     await expect(playerRow).toBeVisible()
-    await expect(summaryCount('Disponíveis')).toHaveText('1')
-    await expect(summaryCount('Lesionados')).toHaveText('0')
-    await expect(summaryCount('Reformados')).toHaveText('0')
+    await expect(visibleTotalPill(page)).toHaveText('1 jogador')
 
-    // 1. Lesionado com data passada -> modal permanece aberto com alerta; corrige para data futura
-    await playerRow.getByRole('button', { name: /alterar status/i }).click()
-    const editDialog = page.getByRole('dialog')
-    await expect(editDialog).toBeVisible()
+    // Verifica navegação "← Voltar" e "Cancelar" na subpágina D6/M6 sem salvar
+    await playerRow.getByRole('link', { name: /alterar status/i }).click()
+    await expect(page).toHaveURL(/\/elenco\/ajustar-status\/[^/]+$/)
+    await page.getByRole('link', { name: '← Voltar', exact: true }).click()
+    await expect(page).toHaveURL(/\/elenco$/)
 
-    await selectDropdownOption(page, editDialog.getByLabel('Status do elenco'), 'Lesionado')
-    await editDialog.getByLabel('Data prevista de retorno').fill('2020-01-15')
-    await editDialog.getByRole('button', { name: 'Salvar alteração', exact: true }).click()
+    await rosterSearchInput(page).fill(tag)
+    await playerRow.getByRole('link', { name: /alterar status/i }).click()
+    await expect(page).toHaveURL(/\/elenco\/ajustar-status\/[^/]+$/)
+    await page.getByRole('button', { name: 'Cancelar', exact: true }).click()
+    await expect(page).toHaveURL(/\/elenco$/)
 
-    await expect(editDialog).toBeVisible()
-    await expect(editDialog.getByRole('alert')).toBeVisible()
+    // 1. Lesionado com data passada -> permanece na subpágina com alerta; corrige para data futura
+    await rosterSearchInput(page).fill(tag)
+    await playerRow.getByRole('link', { name: /alterar status/i }).click()
+    await expect(page).toHaveURL(/\/elenco\/ajustar-status\/[^/]+$/)
 
-    await editDialog.getByLabel('Data prevista de retorno').fill(futureDate.iso)
-    await editDialog.getByLabel('Observação').fill('Entorse no tornozelo esquerdo')
-    await editDialog.getByRole('button', { name: 'Salvar alteração', exact: true }).click()
-    await expect(editDialog).toHaveCount(0)
+    await selectDropdownOption(
+      page,
+      page.getByRole('combobox', { name: 'Status do elenco', exact: true }),
+      'Lesionado',
+    )
+    await page.getByLabel('Data prevista de retorno').fill('2020-01-15')
+    await page.getByRole('button', { name: 'Salvar alteração', exact: true }).click()
 
-    await expect(playerRow).toContainText('Lesionado')
-    await expect(playerRow).toContainText(`(retorno ${futureDate.br})`)
-    await expect(summaryCount('Disponíveis')).toHaveText('0')
-    await expect(summaryCount('Lesionados')).toHaveText('1')
+    await expect(page).toHaveURL(/\/elenco\/ajustar-status\/[^/]+$/)
+    await expect(page.getByRole('alert')).toBeVisible()
+
+    await page.getByLabel('Data prevista de retorno').fill(futureDate.iso)
+    await page.getByLabel('Observação').fill('Entorse no tornozelo esquerdo')
+    await page.getByRole('button', { name: 'Salvar alteração', exact: true }).click()
+
+    await expect(page).toHaveURL(/\/elenco$/)
+    await expect(page.locator('[data-slot="alert"][data-variant="success"]')).toBeVisible()
+
+    await rosterSearchInput(page).fill(tag)
+    await expect(playerRow.getByText('Lesionado', { exact: true })).toBeVisible()
+    await expect(playerRow).toContainText(`Retorno: ${futureDate.br}`)
+    await expect(playerRow).toContainText('Entorse no tornozelo esquerdo')
 
     // Verifica no /perfil do jogador: badge Lesionado com retorno e botão Informar indisponibilidade oculto
     await page.context().clearCookies()
@@ -328,19 +480,22 @@ test.describe('Tela Elenco para Staff', () => {
     // 2. Staff altera para Reformado -> botão Informar indisponibilidade continua oculto para jogador
     await page.context().clearCookies()
     await openAs(page, headCoach, '/elenco')
-    await page.getByLabel('Buscar jogador').fill(tag)
+    await rosterSearchInput(page).fill(tag)
     await expect(playerRow).toBeVisible()
 
-    await playerRow.getByRole('button', { name: /alterar status/i }).click()
-    await expect(editDialog).toBeVisible()
-    await selectDropdownOption(page, editDialog.getByLabel('Status do elenco'), 'Reformado')
-    await editDialog.getByRole('button', { name: 'Salvar alteração', exact: true }).click()
-    await expect(editDialog).toHaveCount(0)
+    await playerRow.getByRole('link', { name: /alterar status/i }).click()
+    await expect(page).toHaveURL(/\/elenco\/ajustar-status\/[^/]+$/)
+    await selectDropdownOption(
+      page,
+      page.getByRole('combobox', { name: 'Status do elenco', exact: true }),
+      'Reformado',
+    )
+    await page.getByRole('button', { name: 'Salvar alteração', exact: true }).click()
+    await expect(page).toHaveURL(/\/elenco$/)
 
+    await rosterSearchInput(page).fill(tag)
     await expect(playerRow.getByText('Reformado', { exact: true })).toBeVisible()
-    await expect(playerRow).not.toContainText('(retorno')
-    await expect(summaryCount('Lesionados')).toHaveText('0')
-    await expect(summaryCount('Reformados')).toHaveText('1')
+    await expect(playerRow).not.toContainText('Retorno:')
 
     await page.context().clearCookies()
     await openAs(page, player, '/perfil')
@@ -349,27 +504,52 @@ test.describe('Tela Elenco para Staff', () => {
       page.getByRole('button', { name: 'Informar indisponibilidade', exact: true }),
     ).toHaveCount(0)
 
-    // 3. Staff restaura para Disponível -> limpa retorno/motivo/subtipo e atualiza contadores
+    // 3. Staff restaura para Disponível -> limpa retorno/motivo/subtipo e atualiza filtros/Total
     await page.context().clearCookies()
     await openAs(page, headCoach, '/elenco')
-    await page.getByLabel('Buscar jogador').fill(tag)
+    await rosterSearchInput(page).fill(tag)
     await expect(playerRow).toBeVisible()
 
-    await playerRow.getByRole('button', { name: /alterar status/i }).click()
-    await expect(editDialog).toBeVisible()
-    await selectDropdownOption(page, editDialog.getByLabel('Status do elenco'), 'Disponível')
-    await editDialog.getByLabel('Observação').fill('')
-    await editDialog.getByRole('button', { name: 'Salvar alteração', exact: true }).click()
-    await expect(editDialog).toHaveCount(0)
+    await playerRow.getByRole('link', { name: /alterar status/i }).click()
+    await expect(page).toHaveURL(/\/elenco\/ajustar-status\/[^/]+$/)
+    await selectDropdownOption(
+      page,
+      page.getByRole('combobox', { name: 'Status do elenco', exact: true }),
+      'Disponível',
+    )
+    await page.getByLabel('Observação').fill('')
+    await page.getByRole('button', { name: 'Salvar alteração', exact: true }).click()
+    await expect(page).toHaveURL(/\/elenco$/)
 
+    await rosterSearchInput(page).fill(tag)
+    await expect(visibleTotalPill(page)).toHaveText('1 jogador')
     await expect(playerRow.getByText('Disponível', { exact: true })).toBeVisible()
-    await expect(playerRow).not.toContainText('(retorno')
-    await expect(playerRow).not.toContainText('Motivo do jogador:')
-    await expect(playerRow).toContainText('Sem observação')
-    await expect(summaryCount('Disponíveis')).toHaveText('1')
-    await expect(summaryCount('Indisponíveis')).toHaveText('0')
-    await expect(summaryCount('Lesionados')).toHaveText('0')
-    await expect(summaryCount('Reformados')).toHaveText('0')
+    await expect(playerRow).not.toContainText('Retorno:')
+    await expect(playerRow.locator('.roster-row__context-value--empty')).toHaveText('—')
+
+    await selectDropdownOption(
+      page,
+      page.getByRole('combobox', { name: 'Status do elenco', exact: true }),
+      'Lesionado',
+    )
+    await expect(visibleTotalPill(page)).toHaveText('0 jogadores')
+  })
+
+  test('staff acessando /elenco/ajustar-status/:jogadorId inexistente ou inválido vê estado seguro com retorno ao elenco', async ({
+    page,
+    headCoach,
+  }) => {
+    await openAs(page, headCoach, '/elenco/ajustar-status/00000000-0000-0000-0000-000000000000')
+    await expect(page.getByRole('heading', { name: 'Jogador não encontrado' })).toBeVisible()
+    await expect(page.getByText('Esse jogador não está no elenco.')).toBeVisible()
+    await page.getByRole('button', { name: 'Voltar ao elenco', exact: true }).click()
+    await expect(page).toHaveURL(/\/elenco$/)
+    await expect(page.getByRole('heading', { name: 'Elenco', exact: true })).toBeVisible()
+
+    await page.goto('/elenco/ajustar-status/id-invalido-nao-uuid')
+    await expect(page.getByRole('heading', { name: 'Jogador não encontrado' })).toBeVisible()
+    await page.getByRole('button', { name: 'Voltar ao elenco', exact: true }).click()
+    await expect(page).toHaveURL(/\/elenco$/)
   })
 
   test('jogador atualiza motivo enquanto Aguardando análise, persiste após reload e reflete em /elenco', async ({
@@ -402,9 +582,7 @@ test.describe('Tela Elenco para Staff', () => {
     await expect(page.getByRole('heading', { name: 'Meu Perfil', exact: true })).toBeVisible()
 
     const mainCard = page.getByTestId('profile-main-container')
-    await expect(
-      mainCard.getByText('Indisponível (Aguardando análise)', { exact: true }),
-    ).toBeVisible()
+    await expectIndisponivelBadge(mainCard, 'pendente')
     await expect(mainCard).toContainText(initialReason)
     await expect(
       page.getByRole('button', { name: 'Informar indisponibilidade', exact: true }),
@@ -427,23 +605,19 @@ test.describe('Tela Elenco para Staff', () => {
     await dialog.getByRole('button', { name: 'Atualizar motivo', exact: true }).click()
     await expect(dialog).toHaveCount(0)
 
-    await expect(
-      page
-        .getByRole('status')
-        .filter({
-          hasText:
-            'Motivo da indisponibilidade atualizado. Seu status segue aguardando análise do staff.',
-        }),
-    ).toBeVisible()
+    const feedbackAlert = mainCard.locator('[data-slot="alert"][data-variant="success"]')
+    await expect(feedbackAlert).toBeVisible()
+    await expect(feedbackAlert).toHaveAttribute('role', 'status')
+    await expect(feedbackAlert).toContainText(
+      'Motivo da indisponibilidade atualizado. Seu status segue aguardando análise do staff.',
+    )
     await expect(mainCard).toContainText(updatedReason)
     await expect(mainCard).not.toContainText(initialReason)
 
     // Persiste após reload sem duplicar registro
     await page.reload()
     await expect(page.getByRole('heading', { name: 'Meu Perfil', exact: true })).toBeVisible()
-    await expect(
-      mainCard.getByText('Indisponível (Aguardando análise)', { exact: true }),
-    ).toBeVisible()
+    await expectIndisponivelBadge(mainCard, 'pendente')
     await expect(mainCard).toContainText(updatedReason)
     await expect(mainCard).not.toContainText(initialReason)
     await expect(page.getByRole('button', { name: 'Atualizar motivo', exact: true })).toBeVisible()
@@ -451,13 +625,11 @@ test.describe('Tela Elenco para Staff', () => {
     // Aparece atualizado e sem duplicidade para o staff em /elenco
     await page.context().clearCookies()
     await openAs(page, headCoach, '/elenco')
-    await page.getByLabel('Buscar jogador').fill(tag)
+    await rosterSearchInput(page).fill(tag)
 
     const matchingRows = page.locator('article.roster-row').filter({ hasText: playerName })
     await expect(matchingRows).toHaveCount(1)
-    await expect(
-      matchingRows.getByText('Indisponível (Aguardando análise)', { exact: true }),
-    ).toBeVisible()
+    await expectIndisponivelBadge(matchingRows, 'pendente')
     await expect(matchingRows).toContainText(updatedReason)
     await expect(matchingRows).not.toContainText(initialReason)
   })
@@ -481,26 +653,25 @@ test.describe('Tela Elenco para Staff', () => {
         (await playerApi.put('/me/unavailability', { data: { reason: reasonText } })).status(),
       ).toBe(200)
 
-      // Staff classifica como Justificada em /elenco
+      // Staff classifica como Justificada via subpágina D6/M6
       await openAs(page, headCoach, '/elenco')
-      await page.getByLabel('Buscar jogador').fill(tag)
+      await rosterSearchInput(page).fill(tag)
       const playerRow = page.locator('article.roster-row').filter({ hasText: playerName })
       await expect(playerRow).toBeVisible()
 
-      await playerRow.getByRole('button', { name: /alterar status/i }).click()
-      const editDialog = page.getByRole('dialog')
-      await expect(editDialog).toBeVisible()
+      await playerRow.getByRole('link', { name: /alterar status/i }).click()
+      await expect(page).toHaveURL(/\/elenco\/ajustar-status\/[^/]+$/)
       await selectDropdownOption(
         page,
-        editDialog.getByLabel('Tipo de indisponibilidade'),
+        page.getByLabel(/Tipo de indisponibilidade/),
         'Justificada',
       )
-      await editDialog.getByLabel('Observação').fill('Liberado pela comissão técnica')
-      await editDialog.getByRole('button', { name: 'Salvar alteração', exact: true }).click()
-      await expect(editDialog).toHaveCount(0)
-      await expect(
-        playerRow.getByText('Indisponível (Justificada)', { exact: true }),
-      ).toBeVisible()
+      await page.getByLabel('Observação').fill('Liberado pela comissão técnica')
+      await page.getByRole('button', { name: 'Salvar alteração', exact: true }).click()
+      await expect(page).toHaveURL(/\/elenco$/)
+
+      await rosterSearchInput(page).fill(tag)
+      await expectIndisponivelBadge(playerRow, 'justificada')
 
       // Jogador recarrega /perfil: botão de informar/atualizar indisponibilidade não existe mais
       await page.context().clearCookies()
@@ -508,9 +679,7 @@ test.describe('Tela Elenco para Staff', () => {
       await page.reload()
 
       const mainCard = page.getByTestId('profile-main-container')
-      await expect(
-        mainCard.getByText('Indisponível (Justificada)', { exact: true }),
-      ).toBeVisible()
+      await expectIndisponivelBadge(mainCard, 'justificada')
       await expect(mainCard).toContainText(reasonText)
       await expect(
         page.getByRole('button', { name: 'Informar indisponibilidade', exact: true }),
@@ -537,7 +706,7 @@ test.describe('Tela Elenco para Staff', () => {
     }
   })
 
-  test('concorrência otimista: PATCH retorna 409 se jogador editar motivo com modal aberto, atualiza motivo no modal e salva 200 na nova tentativa', async ({
+  test('concorrência otimista na subpágina D6/M6: PATCH retorna 409 se jogador editar motivo, exibe Alert error, atualiza motivo B e salva 200 na nova tentativa', async ({
     page,
     headCoach,
   }) => {
@@ -558,71 +727,387 @@ test.describe('Tela Elenco para Staff', () => {
         (await playerApi.put('/me/unavailability', { data: { reason: motivoA } })).status(),
       ).toBe(200)
 
-      // Staff abre /elenco e abre modal vendo motivoA
+      // Staff abre /elenco e entra na subpágina vendo motivoA
       await openAs(page, headCoach, '/elenco')
-      await page.getByLabel('Buscar jogador').fill(tag)
+      await rosterSearchInput(page).fill(tag)
 
       const playerRow = page.locator('article.roster-row').filter({ hasText: playerName })
       await expect(playerRow).toBeVisible()
       await expect(playerRow).toContainText(motivoA)
 
-      await playerRow.getByRole('button', { name: /alterar status/i }).click()
-      const editDialog = page.getByRole('dialog')
-      await expect(editDialog).toBeVisible()
-      await expect(editDialog).toContainText('Motivo informado pelo jogador')
-      await expect(editDialog).toContainText(motivoA)
+      await playerRow.getByRole('link', { name: /alterar status/i }).click()
+      await expect(page).toHaveURL(/\/elenco\/ajustar-status\/[^/]+$/)
+      await expect(page.getByText('Motivo informado pelo jogador', { exact: true })).toBeVisible()
+      await expect(page.locator('.roster-status-reason__body')).toHaveText(motivoA)
 
       await selectDropdownOption(
         page,
-        editDialog.getByLabel('Tipo de indisponibilidade'),
+        page.getByLabel(/Tipo de indisponibilidade/),
         'Justificada',
       )
-      await editDialog.getByLabel('Observação').fill('Validado após revisão do motivo B')
+      await page.getByLabel('Observação').fill('Validado após revisão do motivo B')
 
-      // Enquanto modal está aberto, jogador atualiza concorrentemente para motivoB
+      // Enquanto staff está na subpágina, jogador atualiza concorrentemente para motivoB
       const concurrentResp = await playerApi.put('/me/unavailability', {
         data: { reason: motivoB },
       })
       expect(concurrentResp.status()).toBe(200)
 
-      // 1ª tentativa do staff: PATCH retorna 409, modal permanece aberto com alerta e atualiza para motivoB
+      // 1ª tentativa do staff: PATCH retorna 409, permanece na subpágina com Alert error e atualiza para motivoB
       const conflictResponsePromise = page.waitForResponse(
         (res) => res.request().method() === 'PATCH' && /\/roster\/[^/]+\/status$/.test(res.url()),
       )
-      await editDialog.getByRole('button', { name: 'Salvar alteração', exact: true }).click()
+      await page.getByRole('button', { name: 'Salvar alteração', exact: true }).click()
       const conflictResponse = await conflictResponsePromise
       expect(conflictResponse.status()).toBe(409)
 
-      await expect(editDialog).toBeVisible()
-      await expect(editDialog.getByRole('alert')).toContainText(/atualizou o motivo/i)
-      await expect(editDialog).toContainText(motivoB)
-      await expect(editDialog).not.toContainText(motivoA)
+      await expect(page).toHaveURL(/\/elenco\/ajustar-status\/[^/]+$/)
+      const errorAlert = page.locator('[data-slot="alert"][data-variant="error"]')
+      await expect(errorAlert).toBeVisible()
+      await expect(errorAlert).toHaveAttribute('role', 'alert')
+      await expect(errorAlert).toContainText(/atualizou o motivo/i)
+      await expect(page.locator('.roster-status-reason__body')).toHaveText(motivoB)
+      await expect(page.locator('.roster-status-reason__body')).not.toContainText(motivoA)
 
-      // 2ª tentativa após revisar motivoB: PATCH retorna 200 e persiste no /elenco
+      // 2ª tentativa após revisar motivoB: PATCH retorna 200 e volta ao /elenco com Alert success
       const successResponsePromise = page.waitForResponse(
         (res) => res.request().method() === 'PATCH' && /\/roster\/[^/]+\/status$/.test(res.url()),
       )
-      await editDialog.getByRole('button', { name: 'Salvar alteração', exact: true }).click()
+      await page.getByRole('button', { name: 'Salvar alteração', exact: true }).click()
       const successResponse = await successResponsePromise
       expect(successResponse.status()).toBe(200)
 
-      await expect(editDialog).toHaveCount(0)
-      await expect(
-        playerRow.getByText('Indisponível (Justificada)', { exact: true }),
-      ).toBeVisible()
+      await expect(page).toHaveURL(/\/elenco$/)
+      const successAlert = page.locator('[data-slot="alert"][data-variant="success"]')
+      await expect(successAlert).toBeVisible()
+      await expect(successAlert).toHaveAttribute('role', 'status')
+
+      await rosterSearchInput(page).fill(tag)
+      await expectIndisponivelBadge(playerRow, 'justificada')
       await expect(playerRow).toContainText(motivoB)
       await expect(playerRow).toContainText('Validado após revisão do motivo B')
 
       // Confirma persistência após reload de /elenco
       await page.reload()
-      await page.getByLabel('Buscar jogador').fill(tag)
-      await expect(
-        playerRow.getByText('Indisponível (Justificada)', { exact: true }),
-      ).toBeVisible()
+      await rosterSearchInput(page).fill(tag)
+      await expectIndisponivelBadge(playerRow, 'justificada')
       await expect(playerRow).toContainText(motivoB)
     } finally {
       await playerApi.dispose()
     }
+  })
+
+  test('motivo longo + observação do staff longa exibem ambos sem overflow horizontal (Desktop 1440×960 e Mobile 390×844)', async ({
+    page,
+    headCoach,
+  }) => {
+    const tag = uniqueTag()
+    const playerName = `Fernando Textos Longos ${tag}`
+    const player = await createAccount({
+      role: 'jogador',
+      name: playerName,
+      positions: ['OL'],
+    })
+
+    const longReason = `Viagem profissional prolongada para acompanhamento de auditoria externa em outra cidade durante os próximos dez dias úteis sem possibilidade de comparecer aos treinos táticos noturnos (${tag}).`
+    const longStaffNote = `Comissão técnica ciente do deslocamento corporativo e liberação alinhada com a preparação física para retorno gradual na próxima terça-feira com avaliação prévia em campo (${tag}).`
+
+    const playerApi = await apiAs(player)
+    const coachApi = await apiAs(headCoach)
+    try {
+      expect(
+        (await playerApi.put('/me/unavailability', { data: { reason: longReason } })).status(),
+      ).toBe(200)
+      const playerId = await getPlayerRosterId(headCoach, player.user.id)
+      expect(
+        (
+          await coachApi.patch(`/roster/${playerId}/status`, {
+            data: {
+              rosterStatus: 'indisponivel',
+              unavailabilityType: 'justificada',
+              expectedUnavailabilityReason: longReason,
+              note: longStaffNote,
+            },
+          })
+        ).status(),
+      ).toBe(200)
+    } finally {
+      await playerApi.dispose()
+      await coachApi.dispose()
+    }
+
+    const assertNoHorizontalOverflow = async () => {
+      const metrics = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+      }))
+      expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth)
+    }
+
+    // Verifica em /elenco (Desktop 1440×960 e Mobile 390×844)
+    await page.setViewportSize({ width: 1440, height: 960 })
+    await openAs(page, headCoach, '/elenco')
+    await rosterSearchInput(page).fill(tag)
+
+    const playerRow = page.locator('article.roster-row').filter({ hasText: playerName })
+    await expect(playerRow).toBeVisible()
+    await expect(playerRow).toContainText('Motivo (enviado pelo jogador)')
+    await expect(playerRow).toContainText(longReason)
+    await expect(playerRow).toContainText('Observação do staff')
+    await expect(playerRow).toContainText(longStaffNote)
+    await assertNoHorizontalOverflow()
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect(playerRow).toContainText(longReason)
+    await expect(playerRow).toContainText(longStaffNote)
+    await assertNoHorizontalOverflow()
+
+    // Verifica em /perfil do jogador (Desktop 1440×960 e Mobile 390×844)
+    await page.context().clearCookies()
+    await page.setViewportSize({ width: 1440, height: 960 })
+    await openAs(page, player, '/perfil')
+    const mainCard = page.getByTestId('profile-main-container')
+    await expect(mainCard).toContainText(longReason)
+    await expect(mainCard).toContainText(longStaffNote)
+    await assertNoHorizontalOverflow()
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect(mainCard).toContainText(longReason)
+    await expect(mainCard).toContainText(longStaffNote)
+    await assertNoHorizontalOverflow()
+  })
+
+  test('DescribedBadge: hover e foco abrem tooltip dentro da viewport nas badges com ícone e não abrem nas badges sem ícone', async ({
+    page,
+    headCoach,
+  }) => {
+    const tag = uniqueTag()
+    const pPendente = await createAccount({
+      role: 'jogador',
+      name: `Badge Pendente ${tag}`,
+      positions: ['WR'],
+    })
+    const pJustificada = await createAccount({
+      role: 'jogador',
+      name: `Badge Justificada ${tag}`,
+      positions: ['QB'],
+    })
+    const pInjustificada = await createAccount({
+      role: 'jogador',
+      name: `Badge Injustificada ${tag}`,
+      positions: ['CB'],
+    })
+    const pDisponivel = await createAccount({
+      role: 'jogador',
+      name: `Badge Disponivel ${tag}`,
+      positions: ['DL'],
+    })
+    const pLesionado = await createAccount({
+      role: 'jogador',
+      name: `Badge Lesionado ${tag}`,
+      positions: ['S'],
+    })
+    const pReformado = await createAccount({
+      role: 'jogador',
+      name: `Badge Reformado ${tag}`,
+      positions: ['OL'],
+    })
+
+    const coachApi = await apiAs(headCoach)
+    const p1Api = await apiAs(pPendente)
+    const p2Api = await apiAs(pJustificada)
+    const p3Api = await apiAs(pInjustificada)
+    try {
+      expect((await p1Api.put('/me/unavailability', { data: { reason: `Motivo 1 ${tag}` } })).status()).toBe(200)
+      expect((await p2Api.put('/me/unavailability', { data: { reason: `Motivo 2 ${tag}` } })).status()).toBe(200)
+      expect((await p3Api.put('/me/unavailability', { data: { reason: `Motivo 3 ${tag}` } })).status()).toBe(200)
+
+      const idJust = await getPlayerRosterId(headCoach, pJustificada.user.id)
+      const idInjust = await getPlayerRosterId(headCoach, pInjustificada.user.id)
+      const idLes = await getPlayerRosterId(headCoach, pLesionado.user.id)
+      const idRef = await getPlayerRosterId(headCoach, pReformado.user.id)
+
+      expect(
+        (
+          await coachApi.patch(`/roster/${idJust}/status`, {
+            data: { rosterStatus: 'indisponivel', unavailabilityType: 'justificada' },
+          })
+        ).status(),
+      ).toBe(200)
+      expect(
+        (
+          await coachApi.patch(`/roster/${idInjust}/status`, {
+            data: { rosterStatus: 'indisponivel', unavailabilityType: 'injustificada' },
+          })
+        ).status(),
+      ).toBe(200)
+      expect(
+        (await coachApi.patch(`/roster/${idLes}/status`, { data: { rosterStatus: 'lesionado' } })).status(),
+      ).toBe(200)
+      expect(
+        (await coachApi.patch(`/roster/${idRef}/status`, { data: { rosterStatus: 'reformado' } })).status(),
+      ).toBe(200)
+    } finally {
+      await coachApi.dispose()
+      await p1Api.dispose()
+      await p2Api.dispose()
+      await p3Api.dispose()
+    }
+
+    const assertDescribedBadgeTooltip = async (badge: Locator, expectedTooltip: string) => {
+      await badge.scrollIntoViewIfNeeded()
+      await badge.hover()
+      await expectTooltipWithinViewport(page, expectedTooltip)
+      // Sai do hover
+      await page.mouse.move(0, 0)
+      await expect(page.getByRole('tooltip')).toHaveCount(0)
+
+      // Abre via foco por teclado
+      await badge.focus()
+      await expectTooltipWithinViewport(page, expectedTooltip)
+      await badge.blur()
+      await expect(page.getByRole('tooltip')).toHaveCount(0)
+    }
+
+    await openAs(page, headCoach, '/elenco')
+    await rosterSearchInput(page).fill(tag)
+    await expect(visibleTotalPill(page)).toHaveText('6 jogadores')
+
+    // Badges com ícone: abrem tooltip no hover e no foco
+    const rowPend = page.locator('article.roster-row').filter({ hasText: `Badge Pendente ${tag}` })
+    await assertDescribedBadgeTooltip(
+      await expectIndisponivelBadge(rowPend, 'pendente'),
+      'Indisponível (Aguardando análise)',
+    )
+    await assertDescribedBadgeTooltip(
+      await expectPendingPositionBadge(rowPend, 'WR'),
+      'WR — Aguardando validação',
+    )
+
+    const rowJust = page
+      .locator('article.roster-row')
+      .filter({ hasText: `Badge Justificada ${tag}` })
+    await assertDescribedBadgeTooltip(
+      await expectIndisponivelBadge(rowJust, 'justificada'),
+      'Indisponível (Justificada)',
+    )
+
+    const rowInjust = page
+      .locator('article.roster-row')
+      .filter({ hasText: `Badge Injustificada ${tag}` })
+    await assertDescribedBadgeTooltip(
+      await expectIndisponivelBadge(rowInjust, 'injustificada'),
+      'Indisponível (Injustificada)',
+    )
+
+    // Badges sem ícone: Disponível, Lesionado e Reformado NÃO abrem tooltip
+    for (const [name, statusText] of [
+      [`Badge Disponivel ${tag}`, 'Disponível'],
+      [`Badge Lesionado ${tag}`, 'Lesionado'],
+      [`Badge Reformado ${tag}`, 'Reformado'],
+    ] as const) {
+      const row = page.locator('article.roster-row').filter({ hasText: name })
+      const plainBadge = row.locator('.roster-status-badge').filter({ hasText: statusText })
+      await expect(plainBadge).toBeVisible()
+      await expect(plainBadge).not.toHaveAttribute('tabindex', '0')
+      await plainBadge.hover()
+      await expect(page.getByRole('tooltip')).toHaveCount(0)
+    }
+
+    // No /perfil do jogador: DescribedBadge em status e posição pendente, e Confirmado sem tooltip
+    await page.context().clearCookies()
+    await openAs(page, pPendente, '/perfil')
+    const mainCard = page.getByTestId('profile-main-container')
+    await assertDescribedBadgeTooltip(
+      await expectIndisponivelBadge(mainCard, 'pendente'),
+      'Indisponível (Aguardando análise)',
+    )
+    await assertDescribedBadgeTooltip(
+      await expectPendingPositionBadge(mainCard, 'WR'),
+      'WR — Aguardando validação',
+    )
+    const confirmedBadge = mainCard.locator('[data-slot="badge"]', { hasText: 'Confirmado' })
+    await expect(confirmedBadge).toBeVisible()
+    await expect(confirmedBadge).not.toHaveAttribute('tabindex', '0')
+    await confirmedBadge.hover()
+    await expect(page.getByRole('tooltip')).toHaveCount(0)
+    void pDisponivel
+  })
+
+  test('Alertas <Alert>, Dark mode, TopBar mobile (Avatar vs MenuToggleBtn) e AccountSubSidebar (opacity: 1)', async ({
+    page,
+    headCoach,
+  }) => {
+    const tag = uniqueTag()
+    const playerNoPos = await createAccount({
+      role: 'jogador',
+      name: `Alertas Dark ${tag}`,
+    })
+    const playerId = await getPlayerRosterId(headCoach, playerNoPos.user.id)
+
+    // 1. Desktop 1440×960 em /perfil: AccountSubSidebar termina com opacity: 1 + Alert info
+    await page.setViewportSize({ width: 1440, height: 960 })
+    await openAs(page, playerNoPos, '/perfil')
+    await expect(page.getByRole('heading', { name: 'Meu Perfil', exact: true })).toBeVisible()
+
+    const subSidebar = page.getByRole('complementary', { name: 'Sub-navegação de conta' })
+    await expect(subSidebar).toBeVisible()
+    await expect
+      .poll(async () => subSidebar.evaluate((el) => Number.parseFloat(getComputedStyle(el).opacity)))
+      .toBe(1)
+
+    const profileInfoAlert = page.locator('[data-slot="alert"][data-variant="info"]')
+    await expect(profileInfoAlert).toBeVisible()
+    await expect(profileInfoAlert).toHaveAttribute('role', 'note')
+    await expect(profileInfoAlert).toContainText('Complete suas posições em campo')
+
+    // Ativa Dark mode e valida <Alert> em /perfil em Dark mode
+    await openProfileSection(page, 'aparencia')
+    await page.getByRole('radio', { name: 'Dark', exact: true }).click()
+    await page.getByRole('button', { name: 'Guardar', exact: true }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+    await openProfileSection(page, 'perfil')
+    await expect(profileInfoAlert).toBeVisible()
+
+    // 2. Mobile 390×844: TopBar em /perfil exibe MenuToggleBtn (sem Avatar)
+    await page.setViewportSize({ width: 390, height: 844 })
+    const topBar = page.locator('[data-slot="mobile-topbar"]')
+    await expect(topBar).toBeVisible()
+    await expect(topBar).toHaveAttribute('data-route-mode', 'profile')
+    await expect(topBar.getByRole('button', { name: 'Abrir menu da conta', exact: true })).toBeVisible()
+    await expect(topBar.locator('.mobile-topbar__avatar')).toHaveCount(0)
+
+    // 3. Staff em /elenco e /elenco/ajustar-status/:id (Dark mode preservado + TopBar operacional com Avatar)
+    await page.context().clearCookies()
+    await openAs(page, headCoach, '/elenco')
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+    await expect(topBar).toBeVisible()
+    await expect(topBar).toHaveAttribute('data-route-mode', 'operational')
+    await expect(topBar.locator('.mobile-topbar__avatar')).toBeVisible()
+    await expect(topBar.getByRole('button', { name: 'Abrir menu da conta', exact: true })).toHaveCount(
+      0,
+    )
+
+    // Subpágina D6/M6 em Dark mode: Alert info + salvar exibe Alert success em /elenco
+    await page.goto(`/elenco/ajustar-status/${playerId}`)
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+    const subpageInfoAlert = page.locator('[data-slot="alert"][data-variant="info"]')
+    await expect(subpageInfoAlert).toBeVisible()
+    await expect(subpageInfoAlert).toHaveAttribute('role', 'note')
+    await expect(subpageInfoAlert).toContainText('disponibilidade de um jogo específico')
+
+    await selectDropdownOption(
+      page,
+      page.getByRole('combobox', { name: 'Status do elenco', exact: true }),
+      'Reformado',
+    )
+    await page.getByRole('button', { name: 'Salvar alteração', exact: true }).click()
+    await expect(page).toHaveURL(/\/elenco$/)
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+
+    const rosterSuccessAlert = page.locator('[data-slot="alert"][data-variant="success"]')
+    await expect(rosterSuccessAlert).toBeVisible()
+    await expect(rosterSuccessAlert).toHaveAttribute('role', 'status')
   })
 })
 
@@ -770,9 +1255,9 @@ test.describe('Perfil próprio do jogador', () => {
     ).toBeVisible()
     await expect(mainCard.getByText('Nenhuma unidade liberada ainda.')).toBeVisible()
 
-    // Posições cadastradas (nascem pendentes até validação do staff)
-    await expect(mainCard.getByText('QB — Aguardando validação')).toBeVisible()
-    await expect(mainCard.getByText('LB — Aguardando validação')).toBeVisible()
+    // Posições cadastradas (nascem pendentes com ícone relógio e descritivo via popover)
+    await expectPendingPositionBadge(mainCard, 'QB')
+    await expectPendingPositionBadge(mainCard, 'LB')
     await expect(mainCard.getByRole('button', { name: 'QB', exact: true })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -784,7 +1269,7 @@ test.describe('Perfil próprio do jogador', () => {
 
     // Sem controles de edição de status e sem modal/botão de Companheiros do elenco
     await expect(page.getByRole('combobox', { name: /status/i })).toHaveCount(0)
-    await expect(page.getByRole('button', { name: /alterar status/i })).toHaveCount(0)
+    await expect(page.getByRole('link', { name: /alterar status/i })).toHaveCount(0)
     await expect(page.locator('select')).toHaveCount(0)
     await expect(page.getByRole('button', { name: /companheiros/i })).toHaveCount(0)
     await expect(page.getByText(/companheiros do elenco/i)).toHaveCount(0)
@@ -802,8 +1287,9 @@ test.describe('Perfil próprio do jogador', () => {
     await openAs(page, player, '/perfil')
     await expect(page.getByRole('heading', { name: 'Meu Perfil', exact: true })).toBeVisible()
 
-    const callout = page.getByRole('note')
+    const callout = page.locator('[data-slot="alert"][data-variant="info"]')
     await expect(callout).toBeVisible()
+    await expect(callout).toHaveAttribute('role', 'note')
     await expect(callout).toContainText('Complete suas posições em campo')
     await expect(callout).toContainText('Você ainda não tem posições cadastradas.')
 
@@ -828,16 +1314,16 @@ test.describe('Perfil próprio do jogador', () => {
     await expect(
       page.getByRole('status').filter({ hasText: 'Suas posições foram atualizadas.' }),
     ).toBeVisible()
-    await expect(page.getByRole('note')).toHaveCount(0)
-    await expect(mainCard.getByText('WR — Aguardando validação')).toBeVisible()
-    await expect(mainCard.getByText('CB — Aguardando validação')).toBeVisible()
+    await expect(page.locator('[data-slot="alert"][data-variant="info"]')).toHaveCount(0)
+    await expectPendingPositionBadge(mainCard, 'WR')
+    await expectPendingPositionBadge(mainCard, 'CB')
 
     // Persistência após reload
     await page.reload()
     await expect(page.getByRole('heading', { name: 'Meu Perfil', exact: true })).toBeVisible()
-    await expect(page.getByRole('note')).toHaveCount(0)
-    await expect(mainCard.getByText('WR — Aguardando validação')).toBeVisible()
-    await expect(mainCard.getByText('CB — Aguardando validação')).toBeVisible()
+    await expect(page.locator('[data-slot="alert"][data-variant="info"]')).toHaveCount(0)
+    await expectPendingPositionBadge(mainCard, 'WR')
+    await expectPendingPositionBadge(mainCard, 'CB')
     await expect(mainCard.getByRole('button', { name: 'WR', exact: true })).toHaveAttribute(
       'aria-pressed',
       'true',
