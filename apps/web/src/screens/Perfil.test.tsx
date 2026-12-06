@@ -39,12 +39,15 @@ describe('Perfil', () => {
   beforeEach(() => {
     window.localStorage.removeItem(APPEARANCE_STORAGE_KEY)
     document.documentElement.removeAttribute('data-theme')
+    document.documentElement.removeAttribute('data-font-size')
     document.documentElement.style.removeProperty('--club-primary')
     document.documentElement.style.removeProperty('--club-secondary')
   })
 
   afterEach(() => {
     window.localStorage.removeItem(APPEARANCE_STORAGE_KEY)
+    document.documentElement.removeAttribute('data-theme')
+    document.documentElement.removeAttribute('data-font-size')
   })
 
   it('renders only Dados no elenco, Posições em campo and Guardar on default Meu Perfil view', async () => {
@@ -590,7 +593,7 @@ describe('Perfil', () => {
     )
   })
 
-  it('allows switching to Aparência, toggling theme, changing club colors, validating HEX, saving and resetting', async () => {
+  it('renders Aparência v2 sections in order, keeps coming-soon controls disabled, and applies changes immediately without Guardar/Restaurar padrão', async () => {
     const user = userEvent.setup()
     renderWithAuth(<Perfil />, { route: '/perfil' })
 
@@ -601,72 +604,141 @@ describe('Perfil', () => {
     // Abre a subvisão Aparência
     await user.click(screen.getByRole('tab', { name: /aparência/i }))
 
-    expect(screen.getByRole('heading', { name: /aparência/i })).toBeInTheDocument()
-    const radioGroup = screen.getByRole('radiogroup', { name: /modo de cor/i })
-    expect(radioGroup).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /^aparência$/i })).toBeInTheDocument()
+    expect(
+      screen.getByText(/as alterações são aplicadas e guardadas neste aparelho/i),
+    ).toBeInTheDocument()
 
-    const lightRadio = screen.getByRole('radio', { name: 'Light' })
-    const systemRadio = screen.getByRole('radio', { name: 'Sistema' })
-    const darkRadio = screen.getByRole('radio', { name: 'Dark' })
+    // Sem botões externos de Guardar / Restaurar padrão na seção Aparência
+    expect(screen.queryByRole('button', { name: /^guardar$/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /restaurar padrão/i })).not.toBeInTheDocument()
+
+    // Verifica ordem exata das 6 seções
+    const mainCard = screen.getByTestId('appearance-main-container')
+    const sectionHeadings = within(mainCard)
+      .getAllByRole('heading', { level: 3 })
+      .map((heading) => heading.textContent?.trim())
+    expect(sectionHeadings).toEqual([
+      'Idioma',
+      'Tema',
+      'Tamanho do texto',
+      'Registo de linguagem',
+      'Cor do clube',
+      'Pré-visualização',
+    ])
+
+    // 1. Idioma e 4. Registo de linguagem têm badge "Em breve" e controles desabilitados
+    expect(within(mainCard).getAllByText('Em breve')).toHaveLength(2)
+
+    const languageGroup = within(mainCard).getByRole('group', { name: 'Idioma' })
+    expect(languageGroup).toHaveAttribute('aria-disabled', 'true')
+    for (const label of ['PT', 'EN', 'ES']) {
+      const btn = within(languageGroup).getByRole('button', { name: label })
+      expect(btn).toBeDisabled()
+      expect(btn).toHaveAttribute('aria-disabled', 'true')
+    }
+
+    const registerGroup = within(mainCard).getByRole('group', { name: 'Registo de linguagem' })
+    expect(registerGroup).toHaveAttribute('aria-disabled', 'true')
+    for (const label of ['Clássica', 'Simples']) {
+      const btn = within(registerGroup).getByRole('button', { name: label })
+      expect(btn).toBeDisabled()
+      expect(btn).toHaveAttribute('aria-disabled', 'true')
+    }
+
+    // 2. Tema aplica e persiste imediatamente
+    const themeGroup = within(mainCard).getByRole('radiogroup', { name: 'Tema' })
+    const lightRadio = within(themeGroup).getByRole('radio', { name: 'Light' })
+    const systemRadio = within(themeGroup).getByRole('radio', { name: 'Sistema' })
+    const darkRadio = within(themeGroup).getByRole('radio', { name: 'Dark' })
     expect(systemRadio).toHaveAttribute('aria-checked', 'true')
 
-    // Seleciona Dark
     await user.click(darkRadio)
     expect(darkRadio).toHaveAttribute('aria-checked', 'true')
     expect(lightRadio).toHaveAttribute('aria-checked', 'false')
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
+    expect(JSON.parse(window.localStorage.getItem(APPEARANCE_STORAGE_KEY) || '{}').themeMode).toBe(
+      'dark',
+    )
 
-    // Valida HEX inválido
-    const primaryHex = screen.getByLabelText(/cor primária hex/i)
+    // 3. Tamanho do texto aplica e persiste imediatamente em html[data-font-size]
+    const textSizeGroup = within(mainCard).getByRole('radiogroup', { name: 'Tamanho do texto' })
+    const compactRadio = within(textSizeGroup).getByRole('radio', {
+      name: 'Tamanho do texto: Compacto',
+    })
+    const normalRadio = within(textSizeGroup).getByRole('radio', {
+      name: 'Tamanho do texto: Normal',
+    })
+    const largeRadio = within(textSizeGroup).getByRole('radio', {
+      name: 'Tamanho do texto: Grande',
+    })
+    const xlargeRadio = within(textSizeGroup).getByRole('radio', {
+      name: 'Tamanho do texto: Extra grande',
+    })
+    expect(normalRadio).toHaveAttribute('aria-checked', 'true')
+
+    await user.click(xlargeRadio)
+    expect(xlargeRadio).toHaveAttribute('aria-checked', 'true')
+    expect(document.documentElement.getAttribute('data-font-size')).toBe('xlarge')
+    expect(JSON.parse(window.localStorage.getItem(APPEARANCE_STORAGE_KEY) || '{}').textSize).toBe(
+      'xlarge',
+    )
+
+    await user.click(compactRadio)
+    expect(document.documentElement.getAttribute('data-font-size')).toBe('compact')
+
+    await user.click(largeRadio)
+    expect(document.documentElement.getAttribute('data-font-size')).toBe('large')
+
+    await user.click(normalRadio)
+    expect(document.documentElement.hasAttribute('data-font-size')).toBe(false)
+
+    // 5. Cor do clube: HEX inválido exibe FieldError mantendo última cor válida aplicada
+    const primaryHex = within(mainCard).getByLabelText(/cor primária hex/i)
     await user.clear(primaryHex)
     await user.type(primaryHex, '#ZZZZZZ')
-    await user.click(screen.getByRole('button', { name: /^guardar$/i }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      /cor hexadecimal válida/i,
-    )
+    const hexAlert = await within(mainCard).findByRole('alert')
+    expect(hexAlert).toHaveTextContent(/cor hexadecimal válida/i)
+    expect(primaryHex).toHaveAttribute('aria-invalid', 'true')
+    expect(document.documentElement.style.getPropertyValue('--club-primary')).toBe('#0F2D52')
+    expect(
+      JSON.parse(window.localStorage.getItem(APPEARANCE_STORAGE_KEY) || '{}').clubPrimary,
+    ).toBe('#0F2D52')
 
-    // Corrige via color picker / HEX válido e salva
-    const primaryPicker = screen.getByLabelText(/selecionar cor primária/i)
-    const secondaryPicker = screen.getByLabelText(/selecionar cor secundária/i)
+    // Corrige via color picker / HEX válido e aplica imediatamente
+    const primaryPicker = within(mainCard).getByLabelText(/selecionar cor primária/i)
+    const secondaryHex = within(mainCard).getByLabelText(/cor secundária hex/i)
     fireEvent.change(primaryPicker, { target: { value: '#123456' } })
-    fireEvent.change(secondaryPicker, { target: { value: '#f59e0b' } })
+    await user.clear(secondaryHex)
+    await user.type(secondaryHex, '#f59e0b')
 
     expect(primaryHex).toHaveValue('#123456')
-    expect(screen.getByLabelText(/cor secundária hex/i)).toHaveValue('#F59E0B')
-
-    await user.click(screen.getByRole('button', { name: /^guardar$/i }))
-
-    const appearanceStatus = await screen.findByRole('status')
-    expect(appearanceStatus).toHaveAttribute('data-slot', 'alert')
-    expect(appearanceStatus).toHaveAttribute('data-variant', 'success')
-    expect(appearanceStatus).toHaveTextContent(
-      /preferências de aparência salvas/i,
-    )
-    expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
+    expect(within(mainCard).queryByRole('alert')).not.toBeInTheDocument()
     expect(document.documentElement.style.getPropertyValue('--club-primary')).toBe('#123456')
     expect(document.documentElement.style.getPropertyValue('--club-secondary')).toBe('#F59E0B')
 
-    const stored = JSON.parse(window.localStorage.getItem(APPEARANCE_STORAGE_KEY) || '{}')
-    expect(stored).toEqual({
+    expect(JSON.parse(window.localStorage.getItem(APPEARANCE_STORAGE_KEY) || '{}')).toEqual({
       themeMode: 'dark',
+      textSize: 'normal',
       clubPrimary: '#123456',
       clubSecondary: '#F59E0B',
     })
 
-    // Restaurar padrão
-    await user.click(screen.getByRole('button', { name: /restaurar padrão/i }))
-
-    expect(systemRadio).toHaveAttribute('aria-checked', 'true')
-    expect(primaryHex).toHaveValue('#0F2D52')
-    expect(screen.getByLabelText(/cor secundária hex/i)).toHaveValue('#EAB308')
-    expect(document.documentElement.style.getPropertyValue('--club-primary')).toBe('#0F2D52')
-    expect(document.documentElement.style.getPropertyValue('--club-secondary')).toBe('#EAB308')
-
-    const restored = JSON.parse(window.localStorage.getItem(APPEARANCE_STORAGE_KEY) || '{}')
-    expect(restored).toEqual({
-      themeMode: 'system',
-      clubPrimary: '#0F2D52',
-      clubSecondary: '#EAB308',
+    // 6. Pré-visualização reflete imediatamente as cores escolhidas
+    const preview = within(mainCard)
+      .getByText('Ação principal')
+      .closest('[data-slot="appearance-preview"]')
+    expect(preview).toBeInTheDocument()
+    expect(within(mainCard).getByText('Ação principal')).toHaveStyle({
+      backgroundColor: '#123456',
     })
+    expect(within(mainCard).getByText('Destaque')).toHaveStyle({
+      backgroundColor: '#F59E0B',
+    })
+
+    // Botão "Guardar" continua intacto em Meu Perfil
+    await user.click(screen.getByRole('tab', { name: /meu perfil/i }))
+    expect(screen.getByRole('button', { name: /^guardar$/i })).toBeInTheDocument()
   })
 })

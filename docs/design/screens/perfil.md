@@ -58,17 +58,18 @@ Histórias do spec atendidas: `4`, `5`, `6`, `11`, `12`, `20`, `72`, `73`, `74`,
    - Permite cadastrar uma credencial biométrica/dispositivo (`WebAuthn`) para login sem senha na tela de entrada (`"Entrar com Passkey"`).
    - Ação: **`"Ativar Passkey neste aparelho"`** (`min-height: 44px`).
    - Lista as passkeys já cadastradas na conta do usuário (identificação do aparelho/chave e data de registro) com botão **`"Remover"`** por item e feedback acessível (`role="status"` ao ativar/remover ou `role="alert"` em falha/cancelamento).
-6. **Subtela / Opção `Aparência` (`M2-Menu` → `M3` `26:521` / `D2` → `D3` `26:369`)**:
+6. **Subtela / Opção `Aparência` (`M2-Menu` → `M3` `26:521` / `D2` → `D3` `26:369` — Estilo InvoiceXpress Preferências)**:
    - **Acesso no menu do Perfil**:
-     - No mobile (`M2-Menu`), linha **`Aparência`** (`FullWidthRow: Aparência`, `26:364`, meta `"Sistema ›"`) na seção `PERFIL`, logo abaixo de `Posições em campo`, abrindo **`M3`** (`390×844`) com `MobileTopbar`, `ContentArea` empilhado em 1 coluna e `BottomNav (Jogador • 5 abas)` **somente ícone `24×24`, `0` nós `TEXT`** (`Perfil` ativo `#0F2D52`).
-     - No desktop (`D2`), item **`Aparência`** (`SubNavItem: Aparência`, `26:362`) no grupo `PERFIL` da `AccountSubSidebar`, abrindo **`D3`** (`1440×960`) com `Aparência` ativo em `#0F2D52`.
-   - **Escopo desta versão**: preferência **local por usuário neste aparelho** (persistida no dispositivo, sem sobrescrever outros usuários nem exigir permissão administrativa global).
-   - **Bloco 1 — Modo de cor (Tema)**: controle segmentado `Control/ThemeSegmented` (`26:330`, altura `>= 44px` por opção, ícones Lucide `Sun`, `Monitor`, `Moon`) com 3 opções: **`Light`**, **`Sistema`** (padrão — acompanha `prefers-color-scheme` do aparelho) e **`Dark`**.
-   - **Bloco 2 — Cor do clube (Primária e Secundária)**: dois campos `Control/ColorPickerField` (`26:347`) lado a lado no desktop (`D3`) e empilhados no mobile (`M3`), cada um combinando swatch clicável `44×44px` (gatilho do color picker nativo) + input HEX sincronizado (`min-height: 44px`, `font-size: 16px` no mobile) + texto de apoio:
-     - **Cor Primária** (padrão `#0F2D52` — botões principais, aba ativa e marca);
-     - **Cor Secundária** (padrão `#EAB308` — destaques e acentos do clube).
-   - **Bloco 3 — Pré-visualização**: cartão `Card/AppearancePreview` (`26:350`) exibindo `NavigatorsMark`, botão primário com `--club-primary` e selo de destaque com `--club-secondary`.
-   - **Linha Externa de Ação (`ProfileExternalSaveRow`)**: abaixo e por fora do card, com link **`"Restaurar padrão"`** (`Link`, sem caixa/borda, `>= 44px`, retorna para `Sistema` + `#0F2D52` / `#EAB308`) e botão primário **`"Guardar"`** (`Button Primary`, `min-height: 44px`).
+     - No mobile (`M2-Menu`), linha **`Aparência`** (`FullWidthRow: Aparência`, `26:364`, meta `"Sistema ›"`) na seção `PERFIL`, logo abaixo de `Posições em campo`, abrindo **`M3`** (`390×1219`) com `MobileTopbar`, `ContentArea` empilhado em 1 coluna e `BottomNav (Jogador • 5 abas)` **somente ícone `24×24`, `0` nós `TEXT`** (`Perfil` ativo `#0F2D52`).
+     - No desktop (`D2`), item **`Aparência`** (`SubNavItem: Aparência`, `26:362`) no grupo `PERFIL` da `AccountSubSidebar`, abrindo **`D3`** (`1440×1117`) com `Aparência` ativo em `#0F2D52`.
+   - **Aplicação imediata e escopo local (sem botões de rodapé)**: todas as preferências ativas são **aplicadas e guardadas imediatamente neste aparelho** ao selecionar a opção ou informar uma cor/HEX válida. Os botões externos `"Guardar"` e `"Restaurar padrão"` foram **removidos por completo** de `D3` e `M3`. Subtítulo da página: `"Personalize o idioma, tema, tamanho do texto e cores do clube. As alterações são aplicadas e guardadas neste aparelho."`
+   - **6 Seções dentro do card principal (`AppearanceMainContainer` `#FFFFFF`, separadas por divisores `1px #E3E7EC`)**:
+     1. **Idioma** *(desabilitado — etiqueta discreta `"Em breve"` `Badge/ComingSoon` `1057:1044`)*: descrição `"Idioma da aplicação e dos documentos."` + controle segmentado `Control/LanguageSegmented` (`1057:1010`, `PT` / `EN` / `ES` em estado `disabled`, sem interação nesta versão).
+     2. **Tema** *(ativo — aplicação imediata)*: descrição `"Escolha entre o tema claro, o padrão do sistema ou o tema escuro."` + controle segmentado `Control/ThemeSegmented` (`26:330`, estilo trilho InvoiceXpress `#E7EAEE` com pílula ativa `#FFFFFF`, `h=52px` / alvos `44px`, ícones Lucide `sun`, `monitor`, `moon`) com 3 opções: **`Light`**, **`Sistema`** (padrão) e **`Dark`**.
+     3. **Tamanho do texto** *(ativo — aplicação imediata)*: descrição `"Ajuste o tamanho do texto em toda a aplicação."` + controle segmentado `Control/TextSizeSegmented` (`1057:1006`, 4 níveis com `"A"` em escala progressiva `11px` / `13px` / `15px` / `18px`): **`Compacto`** (`14.5px`), **`Normal`** (`16px` padrão), **`Grande`** (`17.5px`) e **`Extra grande`** (`19px`), aplicados via `html[data-font-size]`.
+     4. **Registo de linguagem** *(desabilitado — etiqueta discreta `"Em breve"` `Badge/ComingSoon` `1057:1044`)*: descrição `"Alterne entre a linguagem clássica e a simples."` + controle segmentado `Control/LanguageRegisterSegmented` (`1057:1032`, ícones Lucide `book-open` `"Clássica"` e `message-circle` `"Simples"` em estado `disabled`).
+     5. **Cor do clube** *(ativo — aplicação imediata)*: descrição `"As cores escolhidas são aplicadas e guardadas imediatamente neste aparelho."` + dois campos `Control/ColorPickerField` (`26:347`) lado a lado no desktop (`D3`) e empilhados no mobile (`M3`), cada um combinando swatch clicável `44×44px` + input HEX sincronizado (`min-height: 44px`, `font-size: 16px` no mobile): **Cor Primária** (padrão `#0F2D52`) e **Cor Secundária** (padrão `#EAB308`).
+     6. **Pré-visualização**: descrição `"Veja em tempo real como o tema, o tamanho do texto e as cores do clube ficam na interface."` + cartão `Card/AppearancePreview` (`26:350`) refletindo ao vivo o tema, o tamanho do texto e as cores `--club-primary` / `--club-secondary`.
 7. **Cartão / Seção de Sessão e Privacidade (Histórias 11, 12, 79)**:
    - Informação de sessão persistente (`"Você permanece conectado entre visitas neste aparelho"` — história 12).
    - Ação secundária `"Sair da conta"` / `"Terminar sessão"` (para uso em aparelho compartilhado — história 11).
@@ -88,10 +89,10 @@ Histórias do spec atendidas: `4`, `5`, `6`, `11`, `12`, `20`, `72`, `73`, `74`,
     1. `PageHeader` (`Meu Perfil` — `"Consulte seu registro no elenco e gerencie suas posições e acesso"`).
     2. `ProfileMainContainer` (card branco com `Dados no elenco` e seção `Posições em campo` com chips de posição).
     3. `ProfileExternalSaveRow` posicionada **abaixo e por fora** do `ProfileMainContainer`, alinhada à direita, contendo o botão primário **`"Guardar"`** para salvamento geral.
-  - Em **`Aparência` (`D3` `26:369`)**:
-    1. `PageHeader` (`Aparência` — `"Personalize o modo claro/escuro e as cores do clube neste aparelho"`).
-    2. `AppearanceMainContainer` (card branco com **Modo de cor** `Light`/`Sistema`/`Dark`, **Cor do clube** Primária + Secundária lado a lado e **Pré-visualização**).
-    3. `ProfileExternalSaveRow` abaixo e fora do card, alinhada à direita, com link **`"Restaurar padrão"`** + botão primário **`"Guardar"`**.
+  - Em **`Aparência` (`D3` `26:369`, `1440×1117`)**:
+    1. `PageHeader` (`Aparência` — `"Personalize o idioma, tema, tamanho do texto e cores do clube. As alterações são aplicadas e guardadas neste aparelho."`).
+    2. `AppearanceMainContainer` (card branco com as 6 seções separadas por divisores `1px #E3E7EC`: **Idioma** `Em breve`, **Tema** `Light`/`Sistema`/`Dark`, **Tamanho do texto** `Compacto`/`Normal`/`Grande`/`Extra grande`, **Registo de linguagem** `Em breve`, **Cor do clube** Primária + Secundária lado a lado e **Pré-visualização**).
+    3. **Sem rodapé de botões** (`Guardar` e `Restaurar padrão` removidos): toda alteração válida é aplicada e persistida imediatamente no dispositivo.
 
 ---
 
@@ -101,8 +102,8 @@ Histórias do spec atendidas: `4`, `5`, `6`, `11`, `12`, `20`, `72`, `73`, `74`,
 | :--- | :--- |
 | **Carregando (`loading`)** | Skeleton para o cartão de identidade, chips de posição e chaves de notificação (`aria-busy="true"`). |
 | **Vazio (`empty`)** | Quando um jogador recém-cadastrado ainda não selecionou posições: destaca o cartão de Unidades e Posições com borda de atenção (`--color-accent-new`) e mensagem `"Selecione pelo menos uma unidade e uma posição para personalizar seu playbook."` |
-| **Erro (`error`)** | 1) Tentativa de salvar sem nenhuma posição selecionada: alerta `role="alert"` (`"Escolha ao menos uma posição antes de salvar."`).<br>2) Permissão de Web Push negada no navegador: exibe instrução passo a passo para reabilitar nas configurações do navegador e confirma que o fallback por e-mail está ativo.<br>3) **Aparência — HEX inválido**: ao digitar um código fora do padrão `#RRGGBB` no campo de Cor Primária ou Secundária, destaca o input com `aria-invalid="true"` (borda `#DC2626`), exibe `<FieldError role="alert">` (`"Informe uma cor hexadecimal válida no formato #RRGGBB."`), preserva o último swatch válido na pré-visualização e impede salvar até correção. |
-| **Sucesso (`default`)** | 1) Posições: banner `"Suas unidades e posições foram atualizadas. O Playbook já reflete sua escolha."` (`aria-live="polite"`).<br>2) **Aparência**: ao acionar `"Guardar"` (ou `"Restaurar padrão"`), aplica imediatamente o tema e `--club-primary`/`--club-secondary` no aparelho e anuncia `"Preferências de aparência salvas neste aparelho."` via `role="status"` / `aria-live="polite"`. |
+| **Erro (`error`)** | 1) Tentativa de salvar sem nenhuma posição selecionada: alerta `role="alert"` (`"Escolha ao menos uma posição antes de salvar."`).<br>2) Permissão de Web Push negada no navegador: exibe instrução passo a passo para reabilitar nas configurações do navegador e confirma que o fallback por e-mail está ativo.<br>3) **Aparência — HEX inválido**: ao digitar um código fora do padrão `#RRGGBB` no campo de Cor Primária ou Secundária, destaca o input com `aria-invalid="true"` (borda `#DC2626`), exibe `<FieldError role="alert">` (`"Informe uma cor hexadecimal válida no formato #RRGGBB."`) e preserva a última cor válida aplicada na pré-visualização até a digitação de um HEX válido. |
+| **Sucesso (`default`)** | 1) Posições: banner `"Suas unidades e posições foram atualizadas. O Playbook já reflete sua escolha."` (`aria-live="polite"`).<br>2) **Aparência**: toda seleção de Tema, Tamanho do texto ou Cor do clube válida é aplicada e salva imediatamente neste aparelho, anunciada de forma discreta em `role="status"` / `aria-live="polite"`. |
 
 ---
 

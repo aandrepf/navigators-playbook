@@ -1,3 +1,5 @@
+import { useId } from 'react'
+
 export type NavIconName = 'home' | 'evento' | 'playbook' | 'jogo' | 'elenco' | 'perfil'
 
 interface IconProps {
@@ -98,10 +100,12 @@ export function NavIcon({
 
 export function ThemeModeIcon({
   mode,
-  size = 20,
+  size = 16,
+  strokeWidth = 1.75,
 }: {
   mode: 'light' | 'system' | 'dark'
   size?: number
+  strokeWidth?: number
 }) {
   const shared = {
     width: size,
@@ -109,7 +113,7 @@ export function ThemeModeIcon({
     viewBox: '0 0 24 24',
     fill: 'none',
     stroke: 'currentColor',
-    strokeWidth: 1.5,
+    strokeWidth,
     strokeLinecap: 'round' as const,
     strokeLinejoin: 'round' as const,
     'aria-hidden': true as const,
@@ -426,6 +430,137 @@ export function AlertCircleIcon({
       <circle cx="12" cy="12" r="10" />
       <line x1="12" y1="8" x2="12" y2="12" />
       <line x1="12" y1="16" x2="12.01" y2="16" />
+    </svg>
+  )
+}
+
+export function BookOpenIcon({
+  size = 16,
+  strokeWidth = 1.75,
+  className = 'nav-icon',
+}: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      data-slot="icon"
+      data-icon="book-open"
+      className={className}
+    >
+      <path d="M12 7v14" />
+      <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" />
+    </svg>
+  )
+}
+
+export function MessageCircleIcon({
+  size = 16,
+  strokeWidth = 1.75,
+  className = 'nav-icon',
+}: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      data-slot="icon"
+      data-icon="message-circle"
+      className={className}
+    >
+      <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
+    </svg>
+  )
+}
+
+export function LanguageFlagIcon({ code }: { code: 'pt' | 'en' | 'es' }) {
+  const clipId = useId()
+
+  if (code === 'pt') {
+    return (
+      <svg
+        width={18}
+        height={13}
+        viewBox="0 0 18 13"
+        aria-hidden="true"
+        data-slot="flag-icon"
+        data-flag="pt"
+        className="appearance-flag-icon"
+      >
+        <defs>
+          <clipPath id={clipId}>
+            <rect width="18" height="13" rx="2" />
+          </clipPath>
+        </defs>
+        <g clipPath={`url(#${clipId})`}>
+          <rect width="18" height="13" fill="#DA291C" />
+          <rect width="7.2" height="13" fill="#006600" />
+          <circle cx="7.2" cy="6.5" r="2.6" fill="#FFCC00" />
+          <rect x="6.1" y="5.1" width="2.2" height="2.8" rx="0.6" fill="#FFFFFF" stroke="#DA291C" strokeWidth="0.6" />
+        </g>
+      </svg>
+    )
+  }
+
+  if (code === 'en') {
+    return (
+      <svg
+        width={18}
+        height={13}
+        viewBox="0 0 18 13"
+        aria-hidden="true"
+        data-slot="flag-icon"
+        data-flag="en"
+        className="appearance-flag-icon"
+      >
+        <defs>
+          <clipPath id={clipId}>
+            <rect width="18" height="13" rx="2" />
+          </clipPath>
+        </defs>
+        <g clipPath={`url(#${clipId})`}>
+          <rect width="18" height="13" fill="#012169" />
+          <path d="M0 0L18 13M18 0L0 13" stroke="#FFFFFF" strokeWidth="2.4" />
+          <path d="M0 0L18 13M18 0L0 13" stroke="#C8102E" strokeWidth="1.1" />
+          <path d="M9 0V13M0 6.5H18" stroke="#FFFFFF" strokeWidth="3.6" />
+          <path d="M9 0V13M0 6.5H18" stroke="#C8102E" strokeWidth="2" />
+        </g>
+      </svg>
+    )
+  }
+
+  return (
+    <svg
+      width={18}
+      height={13}
+      viewBox="0 0 18 13"
+      aria-hidden="true"
+      data-slot="flag-icon"
+      data-flag="es"
+      className="appearance-flag-icon"
+    >
+      <defs>
+        <clipPath id={clipId}>
+          <rect width="18" height="13" rx="2" />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#${clipId})`}>
+        <rect width="18" height="13" fill="#AA151B" />
+        <rect y="3.25" width="18" height="6.5" fill="#F1BF00" />
+        <rect x="4" y="4.7" width="2" height="3.6" rx="0.5" fill="#AA151B" />
+      </g>
     </svg>
   )
 }

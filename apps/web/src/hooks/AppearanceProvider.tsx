@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   AppearanceContext,
   DEFAULT_APPEARANCE,
   applyAppearanceToDocument,
   getSystemTheme,
   isValidHexColor,
+  isValidTextSize,
+  isValidThemeMode,
   loadAppearancePreferences,
   normalizeHexColor,
   persistAppearancePreferences,
@@ -17,6 +19,7 @@ export function AppearanceProvider({ children }: { children: React.ReactNode }) 
   const [preferences, setPreferences] = useState<AppearancePreferences>(() =>
     loadAppearancePreferences(),
   )
+  const preferencesRef = useRef<AppearancePreferences>(preferences)
   const [systemTheme, setSystemTheme] = useState<ResolvedTheme>(() => getSystemTheme())
 
   const resolvedTheme = resolveThemeMode(preferences.themeMode, systemTheme)
@@ -51,18 +54,20 @@ export function AppearanceProvider({ children }: { children: React.ReactNode }) 
     return undefined
   }, [])
 
-  const saveAppearance = useCallback(
-    (next: AppearancePreferences) => {
+  const commitPreferences = useCallback(
+    (next: AppearancePreferences): AppearancePreferences => {
       if (!isValidHexColor(next.clubPrimary) || !isValidHexColor(next.clubSecondary)) {
         throw new Error('Informe uma cor hexadecimal válida no formato #RRGGBB.')
       }
 
       const normalized: AppearancePreferences = {
-        themeMode: next.themeMode,
+        themeMode: isValidThemeMode(next.themeMode) ? next.themeMode : DEFAULT_APPEARANCE.themeMode,
+        textSize: isValidTextSize(next.textSize) ? next.textSize : DEFAULT_APPEARANCE.textSize,
         clubPrimary: normalizeHexColor(next.clubPrimary),
         clubSecondary: normalizeHexColor(next.clubSecondary),
       }
 
+      preferencesRef.current = normalized
       persistAppearancePreferences(normalized)
       setPreferences(normalized)
       applyAppearanceToDocument(normalized, resolveThemeMode(normalized.themeMode, systemTheme))
@@ -71,24 +76,35 @@ export function AppearanceProvider({ children }: { children: React.ReactNode }) 
     [systemTheme],
   )
 
-  const resetAppearance = useCallback(() => {
-    persistAppearancePreferences(DEFAULT_APPEARANCE)
-    setPreferences(DEFAULT_APPEARANCE)
-    applyAppearanceToDocument(
-      DEFAULT_APPEARANCE,
-      resolveThemeMode(DEFAULT_APPEARANCE.themeMode, systemTheme),
-    )
-    return DEFAULT_APPEARANCE
-  }, [systemTheme])
+  const updateAppearance = useCallback(
+    (patch: Partial<AppearancePreferences>) => {
+      return commitPreferences({
+        ...preferencesRef.current,
+        ...patch,
+      })
+    },
+    [commitPreferences],
+  )
+
+  const saveAppearance = useCallback(
+    (next: AppearancePreferences) => commitPreferences(next),
+    [commitPreferences],
+  )
+
+  const resetAppearance = useCallback(
+    () => commitPreferences(DEFAULT_APPEARANCE),
+    [commitPreferences],
+  )
 
   const value = useMemo(
     () => ({
       preferences,
       resolvedTheme,
+      updateAppearance,
       saveAppearance,
       resetAppearance,
     }),
-    [preferences, resolvedTheme, saveAppearance, resetAppearance],
+    [preferences, resolvedTheme, updateAppearance, saveAppearance, resetAppearance],
   )
 
   return <AppearanceContext.Provider value={value}>{children}</AppearanceContext.Provider>

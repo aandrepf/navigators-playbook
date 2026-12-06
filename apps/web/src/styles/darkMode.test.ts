@@ -77,10 +77,21 @@ describe('index.css Dark Mode cascade and semantic tokens', () => {
       '--badge-unit-offense-bg:',
       '--badge-unit-defense-bg:',
       '--badge-unit-st-bg:',
+      '--seg-track-bg:',
+      '--seg-active-bg:',
+      '--coming-soon-bg:',
     ]
     for (const token of requiredTokens) {
       expect(darkBlock).toContain(token)
     }
+  })
+
+  it('defines html[data-font-size] root scale rules for compact, large and xlarge', () => {
+    expect(extractRuleBlock('html {')).toContain('font-size: 16px;')
+    expect(extractRuleBlock("html[data-font-size='compact'] {")).toContain('font-size: 14.5px;')
+    expect(extractRuleBlock("html[data-font-size='large'] {")).toContain('font-size: 17.5px;')
+    expect(extractRuleBlock("html[data-font-size='xlarge'] {")).toContain('font-size: 19px;')
+    expect(extractRuleBlock('}\n\nbody {')).toContain('font-size: 1rem;')
   })
 
   it('uses var(--ix-card-bg) on main cards and never forces #ffffff in dark mode', () => {
