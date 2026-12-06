@@ -130,11 +130,19 @@ Alinhados ao dropdown `"Opções"` usado dentro de `"Datas"` em Orçamentos no I
 
 ### 5.5. Textarea, Badges de Indisponibilidade e Diálogos do Card 05
 - **`Input/Textarea` (`71:194`)**: `min-height: 96px`, `border-radius: 12px`, padding `12px 16px`, `Oxygen Regular 14px` (`16px` no mobile), estados `Default` (`#FFFFFF` / `1px #D1D5DB`), `Focus` (`0 0 8px #C0C1C4`), `Error` (`1px #DC2626` + halo `0 0 8px rgba(220,38,38,0.25)`), `Disabled` (fill sólido `#E7EAEE` / `1px #E3E7EC` / `#6B7280` com `opacity: 1`).
-- **`Badge/RosterStatus` (`19:518` — 7 variantes WCAG AA)**: mantém `Disponivel`, `Lesionado` e `Reformado` e distingue os 3 estados de indisponibilidade combinando glifo, texto e borda:
-  - `IndisponivelJustificada` (`71:179`): `! Indisponível (Justificada)` (`#FEF3C7` / borda sólida `#D97706` / texto `#92400E`);
-  - `IndisponivelInjustificada` (`71:181`): `! Indisponível (Injustificada)` (`#FFEDD5` / borda sólida `#C2410C` / texto `#9A3412`);
-  - `IndisponivelPendente` (`71:183`): `! Indisponível (Aguardando análise)` (`#EFF6FF` / borda tracejada `#2563EB` / texto `#1E40AF`).
-- **Diálogos Card 05 (`Dialog/EditRosterStatus` `71:198` e `Dialog/ReportUnavailability` `71:234`)**: superfícies `#FFFFFF` (`radius: 16px`, padding `24px`) compostas por instâncias de `Input/Dropdown`, `Input/TextField`, `Input/Textarea` e `Button` (`Secondary` + `Primary`), mantendo alvos `>= 44×44px` e `role="dialog"`/`aria-modal="true"`.
+- **`Badge/RosterStatus` (`19:518` — 7 variantes)**: pílula no estilo InvoiceXpress, sem borda (`strokes: []`), `Oxygen Regular 16px`, `line-height: 24px`, texto escuro da mesma família do fundo, `padding: 4px 16px`, `radius: 16px`, altura `32px`, `clip content` desligado e sombra dupla `0 4px 6px -1px rgba(0, 0, 0, 0.10), 0 2px 4px -2px rgba(0, 0, 0, 0.10)`. Nas 3 subvariantes de indisponibilidade, o ícone Lucide (`16×16`, `stroke-width: 1.5`, cor do texto) é filho normal em Auto Layout horizontal (`gap: 6px`) à direita de `"Indisponível"`, **sem** sufixo textual na pílula (o descritivo completo fica no popover de hover):
+  - `Disponivel` (`19:510`, `108×32`): `Disponível`, fundo `#DCFCE7`, texto `#065F46` (sem ícone);
+  - `Indisponivel` (`19:512`, `119×32`): `Indisponível`, fundo `#FFF085`, texto `#92400E` (sem ícone);
+  - `Lesionado` (`19:514`, `107×32`): `Lesionado`, fundo `#FEE2E2`, texto `#B91C1C` (sem ícone);
+  - `Reformado` (`19:516`, `113×32`): `Reformado`, fundo `#E7EAEE`, texto `#4B5563` (sem ícone);
+  - `IndisponivelJustificada` (`71:179`, `141×32`): `Indisponível` + Lucide `circle-check` (`16×16`, `1.5px`, `#92400E`), fundo `#FFF085`, texto `#92400E`;
+  - `IndisponivelInjustificada` (`71:181`, `141×32`): `Indisponível` + Lucide `circle-x` (`16×16`, `1.5px`, `#9A3412`), fundo `#FFEDD5`, texto `#9A3412`;
+  - `IndisponivelPendente` (`71:183`, `141×32`): `Indisponível` + Lucide `clock` (`16×16`, `1.5px`, `#1E40AF`), fundo `#DBEAFE`, texto `#1E40AF`.
+- **`Badge/Unit` (`19:527` — 3 variantes)**: mesmo chrome (`Oxygen Regular 16/24`, `pad: 4px 16px`, `r: 16px`, `h: 32px`, sem borda, sombra dupla), rótulos em caixa alta: `Ofensiva` (`19:521`, `#E0F2FE` / `#0369A1`, `OFENSIVA`), `Defesa` (`19:523`, `#FEE2E2` / `#B91C1C`, `DEFESA`), `Special Teams` (`19:525`, `#F3E8FF` / `#7C3AED`, `SPECIAL TEAMS`).
+- **`Badge/PositionPill` (`19:534` — 2 variantes)**: mesmo chrome. `Status=Aprovada` (`19:530`, `59×32`): apenas a sigla (`WR`), fundo `#D3F8E4`, texto `#065F46`, sem ícone/glifo e sem `"— Aprovada"`. `Status=Pendente` (`19:532`, `75×32`): apenas a sigla (`CB`) + Lucide `clock` (`16×16`, `1.5px`, `#92400E`, `gap: 6px` em Auto Layout puro à direita), fundo `#FEF3C7`, texto `#92400E`. Instâncias vivas nas telas: `D2` (`690:679`/`690:682`), `M2` (`696:681`/`696:684`), `D1` (`624:668`) e `M4` (`688:678`).
+- **`Avatar` (`19:537`)**: circular `36×36`, `radius: 999`, fill `#E0ECFF`, iniciais `GS` em `#0F2D52`, mesma sombra dupla das badges e `clip content` desligado. Os avatares `32×32` do shell (`2:1258`, `2:1983`) preservam seu tamanho compacto.
+- **`Dialog/ReportUnavailability` (`71:234`)**: superfície `#FFFFFF` (`radius: 16px`, padding `24px`), `role="dialog"` / `aria-modal="true"`, alvos `>= 44×44px`. O aviso (`71:243`, dentro de `71:242`) diz `Seu status entrará como Indisponível` e, na linha seguinte, `para classificação do staff como Justificada ou Injustificada.` O relógio `996:705` (`clock-blue`, Lucide `clock`, `16×16`, traço `1.5`, `#1E40AF`) é filho do diálogo, absoluto, em `X=253` `Y=227`, logo depois de `Indisponível`. A frase de classificação permanece.
+- **Alterar status do elenco deixou de ser modal.** `Dialog/EditRosterStatus` (`71:198`) permanece na biblioteca e **não** é o destino do botão. O staff abre a subpágina `/elenco/ajustar-status/:jogadorId` (spec em `docs/design/screens/elenco.md`). O formulário é a instância de `Form/EditRosterStatus` (`111:232`) dentro da seção `Elenco — Alterar status` (`111:272`). `FormCard` (`139:651`) é o cartão branco (`#FFFFFF`, `radius: 16px`, padding `24px`, `gap: 16px`) e ocupa a largura útil inteira (`1124px` no desktop, `354px` no mobile) e a altura que sobra. `FormFooter` (`111:267`, Cancelar e Salvar) fica `16px` abaixo do cartão, fora do stroke. Voltar, cancelar e sucesso retornam a `/elenco`.
 
 ### 5.6. Shell Compartilhado (`AppShell` — Auditoria `D1`–`D3` e `M1`–`M4`)
 
@@ -156,3 +164,23 @@ Extraído ao vivo da sessão do Figma **`Navs Playbook`** (`6Ix8cUX0Xaj2Q44w7A1Y
 - **BottomNav Mobile (`M1` `19:111`, `M2` `19:137`, `M3` `26:593`, `M4` `2:2071`) — 100% consistente nos 4 frames**:
   - Container: `390×64px` (`+ env(safe-area-inset-bottom)` no web), fundo `#F5F7F9`, sem borda, sombra superior `0 -2px 8px rgba(15, 23, 42, 0.07)`, `pad: 8px 10px 12px 10px`, `gap: 4px`.
   - Abas (`NavTab`): **somente ícone (`0` textos visíveis)**, Lucide `24×24` (`stroke-width: 1.8px`), `h: 44px`, `r: 13px`, `pad: 8px 6px`, largura `71px` (Jogador, 5 abas) / `58px` (Staff, 6 abas). Ativa: `#0F2D52` fill + `#FFFFFF`; inativa: transparente + `#374151`. Nome acessível obrigatório via `aria-label` / `sr-only`.
+
+### 5.7. Componente `Alert` — Estilo InvoiceXpress (`COMPONENT_SET` `1053:900`)
+
+Extraído ao vivo do DOM e das variáveis CSS Tailwind v4 do InvoiceXpress em produção (`/settings/api-key` — referência visual em `ref-invoicexpress-alert.png`, classe ao vivo `bg-yellow-50 dark:bg-yellow-900/20 border-l-4 border-yellow-400 dark:border-yellow-600 p-4 rounded-lg` com `flex items-start`, ícone `mt-1 mr-3` e `<p class="text-sm text-yellow-800 dark:text-yellow-300">`) e criado na Prateleira 6 (`19:608`) da Section `Componentes` (`19:280`):
+
+- **Geometria e tipografia comuns às 4 variantes**:
+  - Container: largura padrão desktop `560px` (`w-full` responsivo no web, altura automática com quebra natural de texto, sem truncamento), `padding: 16px` (`p-4`), `border-radius: 8px` (`rounded-lg`), **faixa esquerda `4px solid`** (`border-l-4`, `strokeAlign: INSIDE`, `0px` em topo/direita/base), **sem `box-shadow`**, layout horizontal `align-items: flex-start`, `gap: 12px` (`mr-3`).
+  - Ícone: Lucide vetorial `16×16` (`stroke-width: 1.75`, `round` cap/join) dentro de wrapper `16×20` (`padding-top: 2px`) alinhado à 1ª linha de texto.
+  - Texto: coluna vertical `flex: 1` (`gap: 2px`), título `Oxygen Bold 14px / 20px` + descrição `Oxygen Regular 14px / 20px` (ambos na cor `800` da família semântica).
+
+| Variante (`Alert` `1053:900`) | Node ID | Origem dos tokens | Fundo (`50`) | Borda esquerda `4px` (`400`) | Ícone Lucide (`16×16`) & Cor | Texto (`800`) | Contraste (Texto / Ícone sobre fundo) |
+| :--- | :---: | :--- | :---: | :---: | :--- | :---: | :---: |
+| **`Variant=Info`** | `1053:865` | Derivada da escala `--color-blue-*` do InvoiceXpress | `#EFF6FF` (`blue-50`) | `#51A2FF` (`blue-400`) | `info` — `#155DFC` (`blue-600`) | `#193CB8` (`blue-800`) | `8.11:1` / `4.82:1` (WCAG AA/AAA) |
+| **`Variant=Warning`** | `1053:874` | DOM ao vivo `/settings/api-key` (`yellow-50`/`400`/`800`); ícone ajustado 1 degrau de `yellow-600` (`#D08700`, `2.84:1`) para `yellow-700` para garantir AA | `#FEFCE8` (`yellow-50`) | `#FDC700` (`yellow-400`) | `triangle-alert` — `#A65F00` (`yellow-700`) | `#894B00` (`yellow-800`) | `6.61:1` / `4.77:1` (WCAG AA) |
+| **`Variant=Error`** | `1053:883` | Derivada da escala `--color-red-*` do InvoiceXpress | `#FEF2F2` (`red-50`) | `#FF6467` (`red-400`) | `circle-x` — `#E7000B` (`red-600`) | `#9F0712` (`red-800`) | `7.64:1` / `4.36:1` (WCAG AA/AAA) |
+| **`Variant=Success`** | `1053:892` | Derivada da escala `--color-green-*` do InvoiceXpress (`green-700` no ícone para folga AA acima de `3.08:1` do `green-600`) | `#F0FDF4` (`green-50`) | `#05DF72` (`green-400`) | `circle-check` — `#008236` (`green-700`) | `#016630` (`green-800`) | `6.81:1` / `4.72:1` (WCAG AA) |
+
+- **Quando usar `Alert` (`1053:900`) vs. `Callout/OrientationBanner` (`19:619`)**:
+  - **`Alert`**: padrão oficial para avisos operacionais, validações, erros de salvamento (`role="alert"`), confirmações de sucesso (`role="status"`) e alertas de segurança/atenção em qualquer tela (`Info`, `Warning`, `Error`, `Success`).
+  - **`Callout/OrientationBanner` (`19:619`)**: mantido na biblioteca para notas fixas de orientação inline já instanciadas em fluxos de ajuda/onboarding (borda `1px` uniforme sem faixa lateral). Novos avisos semânticos devem usar `Alert`.

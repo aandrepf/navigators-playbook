@@ -27,38 +27,31 @@ Histórias do spec atendidas: `8`, `9`, `10`, `13`, `14`, `15`, `16`, `17`, `18`
    - Linha única de 3 filtros dropdown (`InlineFilters` `2:1993`, `354×44px`, instâncias de `Input/FilterSelect` `19:472` com popover `Input/Dropdown` `54:667` / `Input/DropdownItem` `54:638`, `h=44px`, `r=12px`, chevron `14×14` com rotação `180°` em `100ms`, navegação completa por teclado e `role="combobox"`/`role="listbox"`/`role="option"`):
      - **Unidade** (`FilterUnidade` `71:284` em `M4`, rótulo interno `"Unid.:"`): `Todas`, `Ofensiva`, `Defesa`, `Special teams`.
      - **Posição** (`FilterPosicao` `71:289` em `M4`, rótulo interno `"Pos.:"`): `Todas`, `QB`, `RB`, `FB`, `WR`, `TE`, `OL`, `DL`, `LB`, `CB`, `S`, `K`, `P`, `LS`, `KR/PR`, `Gunner`.
-     - **Status do elenco** (`FilterStatus` `71:294` em `M4`, rótulo interno `"Status:"`): `Todos`, `Disponível`, `Indisponível (Todos)`, `Indisponível (Justificada)`, `Indisponível (Injustificada)`, `Indisponível (Aguardando análise)`, `Lesionado`, `Reformado`.
+     - **Status do elenco** (`FilterStatus` `71:294` em `M4`, rótulo interno `"Status:"`): `Todos`, `Disponível`, `Indisponível (Todos)`, `Indisponível (Justificada)`, `Indisponível (Injustificada)`, `Indisponível` com o Lucide `clock` (`16×16`, traço `1.5`, `#1E40AF`), `Lesionado`, `Reformado`. As outras opções não mudam. O trigger fechado continua `Status: Todos`. O popover é o `Input/Dropdown` genérico; a lista acima é o rótulo de cada opção.
 4. **Bloco Condicional — Cadastros de Staff Pendentes e Gestão de Subpapéis (Exclusivo Head Coach, histórias 9, 10, 75, 76)**:
    - Fora do cabeçalho estático de `M4`/`D1`; renderizado apenas para o **head coach** quando houver solicitações de staff com estado `pendente` (ADR-0005) ou via seção dedicada expansível `"Membros do Staff Ativos"` (aprovar/recusar com botões `44px`, conceder `Coordenador de Special Teams` aditivo e remover papel de staff com confirmação).
 5. **Lista de Cartões de Jogador do Elenco (`StaffRowCards` `2:1996`)**:
    - Cada cartão (`RowCard`, `r=13px`, `#FFFFFF`, `box-shadow: 0 2px 4px rgba(15, 23, 42, 0.06)`, `pad: 14px 16px`, `gap: 10px`) exibe:
      - `TopRow`: micro-rótulo `"Jogador"` + nome do jogador (e selo `"Pré-cadastrado"` se aplicável — história 77) + badge curto à direita (`Disponível`, `Lesionado`, `Reformado`); para badges longos de indisponibilidade, linha dedicada `StatusBadgeRow` logo abaixo do nome.
-     - `MetaColumns`: `Unidade` (`140px`) + `Posições` (`160px`, com pílula opcional `CB (pendente)`).
-     - Emblema de **Status do elenco** (`Badge/RosterStatus` `19:518`) com ícone + cor + borda + texto:
-       - `✓ Disponível` (`19:510`)
-       - `! Indisponível (Justificada)` (`71:179`, `#FEF3C7` / `#D97706`) — exibe o **motivo informado pelo jogador** e/ou **observação** do staff (ex.: `"Viagem a trabalho até 20/12"` — história 16)
-       - `! Indisponível (Injustificada)` (`71:181`, `#FFEDD5` / `#C2410C`) — usada também para suspensão disciplinar com observação (sem criar um 5º status)
-       - `! Indisponível (Aguardando análise)` (`71:183`, `#EFF6FF` / borda tracejada `#2563EB`) — quando o jogador enviou indisponibilidade pelo Perfil e aguarda classificação do staff
-       - `+ Lesionado` (`19:514`) — exibe a **data prevista de retorno** (ex.: `"Retorno: 05/12/2026 • Entorse no tornozelo"`) em `#991B1B` (história 17)
-       - `— Reformado` (`19:516`)
+     - `MetaColumns`: `Unidade` (`140px`) + `Posições` (`160px`, com instância opcional de `Badge/PositionPill` `Status=Pendente`).
+     - Emblema de **Status do elenco** (`Badge/RosterStatus` `19:518`): pílula no estilo InvoiceXpress, sem borda (`strokes: []`), `Oxygen Regular 16px`, `line-height: 24px`, texto escuro da mesma família do fundo, `padding: 4px 16px`, `radius: 16px`, altura `32px`, sombra dupla `0 4px 6px -1px rgba(0, 0, 0, 0.10), 0 2px 4px -2px rgba(0, 0, 0, 0.10)`. As 3 subvariantes de indisponibilidade exibem o rótulo **`Indisponível`** seguido de ícone Lucide `16×16` (`stroke-width: 1.5`, `gap: 6px` à direita em Auto Layout puro — sem sufixo textual na pílula; o descritivo completo aparece no popover de hover):
+       - `Disponível` (`19:510`, fundo `#DCFCE7`, texto `#065F46`, sem ícone)
+       - `Indisponível` (`19:512`, fundo `#FFF085`, texto `#92400E`, genérico sem ícone)
+       - `Indisponível` + Lucide `circle-check` (`71:179`, fundo `#FFF085`, texto/ícone `#92400E`) — Justificada; exibe o **motivo informado pelo jogador** e/ou **observação** do staff (ex.: `"Viagem a trabalho até 20/12"` — história 16)
+       - `Indisponível` + Lucide `circle-x` (`71:181`, fundo `#FFEDD5`, texto/ícone `#9A3412`) — Injustificada; usada também para suspensão disciplinar com observação (sem criar um 5º status)
+       - `Indisponível` + Lucide `clock` (`71:183`, fundo `#DBEAFE`, texto/ícone `#1E40AF`) — Aguardando análise; quando o jogador enviou indisponibilidade pelo Perfil e aguarda classificação do staff
+       - `Lesionado` (`19:514`, fundo `#FEE2E2`, texto `#B91C1C`, sem ícone) — exibe a **data prevista de retorno** (ex.: `"Retorno: 05/12/2026 • Entorse no tornozelo"`) em `#991B1B` (história 17). `#991B1B` é a cor da linha de retorno, não a do texto da pílula
+       - `Reformado` (`19:516`, fundo `#E7EAEE`, texto `#4B5563`, sem ícone)
      - `ColObservacao`: micro-rótulo dinâmico (`Motivo / Observação`, `Motivo (enviado pelo jogador)` ou `Observação / Retorno`) + texto direto sem caixa interna.
-     - Botão secundário full-width **`"Alterar status"`** (`min-height: 44px`, `Button / Variant=Secondary` `19:422`) abrindo `Dialog/EditRosterStatus` (`71:198`) — obrigatório em **todos** os cartões no app web.
-6. **Diálogo de Edição de Status do Elenco (`Dialog/EditRosterStatus` — `71:198`)**:
-   - Cabeçalho com título `"Alterar status do elenco"` e identificação do jogador (nome, unidade e posições).
-   - Dropdown **`Status do elenco`** (`Input/Dropdown`: `Disponível`, `Indisponível`, `Lesionado`, `Reformado`).
-   - Bloco somente leitura **`"Motivo informado pelo jogador"`** (exibido quando o jogador enviou motivo pelo Perfil; dado privado visível apenas ao próprio jogador e ao staff).
-   - Dropdown obrigatório **`Tipo de indisponibilidade`** (`Justificada` | `Injustificada`) exibido quando `Status = Indisponível`; exige escolha explícita antes de salvar.
-   - Campo condicional **`Data prevista de retorno`** (`Input/TextField` / `type="date"`), exibido apenas quando `Status = Lesionado` (opcional; rejeita datas passadas no fuso `America/Sao_Paulo` e limpa automaticamente ao trocar para outro status).
-   - Campo **`Observação`** (`Input/Textarea` `71:194`, opcional, até 500 caracteres — para detalhes de suspensão, afastamento ou retorno — história 16).
-   - Nota informativa fixa: `"Alterar o status do elenco atualiza o cadastro geral do jogador e não altera a disponibilidade de um jogo específico."` (história 19).
-   - Rodapé com botões **`Cancelar`** (`Secondary`) e **`Salvar alteração`** (`Primary`).
+     - Botão secundário full-width **`"Alterar status"`** (`min-height: 44px`, `Button / Variant=Secondary` `19:422`) navega para `/elenco/ajustar-status/:jogadorId` — obrigatório em **todos** os cartões no app web. O rótulo do botão permanece **"Alterar status"**. Não abre modal.
+6. **Subpágina Alterar status** — spec completa na seção [Subpágina Alterar status do elenco](#subpágina-alterar-status-do-elenco). `Dialog/EditRosterStatus` (`71:198`) permanece na biblioteca e **não** é o destino do botão.
 
 ### Desktop (`>= 1024px`) — Sidebar com Ícone + Rótulo (`D1`)
 - Navegação lateral esquerda fixa (`Sidebar (Staff)` `2:1225`, `220×960`, `#F5F7F9`, sombra direita `2px 0 8px rgba(15, 23, 42, 0.07)`) com grupos `CAMPO` (`Home`, `Evento`, `Playbook`, `Jogo`), `TIME` (`Elenco` ativo em pílula `#0F2D52`), `CONTA` (`Perfil`) — cada item `184×44px` com ícone Lucide `20×20` (`stroke-width: 1.5px`) + rótulo `Oxygen 14px` — e `UserFooter` no rodapé.
 - Área de conteúdo (`ContentArea` `2:1263`, fundo canvas `#EEF1F4`, `padding: 40px 48px`, `gap: 24px`, largura útil `1124px`):
   1. `TitleBar` (`2:1264`): apenas o título `"Elenco"` (`Oxygen Bold 32px`, `ls: -2%`, `#111827`) — **sem** subtítulo, **sem** cartões de resumo por status e **sem** botão de ação no cabeçalho.
   2. `SearchAndFilterBar` (`2:1266`, linha única `1124×44px`, `justify-content: space-between`): `SearchInput` (`310×44px`, placeholder `"Pesquisar por nome ou posição..."`, lupa `"⌕"` à direita) à esquerda + grupo `InlineFilters` (`608×44px`, `gap: 10px`) à direita com os 3 dropdowns `Input/FilterSelect` (`Unidade: Todas`, `Posição: Todas`, `Status: Todos`) seguidos por `TotalCount` (`"Total"` + pílula `"45 jogadores"`).
-  3. Lista `RosterRowCards` (`2:1281`, `gap: 12px`) em formato **Row-Cards InvoiceXpress** (sem `<table>` / sem `<thead>`), com micro-rótulos inline por coluna (`ColStatus`, `ColJogador`, `ColUnidade`, `ColPosicoes`, `ColContext` e botão `Alterar status`).
+  3. Lista `RosterRowCards` (`2:1281`, `gap: 12px`) em formato **Row-Cards InvoiceXpress** (sem `<table>` / sem `<thead>`), com micro-rótulos inline por coluna (`ColStatus`, `ColJogador`, `ColUnidade`, `ColPosicoes`, `ColContext` e botão `Alterar status`). O botão **`"Alterar status"`** (`Button / Variant=Secondary` `19:422`, `141×44px` na linha desktop) navega para `/elenco/ajustar-status/:jogadorId`. O rótulo permanece **"Alterar status"**.
 
 ---
 
@@ -68,8 +61,8 @@ Histórias do spec atendidas: `8`, `9`, `10`, `13`, `14`, `15`, `16`, `17`, `18`
 | :--- | :--- |
 | **Carregando (`loading`)** | Skeleton para a pílula de contagem total (`Total · N jogadores`), barra de busca/filtros e 6 Row-Cards da lista de jogadores (`aria-busy="true"`). |
 | **Vazio (`empty`)** | 1) Nenhum jogador corresponde à combinação de filtros (`Unidade + Posição + Status`): `"Nenhum jogador encontrado para os filtros aplicados"` + botão `"Limpar filtros"` (e pílula exibe `0 jogadores`).<br>2) Fila de aprovação de staff vazia (para head coach): `"Nenhum cadastro de staff pendente no momento."` |
-| **Erro (`error`)** | Falha ao atualizar o status do elenco ou aprovar staff: mantém o modal aberto com alerta `role="alert"` (`"Não foi possível salvar a alteração de status do elenco."`) e botão `"Tentar novamente"`. |
-| **Sucesso (`default`)** | Atualização imediata do Row-Card do jogador e da pílula de contagem total quando aplicável (`"Status do elenco de Lucas Mendes atualizado para Lesionado (retorno previsto: 05/12)"`) anunciada em `aria-live="polite"`. |
+| **Erro (`error`)** | Falha ao salvar o status na subpágina `/elenco/ajustar-status/:jogadorId`: a página permanece aberta, mostra o alerta `role="alert"` `"Não foi possível salvar a alteração de status do elenco."` e o botão primário passa a `"Tentar novamente"`. Falha ao aprovar staff continua na superfície dessa fila. |
+| **Sucesso (`default`)** | Salvar com sucesso **sai** da subpágina e volta para `/elenco`. O Row-Card do jogador e a pílula de contagem total atualizam na hora. O aviso (`"Status do elenco de Lucas Mendes atualizado para Lesionado (retorno previsto: 05/12)"`) é anunciado em `aria-live="polite"` na lista. Não há modal de sucesso. |
 
 ---
 
@@ -83,6 +76,7 @@ Histórias do spec atendidas: `8`, `9`, `10`, `13`, `14`, `15`, `16`, `17`, `18`
   - Visualizam a lista de membros do staff em modo leitura (os botões de aprovar/recusar staff e alterar subpapéis são exclusivos do head coach).
 - **Jogador**:
   - **Não vê a aba Elenco na navegação principal.**
+  - **Não vê** o botão `"Alterar status"` nem a rota `/elenco/ajustar-status/:jogadorId`.
   - **Não tem mais** atalho de consulta ao elenco no Perfil/Jogo: a lista de companheiros (`Nome`, `Unidades`, `Posições` e `Status do elenco`) deixou de ser exposta ao jogador junto com a remoção do modal/gaveta (2026-12-01).
 
 ---
@@ -94,6 +88,139 @@ Histórias do spec atendidas: `8`, `9`, `10`, `13`, `14`, `15`, `16`, `17`, `18`
 3. **Formulário para registrar jogador pré-cadastrado no elenco** (história 77).
 4. **Fila de cadastros de staff pendentes, concessão de subpapel de coordenador de special teams e revogação de papel de staff** (histórias 9, 10, 75, 76).
 5. **Relatório administrativo de taxa de comparecimento de todos os jogadores** para cobrança de padrão de ausência (história 56).
+
+---
+
+## Subpágina Alterar status do elenco
+
+Rota fechada: **`/elenco/ajustar-status/:jogadorId`**. O parâmetro `:jogadorId` é obrigatório. A rota só é alcançada pelo botão **"Alterar status"** do cartão daquele jogador (desktop e mobile). Staff only. O jogador não vê o botão nem a rota.
+
+O rótulo do botão continua **"Alterar status"**. O título da página continua **"Alterar status do elenco"**. O segmento `ajustar-status` é só da URL.
+
+`Dialog/EditRosterStatus` (`71:198`) permanece na biblioteca e não é esticado para virar página. A subpágina é uma instância de `Form/EditRosterStatus` (`111:232`) no shell já aprovado de Elenco. A lista `D1` (`2:1224`) e `M4` (`2:1977`) não foi redesenhada.
+
+Arquivo Figma **Navs Playbook** `6Ix8cUX0Xaj2Q44w7A1YQC`, página `0:1`. Seção **`Elenco — Alterar status`** `111:272` (`9160×2143`, à direita da seção Elenco).
+
+### Shell
+
+Os frames copiam o chrome aprovado de `D1` / `M4`. A aba **Elenco** permanece ativa. Busca, filtros e lista saem só destes frames.
+
+| Viewport | Frame | Shell |
+| :--- | :--- | :--- |
+| Desktop `1440×960` | `D6-*` | `Sidebar (Staff)` `220×960`, clone de `D1` `2:1225`. Conteúdo `1220×960`, fundo `#EEF1F4`, `padding: 40px 48px`, `gap: 24px`, largura útil `1124px`. |
+| Mobile | `M6-*` | `MobileTopbar` `390×56` (clone de `M4` `2:1978`: marca + avatar) e `BottomNav (Staff • 6 abas)` `390×64` (clone de `M4` `2:2071`). Conteúdo entre os dois, `padding: 14px 18px`, `gap: 14px`, largura útil `354px`. |
+
+No app, top bar e bottom nav ficam fixos e o miolo rola. No Figma o frame cresce quando o formulário passa de `844px`, com a bottom nav **abaixo** do formulário (sem sobrepor os botões). Alturas estáticas:
+
+| Estado | Desktop | Mobile |
+| :--- | :--- | :--- |
+| Padrão | `D6-padrao — Alterar status` `111:273` `1440×960` | `M6-padrao — Alterar status` `111:507` `390×844` (conteúdo `FILL` `724`) |
+| Indisponível | `D6-indisponivel — Alterar status` `116:311` `1440×960` | `M6-indisponivel — Alterar status` `116:376` `390×905` (conteúdo `HUG` `785`) |
+| Lesionado | `D6-lesionado — Alterar status` `116:418` `1440×960` | `M6-lesionado — Alterar status` `116:483` `390×844` (conteúdo `FILL` `724`) |
+| Erro de validação do tipo | `D6-erro-validacao — Alterar status` `116:525` `1440×960` | `M6-erro-validacao — Alterar status` `116:590` `390×941` (conteúdo `HUG` `821`) |
+| Erro de salvamento | `D6-erro-salvamento — Alterar status` `116:632` `1440×960` | `M6-erro-salvamento — Alterar status` `116:697` `390×979` (conteúdo `HUG` `859`) |
+| Salvando | `D6-salvando — Alterar status` `116:739` `1440×960` | `M6-salvando — Alterar status` `116:804` `390×905` (conteúdo `HUG` `785`) |
+
+### Cabeçalho da página
+
+`PageHeader`, coluna, `gap: 8px`, sem padding próprio.
+
+1. **`BackToElenco`**: instância de `Link / Variant=Back` (`23:668`), `75×44px`, rótulo **"← Voltar"**. Destino `/elenco`. Substitui o fechar do modal. Alvo `>= 44×44px`.
+2. **`PageTitle`**: **"Alterar status do elenco"**.
+   - Desktop: `Oxygen Bold 32px`, `letter-spacing: -2%`, `#111827`, altura `40px`. Header `92px`.
+   - Mobile: `Oxygen Bold 28px`, `letter-spacing: -1.5%`, `#111827`, altura `35px`. Header `87px`. O título pode quebrar; nos frames de amostra cabe em uma linha.
+
+Não há subtítulo, busca, filtros nem pílula de contagem nesta rota.
+
+### Formulário `Form/EditRosterStatus` (`111:232`)
+
+Coluna transparente, `gap: 16px`, sem fill, sem stroke e sem sombra. Dois filhos, nesta ordem:
+
+1. **`FormCard` (`139:651`)** — cartão branco. `radius: 16px`, stroke `1px solid #E5E7EB`, sombra `0 2px 4px rgba(15, 23, 42, 0.06)`, `padding: 24px`, `gap: 16px`, layout vertical. Ocupa **100% da largura útil** e a altura que sobra acima dos botões. O miolo do formulário fica aqui.
+2. **`FormFooter` (`111:267`)** — fora do cartão, depois do stroke e do fundo branco, no fim da área de conteúdo.
+
+Medidas da instância na página:
+
+- Desktop: instância **`1124×764`**. Cartão **`1124×704`**. Campos internos medem `1074px` de largura. Não há faixa vazia ao lado do cartão.
+- Mobile no frame `390×844`: instância **`354×595`**. Cartão **`354×535`**. Campos internos medem `304px`.
+- Mobile quando o miolo passa de `844px`: o cartão abraça o conteúdo, o frame cresce e os botões ficam abaixo do cartão. A bottom nav fica abaixo dos botões.
+
+O mestre deixa todos os blocos condicionais visíveis para as instâncias poderem ocultá-los. No app, renderizar só os blocos da regra abaixo. O mestre não é uma tela. A pré-visualização do mestre na seção Componentes continua com largura de componente `640px`; nas telas a instância é `FILL` da coluna útil.
+
+Rótulos de campo: `Oxygen Bold 13px`, `#111827`, `gap: 6px` até o controle. Controles `min-height: 44px`.
+
+| Bloco | Quando aparece | Medida e tipo |
+| :--- | :--- | :--- |
+| `PlayerRow` | Sempre | Coluna, `gap: 8px`. `PlayerIdentity` (coluna, `gap: 2px`): sobretítulo **"Jogador"** `Oxygen Regular 11px` `#6B7280` + nome `Oxygen Bold 15px` `#111827`, quebra de linha. Abaixo, `Badge/RosterStatus` (`19:518`) alinhado à esquerda. O badge é o **status já salvo** do jogador (o mesmo da lista). Não acompanha o dropdown antes de salvar. Identidade nos frames: `"{Nome} • {Unidades} ({Posições})"`. |
+| `FieldStatus` | Sempre | Rótulo **"Status do elenco"**. `Input/Dropdown` (`54:667`). Opções, nesta ordem: `Disponível`, `Indisponível`, `Lesionado`, `Reformado`. Altura do campo `66px` (rótulo `16` + `gap 6` + trigger `44`). |
+| `ReasonBlock` | Status do dropdown = `Indisponível` **e** existe motivo informado pelo jogador | Somente leitura. `padding: 12px 14px`, `gap: 4px`, `radius: 10px`, fill `#F6F8FA`, stroke `1px #E3E7EC`. Rótulo **"Motivo informado pelo jogador"** `Oxygen Bold 12px` `#374151`. Valor `Oxygen Regular 13px` `#374151`. Some nos outros status. |
+| `FieldTipo` | Status do dropdown = `Indisponível` | Rótulo **"Tipo de indisponibilidade *"** (asterisco faz parte do rótulo). `Input/Dropdown`. Opções: `Justificada`, `Injustificada`. Vazio: prompt **"Selecione"**. Obrigatório antes de salvar. |
+| `TipoError` | `Indisponível` e o tipo ainda está vazio no submit | `Oxygen Regular 12px` `#DC2626`, abaixo do dropdown: **"Escolha se a indisponibilidade é justificada ou injustificada."** O dropdown usa `Input/Dropdown / State=Error` (`54:663`): borda `1px #DC2626` e halo `0 0 8px rgba(220, 38, 38, 0.25)`. A página não navega. |
+| `FieldData` | Status do dropdown = `Lesionado` | Rótulo **"Data prevista de retorno"** sem asterisco. `Input/TextField / State=Default` (`19:455`), `type="date"`. Opcional. Rejeita data passada no fuso `America/Sao_Paulo` com o texto já usado no formulário: **"A data prevista de retorno não pode estar no passado."** Limpa o valor ao trocar para outro status. Não há frame separado de erro de data. |
+| `FieldObservacao` | Sempre | Rótulo **"Observação"**. `Input/Textarea` (`71:194`), `min-height: 96px`, opcional, máximo **500** caracteres. Sem contador na interface. Placeholder quando vazio: **"Observação interna do staff, suspensão ou retorno..."**. |
+| `InfoNote` | Sempre | `padding: 10px 12px`, `radius: 10px`, fill `#EFF6FF`, stroke `1px #BFDBFE`. Texto `Oxygen Regular 12px` `#1E3A8A`: **"Alterar o status do elenco atualiza o cadastro geral do jogador e não altera a disponibilidade de um jogo específico."** Desktop `37px` (1 linha na largura nova). Mobile `67px` (3 linhas). |
+| `SaveAlert` | Só depois de falha ao salvar | Dentro do cartão, depois da nota. O rodapé de botões não entra no cartão. `padding: 12px 14px`, `radius: 10px`, fill `#FEF2F2`, stroke `1px #FECACA`. Texto `Oxygen Regular 13px` `#991B1B`, `role="alert"`: **"Não foi possível salvar a alteração de status do elenco."** Desktop `42px`. Mobile `58px` (quebra em 2 linhas). |
+| `FormFooter` | Sempre, fora do cartão | Linha, `gap: 12px`, sem padding, altura `44px`, `16px` abaixo do cartão, botões alinhados à direita (`primaryAxisAlignItems: MAX`). `BtnCancelar`: `Button / Variant=Secondary` (`19:422`), rótulo **"Cancelar"**, `109×44`. `BtnSalvar`: `Button / Variant=Primary` (`19:420`), rótulo **"Salvar alteração"**, `156×44`. **"Tentar novamente"** mede `170×44`. |
+
+### O que cada frame mostra
+
+| Estado | Jogador de amostra | Badge salvo | Dropdown | Blocos extras | Botão primário |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Padrão | Gabriel Silva • Ofensiva, Special teams (WR, KR) | `Status=Disponivel` `19:510` | `Disponível`, `State=Closed` `54:641` | Observação preenchida **"Apto para jogo"** | **Salvar alteração** |
+| Indisponível | Thiago Almeida • Defesa, Special teams (DL) | `Status=IndisponivelJustificada` `71:179` | `Indisponível` | Motivo **"Viagem a trabalho até 20/12"**; tipo **"Justificada"** | **Salvar alteração** |
+| Lesionado | Lucas Mendes • Defesa, Special teams (LB) | `Status=Lesionado` `19:514` | `Lesionado` | Data **"05/12/2026"**; observação **"Entorse no tornozelo"** | **Salvar alteração** |
+| Erro de validação | Mateus Ferreira • Ofensiva, Defesa (WR, CB) | `Status=IndisponivelPendente` `71:183` | `Indisponível` | Motivo **"Compromisso familiar — em análise"**; tipo vazio **"Selecione"** em `State=Error`; `TipoError` visível | **Salvar alteração** |
+| Erro de salvamento | Thiago Almeida • Defesa, Special teams (DL) | `Status=IndisponivelJustificada` `71:179` | `Indisponível` | Igual ao estado Indisponível, mais `SaveAlert` | **Tentar novamente** (`Variant=Primary`) |
+| Salvando | Thiago Almeida • Defesa, Special teams (DL) | `Status=IndisponivelJustificada` `71:179` | `Indisponível`, `State=Disabled` `54:659` | Tipo `State=Disabled`; observação `Input/Textarea / State=Disabled` `71:192`. Fill desabilitado `#E7EAEE`. Sem `SaveAlert` e sem spinner | **Salvando…** (`Button / Variant=Disabled` `19:431`) |
+
+Nos frames de Indisponível, erro de validação, erro de salvamento e salvando a observação está vazia: o texto visível é o placeholder, não um valor salvo.
+
+### Voltar, cancelar, erro e sucesso
+
+- **← Voltar** e **Cancelar** navegam para `/elenco` em qualquer estado, inclusive salvando. Cancelar continua o botão secundário habilitado. Esta spec não define se a requisição em curso é abortada.
+- **Salvar alteração** com status `Indisponível` e tipo vazio não envia: mostra `TipoError` e o dropdown em erro.
+- Data passada em `Lesionado` não envia e mostra **"A data prevista de retorno não pode estar no passado."**
+- Falha de rede ou de servidor: permanece na rota, mostra `SaveAlert` e troca o primário para **Tentar novamente**, que reenvia o mesmo payload.
+- Sucesso: navega para `/elenco` e a lista anuncia a mudança em `aria-live="polite"`. Sem segundo modal.
+
+### PNGs
+
+Os arquivos em `docs/design/screens/exports/elenco-ajustar-status/` são o export anterior, com o cartão a `640px` e os botões dentro do cartão. A cota mensal de leitura do Figma MCP no plano Starter esgotou de novo antes de um PNG novo ficar completo. Nenhum arquivo desta pasta foi substituído neste ajuste. As medidas vigentes são as desta seção, não as desses PNGs.
+
+`@1x` no disco (defasado):
+
+Os 12 frames têm `@1x`:
+
+- `D6-padrao.png` `1440×960` (`111:273`)
+- `M6-padrao.png` `390×844` (`111:507`)
+- `D6-indisponivel.png` `1440×960` (`116:311`)
+- `M6-indisponivel.png` `390×909` (`116:376`)
+- `D6-lesionado.png` `1440×960` (`116:418`)
+- `M6-lesionado.png` `390×844` (`116:483`)
+- `D6-erro-validacao.png` `1440×960` (`116:525`)
+- `M6-erro-validacao.png` `390×945` (`116:590`)
+- `D6-erro-salvamento.png` `1440×960` (`116:632`)
+- `M6-erro-salvamento.png` `390×983` (`116:697`)
+- `D6-salvando.png` `1440×960` (`116:739`)
+- `M6-salvando.png` `390×909` (`116:804`)
+
+`@2x` neste diretório:
+
+- `D6-padrao@2x.png` `2880×1920` (`111:273`)
+- `M6-padrao@2x.png` `780×1688` (`111:507`)
+- `D6-indisponivel@2x.png` `2880×1920` (`116:311`)
+- `M6-indisponivel@2x.png` `780×1818` (`116:376`)
+- `D6-lesionado@2x.png` `2880×1920` (`116:418`)
+- `M6-lesionado@2x.png` `780×1688` (`116:483`)
+- `M6-erro-validacao@2x.png` `780×1890` (`116:590`)
+
+Cinco frames ainda não têm PNG `@2x`. Os `@2x` que existem também mostram o layout anterior. No layout atual, um export em escala 2 teria:
+
+- `D6-erro-validacao` (`116:525`), `2880×1920`
+- `D6-erro-salvamento` (`116:632`), `2880×1920`
+- `D6-salvando` (`116:739`), `2880×1920`
+- `M6-erro-salvamento` (`116:697`), `780×1958`
+- `M6-salvando` (`116:804`), `780×1810`
 
 ---
 
@@ -116,10 +243,10 @@ O desktop (`D1`) **não** utiliza `<table>` com cabeçalho fixo superior (`<thea
 
 | Ordem | Coluna (Node IDs em `D1`) | Largura Figma | Micro-rótulo (`11px`) | Valor / Conteúdo | Tipografia exata (`Oxygen`) | Cores (`hex` / `opacity`) | Alinhamento & Espaçamento |
 | :---: | :--- | :---: | :--- | :--- | :--- | :--- | :--- |
-| 1 | **`ColStatus`** (`2:1283`, `2:1319`, `2:1336`, `2:1353`, `2:1387`) | `242px` | *(nenhum)* | Pílula `Badge/RosterStatus` (`19:518`) | `Oxygen Bold 13px`, `line-height: auto`, `letter-spacing: 0%`, `text-case: original` | Ver tabela de badges abaixo | `HORIZONTAL`, `align: center`, `justify: flex-start`, `gap: 8px` |
+| 1 | **`ColStatus`** (`2:1283`, `2:1319`, `2:1336`, `2:1353`, `2:1387`) | `242px` fixos, exceto `2:1353` | *(nenhum)* | Pílula `Badge/RosterStatus` (`19:518`) | `Oxygen Regular 16px`, `line-height: 24px`, `letter-spacing: 0%`, `text-case: original`, tom escuro da família do fundo | Ver tabela de badges abaixo | `HORIZONTAL`, `align: center`, `justify: flex-start`, `gap: 8px`, `wrap` ligado, `clip` desligado. `2:1353` (Mateus) é hug `276`: a pílula `71:276` mede `276×32` e, em `242` fixos, cobria o nome |
 | 2 | **`ColJogador`** (`2:1286`, `2:1322`, `2:1339`, `2:1356`, `2:1390`) | `150px` | `"Jogador"` (`2:1287`) | Nome do jogador (ex.: `"Thiago Almeida"` `2:1341`) | Rótulo: `Oxygen Regular 11px` (`auto`, `0%`)<br>Valor: `Oxygen Bold 15px` (`auto`, `0%`) | Rótulo: `#6B7280` (`1.0`)<br>Valor: `#111827` (`1.0`) | `VERTICAL`, `gap: 4px`, `align: flex-start` |
 | 3 | **`ColUnidade`** (`2:1289`, `2:1325`, `2:1342`, `2:1359`, `2:1393`) | `140px` | `"Unidade"` (`2:1290`) | Unidades separadas por vírgula (ex.: `"Defesa, Special teams"` `2:1344`) | Rótulo: `Oxygen Regular 11px`<br>Valor: `Oxygen Regular 15px` (`auto`, `0%`) | Rótulo: `#6B7280` (`1.0`)<br>Valor: `#374151` (`1.0`) | `VERTICAL`, `gap: 4px`, `align: flex-start` |
-| 4 | **`ColPosicoes`** (`2:1292`, `2:1328`, `2:1345`, `2:1362`, `2:1396`) | `110px` | `"Posições"` (`2:1293`) | `PosValue` (`HORIZONTAL`, `gap: 8px`): siglas (ex.: `"WR, KR"` `2:1295`) + pílula opcional `"CB (pendente)"` (`2:1296`, `pad: 4px 10px`, `r: 999`) | Rótulo: `Oxygen Regular 11px`<br>Siglas: `Oxygen Regular 15px`<br>Pílula pendente: `Oxygen Bold 12px` | Rótulo: `#6B7280`<br>Siglas: `#111827`<br>Pílula: bg `#FEF3C7`, texto `#92400E` | `VERTICAL`, `gap: 4px`, `align: flex-start` (`PosValue` `align: center`) |
+| 4 | **`ColPosicoes`** (`2:1292`, `2:1328`, `2:1345`, `2:1362`, `2:1396`) | `110px`, exceto Gabriel `2:1292` em `360` | `"Posições"` (`2:1293`) | `PosValue` (`2:1294`, `HORIZONTAL`, `gap: 8px`, hug `300×32`, `clip` desligado): siglas (ex.: `"WR, KR"` `2:1295`) + instância opcional `Badge/PositionPill` `Status=Pendente` (`624:668` em `D1`). No canvas ela é o primeiro filho da linha, à esquerda das siglas, sem sobrepor o texto | Rótulo: `Oxygen Regular 11px`<br>Siglas: `Oxygen Regular 15px`<br>Pílula: chrome de `Badge/PositionPill` | Rótulo: `#6B7280`<br>Siglas: `#111827`<br>Pílula: bg `#FEF3C7`, texto `#92400E` | `VERTICAL`, `gap: 4px`, `align: flex-start`, `clip` desligado (`PosValue` `align: center`). Em Gabriel a coluna `360` não cabe ao lado das outras na linha de `1124`, então a row `2:1282` (`wrap` ligado, `gap` horizontal Auto, `gap` vertical `10`, `clip` desligado) manda o bloco de posições para a linha de baixo. A row ficou `1124×136` |
 | 5 | **`ColContext`** (`2:1298`, `2:1332`, `2:1349`, `2:1366`, `2:1400`) | `220px` | Dinâmico por status (ver Seção 2) | Texto direto de motivo / observação / retorno (sem aspas, sem ícone, sem caixa interna) | Rótulo: `Oxygen Regular 11px` (`auto`, `0%`)<br>Valor: `Oxygen Regular 14px` (`auto`, `0%`) | Rótulo: `#6B7280` (`1.0`)<br>Valor: `#374151` (`1.0`) ou **`#991B1B`** (`1.0`, quando `Lesionado`) | `VERTICAL`, `gap: 4px`, `align: flex-start` |
 | 6 | **`Button: Alterar status`** (`71:266`, `71:270`, `71:274`, `71:278`, `71:282`) | `141px` × `44px` | *(nenhum)* | Instância de `Button / Variant=Secondary` (`19:422`) com rótulo `"Alterar status"` | `Oxygen Bold 14px` (`auto`, `0%`) | Bg `#FFFFFF` (`1.0`), stroke `1px solid #E3E7EC`, texto `#0F2D52` (`1.0`), `box-shadow: 0 3px 1px rgba(0, 0, 0, 0.15)` | `HORIZONTAL`, `align/justify: center`, `pad: 12px 24px`, `r: 12px`, `min-height: 44px` |
 
@@ -132,14 +259,14 @@ Em **todos** os estados no Figma, a célula segue a mesma estrutura limpa de **2
 | Status / Variante | Exemplo Real no Figma (`D1` / `M4`) | Micro-rótulo exato (`11px #6B7280`) | Formato & Texto no Figma | Cor do Valor (`14px` D1 / `13px` M4) |
 | :--- | :--- | :--- | :--- | :--- |
 | **`Indisponível (Justificada)`** | `Thiago Almeida` (`D1` `2:1335` → `ColContext` `2:1349`; `M4` `2:2053` → `ColObservacao` `2:2068`) | **`Motivo / Observação`** (`2:1350` / `2:2069`) | `"Viagem a trabalho até 20/12"` (`2:1351` / `2:2070`) | `#374151` (`opacity: 1`) |
-| **`Indisponível (Aguardando análise)`** | `Mateus Ferreira` (`D1` `2:1352` → `ColContext` `2:1366`) | **`Motivo (enviado pelo jogador)`** (`2:1367`) | `"Compromisso familiar — em análise"` (`2:1368`) | `#374151` (`opacity: 1`) |
+| **`Indisponível` + relógio** | `Mateus Ferreira` (`D1` `2:1352` → `ColContext` `2:1366`) | **`Motivo (enviado pelo jogador)`** (`2:1367`) | `"Compromisso familiar — em análise"` (`2:1368`) | `#374151` (`opacity: 1`) |
 | **`Indisponível (Injustificada)`** | Badge mestre `71:181` *(sem linha dedicada de exemplo em `D1`/`M4`)* | **`Motivo / Observação`** *(mesma convenção de `Justificada`)* | Motivo informado e/ou observação disciplinar/suspensão do staff | `#374151` (`opacity: 1`) |
 | **`Lesionado`** | `Lucas Mendes` (`D1` `2:1318` → `ColContext` `2:1332`; `M4` `2:2035` → `ColObservacao` `2:2050`) | **`Observação / Retorno`** (`2:1333` / `2:2051`) | `"Retorno: 05/12/2026 • Entorse no tornozelo"` (`2:1334` / `2:2052`) — prefixo `Retorno: DD/MM/AAAA` + separador ` • ` + observação | **`#991B1B`** (`opacity: 1`) |
 | **`Disponível`** | `Gabriel Silva` (`D1` `2:1282` → `2:1298`; `M4` `2:1997` → `2:2014`) | **`Observação / Retorno`** (`2:1299` / `2:2015`) | `"Apto para jogo"` (`2:1300` / `2:2016`) | `#374151` (`opacity: 1`) |
 | **`Reformado`** | `Bruno Rocha` (`D1` `2:1386` → `2:1400`) | **`Observação / Retorno`** (`2:1401`) | `"Histórico do elenco (2024–2025)"` (`2:1402`) | `#374151` (`opacity: 1`) |
 
 **Regras de composição de conteúdo na célula `ColContext` / `ColObservacao` (handoff `apps/web`)**:
-1. **Apenas motivo do jogador** (`unavailabilityReason` preenchido, `note` vazio): micro-rótulo `"Motivo (enviado pelo jogador)"` (quando `Aguardando análise`) ou `"Motivo / Observação"` (quando classificado) + texto direto do motivo (`#374151`, sem aspas).
+1. **Apenas motivo do jogador** (`unavailabilityReason` preenchido, `note` vazio): micro-rótulo `"Motivo (enviado pelo jogador)"` (quando o status ainda aguarda classificação do staff) ou `"Motivo / Observação"` (quando classificado) + texto direto do motivo (`#374151`, sem aspas).
 2. **Apenas observação do staff** (`note` preenchido, sem `unavailabilityReason`): micro-rótulo `"Observação / Retorno"` (ou `"Motivo / Observação"` em `Indisponível`) + texto direto da observação (`#374151`).
 3. **Motivo do jogador + observação do staff simultâneos** *(cenário combinado não instanciado separadamente nos mocks estáticos de `D1`/`M4`)*: manter o mesmo bloco `ColContext` (`gap: 4px` desktop / `2px` mobile) exibindo primeiro `"Motivo (enviado pelo jogador)"` + valor do motivo e, logo abaixo (`margin-top: 6px`), `"Observação do staff"` (`11px #6B7280`) + valor da observação (`14px` D1 / `13px` M4 `#374151`) — ou separados por ` • ` quando exibidos numa única linha compacta, nunca ocultando o motivo do jogador.
 4. **`Lesionado` com data prevista de retorno**: micro-rótulo `"Observação / Retorno"` + `"Retorno: DD/MM/AAAA"` (ou `"Retorno: DD/MM/AAAA • <observação>"` quando houver nota) em `#991B1B`.
@@ -147,55 +274,66 @@ Em **todos** os estados no Figma, a célula segue a mesma estrutura limpa de **2
 
 ### 3. Layout do Cartão Mobile (`M4` — `2:1977`)
 
-- **Lista `StaffRowCards` (`2:1996`)**: `width: 354px`, `layout: VERTICAL`, `gap: 10px` (dentro de `ContentArea` `2:1985` `390×724`, `padding: 14px 18px`).
+O frame `M4` mede `390×1124` (antes `390×844`). A lista, com a pílula de posição do Gabriel na linha de baixo das metas, passava da área útil e o cartão do Thiago ficava cortado pelo `clip` do aparelho. A altura nova cabe o cartão inteiro, inclusive `Indisponível (Justificada)` e o botão. O `clip` do frame do aparelho continua ligado. O `clip` da fileira da badge e do cartão fica desligado.
+
+- **Lista `StaffRowCards` (`2:1996`)**: `width: 354px`, `layout: VERTICAL`, `gap: 10px`, altura hug `824` (dentro de `ContentArea` `2:1985` `390×724` em fill, `padding: 14px 18px`, `clip` desligado).
 - **Container `RowCard` (`2:1997`, `2:2017`, `2:2035`, `2:2053`)**:
-  - Dimensão: `width: 354px`, altura automática (`205px` em `Gabriel Silva` `2:1997` com badge na linha do nome; `237px` em `Thiago Almeida` `2:2053` com badge longo em linha própria).
+  - Dimensão: `width: 354px`, altura automática (`205px` em `Gabriel Silva` `2:1997` com badge na linha do nome; `243px` em `Thiago Almeida` `2:2053` com badge longo em linha própria). O badge longo passou de `26px` para `32px` e o cartão cresceu `6px` (`237` → `243`). `Rafael Costa` (`2:2017`) e `Lucas Mendes` (`2:2035`) medem `147px`.
   - Layout: `VERTICAL`, `gap: 10px`, `padding: 14px 16px`, `align: flex-start`.
   - Superfície: `background: #FFFFFF` (`opacity: 1`), `border-radius: 13px`, `box-shadow: 0 2px 4px rgba(15, 23, 42, 0.06)`.
 - **Ordem vertical exata dentro do cartão mobile (`M4`)**:
   1. **`TopRow` (`2:1998`, `2:2036`, `2:2054` — `322×35px`, `HORIZONTAL`, `SPACE_BETWEEN`, `CENTER`)**:
      - Esquerda: `ColJogador` (`VERTICAL`, `gap: 2px`): `"Jogador"` (`11px Regular #6B7280`) + Nome (`15px Bold #111827`).
-     - Direita *(apenas para badges curtos: `Disponível`, `Lesionado`, `Reformado`)*: `StatusPill` (`2:2002` / `2:2040`, `pad: 4px 11px`, `12px Bold`).
-  2. **`StatusBadgeRow` (`71:299` em `Thiago Almeida` `2:2053` — `HORIZONTAL`, `gap: 6px`, logo abaixo de `TopRow`)**:
-     - Para badges longos de indisponibilidade (`Indisponível (Justificada)`, `Indisponível (Injustificada)`, `Indisponível (Aguardando análise)`), o `Badge/RosterStatus` (`71:300`, `13px Bold`, `h: 26px`) ocupa sua própria linha logo abaixo do nome para evitar compressão ou quebra do título.
-  3. **`MetaColumns` (`2:2004`, `2:2042`, `2:2060` — `322px`, `HORIZONTAL`, `SPACE_BETWEEN`, `gap: 8px`)**:
+     - Direita *(badges curtos)*: instância de `Badge/RosterStatus` (`670:667` e `680:670` `Disponível`; `682:686` `Lesionado`). A pílula tem `32px` de altura. A `TopRow` **permanece `35px`**: o badge cabe na linha.
+  2. **`StatusBadgeRow` (`71:299` em `Thiago Almeida` `2:2053` — `HORIZONTAL`, `wrap` ligado, `gap` `8/8`, hug `205×32`, `clip` desligado, logo abaixo de `TopRow`)**:
+     - Para badges longos de indisponibilidade (`Indisponível (Justificada)`, `Indisponível (Injustificada)`), o `Badge/RosterStatus` (`71:300`, instância do mestre, `h: 32px`) ocupa sua própria linha logo abaixo do nome para evitar compressão ou quebra do título. O texto inteiro fica visível. A badge continua hug. A pendente agora é curta (`Indisponível` + relógio, hug `141×32`) e não entra nessa lista.
+  3. **`MetaColumns` (`2:2004` no Gabriel com `wrap` ligado, fill `322`, `gap` `8/8`, `clip` desligado; `2:2042` e `2:2060` seguem `322px`, `HORIZONTAL`, `gap: 8px`)**:
      - Esquerda `ColUnidade` (`140px`, `VERTICAL`, `gap: 2px`): `"Unidade"` (`11px #6B7280`) + valor (`13px Regular #374151`).
-     - Direita `ColPosicoes` (`160px`, `VERTICAL`, `gap: 2px`): `"Posições"` (`11px #6B7280`) + `PosRow` (`13px Regular #111827` + pílula pendente opcional `11px Bold` `#FEF3C7`/`#92400E`).
+     - Direita `ColPosicoes` do Gabriel (`2:2008`, largura fixa `322`, `VERTICAL`, `gap: 2px`, `clip` desligado): a largura força a coluna para a linha de baixo da meta, em vez de espremer a pílula ao lado da unidade. `"Posições"` (`11px #6B7280`) + `PosRow` `2:2010` (`HORIZONTAL`, `wrap` ligado, `gap` `8`, hug `294×32`, `clip` desligado). A pílula pendente `688:678` (`Badge/PositionPill` `Status=Pendente`) é o primeiro filho, à esquerda de `WR, KR`, na mesma fileira, sem sobrepor as siglas. O rótulo é `CB` mais o relógio, hug `75×32`. A quebra da fileira permanece.
   4. **`ColObservacao` (`2:2014`, `2:2050`, `2:2068` — `322px`, `VERTICAL`, `gap: 2px`)**:
      - Micro-rótulo (`11px Regular #6B7280`: `"Motivo / Observação"`, `"Motivo (enviado pelo jogador)"` ou `"Observação / Retorno"`).
      - Texto (`13px Regular`, `textAutoResize: HEIGHT` — largura total `322px` com quebra livre sem truncamento; `#374151` ou `#991B1B` para `Lesionado`).
   5. **`Button: Alterar status` (`71:302`, `71:304` — `322×44px`, full-width)**:
      - Instância de `Button / Variant=Secondary` (`19:422`), `pad: 12px 24px`, `r: 12px`, `1px solid #E3E7EC`, `#FFFFFF`, texto `#0F2D52` `14px Bold`, `box-shadow: 0 3px 1px rgba(0, 0, 0, 0.15)`.
-     - **Auditoria do mock estático (`M4`)**: no frame `M4`, apenas 2 dos 4 cartões receberam a instância do botão (`Gabriel Silva` `2:1997` → `71:304` e `Thiago Almeida` `2:2053` → `71:302`, este parcialmente abaixo da dobra em `y=529`); `Rafael Costa` (`2:2017`) e `Lucas Mendes` (`2:2035`) ficaram sem o botão no mock estático. No app web (`apps/web`), **todos** os cartões mobile devem renderizar o botão full-width `"Alterar status"` (`min-height: 44px`).
+     - **Auditoria do mock estático (`M4`)**: no frame `M4`, apenas 2 dos 4 cartões receberam a instância do botão (`Gabriel Silva` `2:1997` → `71:304` e `Thiago Almeida` `2:2053` → `71:302`). Com o frame em `1124` de altura, o botão do Thiago cabe dentro do aparelho. `Rafael Costa` (`2:2017`) e `Lucas Mendes` (`2:2035`) ficaram sem o botão no mock estático. No app web (`apps/web`), **todos** os cartões mobile devem renderizar o botão full-width `"Alterar status"` (`min-height: 44px`).
 
 ### 4. Tokens Exatos de `Badge/RosterStatus` (`19:518`) e `Card/RosterRow` (`19:648`)
 
-| Variante (`Badge/RosterStatus` `19:518`) | Node ID (Mestre) | Rótulo exato | Fundo (`hex`) | Borda Mestre (`1px`) | Texto (`Oxygen Bold 13px`) | Padding & Radius (Mestre) | Override real observado em `D1` / `M4` |
-| :--- | :---: | :--- | :---: | :--- | :---: | :--- | :--- |
-| `Status=Disponivel` | `19:510` | `✓ Disponível` | `#D3F8E4` | `#16A34A` (sólida) | `#0A5B42` | `4px 10px`, `r: 999px`, `h: 26px` | `StatusPill` legado **sem borda** (`strokes: []`) em `D1` (`2:1284`, `2:1303`, `2:1371`, `pad: 5px 12px`, `13px Bold`) e `M4` (`2:2002`, `2:2022`, `pad: 4px 11px`, `12px Bold`, `h: 23px`) |
-| `Status=Indisponivel` *(genérico)* | `19:512` | `! Indisponível` | `#FEF3C7` | `#D97706` (sólida) | `#92400E` | `4px 10px`, `r: 999px`, `h: 26px` | *(não instanciado diretamente em `D1`/`M4`; substituído pelas 3 subvariantes abaixo)* |
-| `Status=IndisponivelJustificada` | `71:179` | `! Indisponível (Justificada)` | `#FEF3C7` | `#D97706` (sólida) | `#92400E` | `4px 10px`, `r: 999px`, `h: 26px` | Instância direta do mestre **com borda `1px` sólida** em `D1` (`71:272`, `179×26`) e `M4` (`71:300`, `179×26`) |
-| `Status=IndisponivelInjustificada` | `71:181` | `! Indisponível (Injustificada)` | `#FFEDD5` | `#C2410C` (sólida) | `#9A3412` | `4px 10px`, `r: 999px`, `h: 26px` | *(sem linha de exemplo em `D1`/`M4`; seguir o mestre `71:181` **com borda `1px` sólida**)* |
-| `Status=IndisponivelPendente` | `71:183` | `! Indisponível (Aguardando análise)` | `#EFF6FF` | `#2563EB` (tracejada `[4, 3]`) | `#1E40AF` | `4px 10px`, `r: 999px`, `h: 26px` | Instância direta do mestre **com borda `1px` tracejada `[4, 3]`** em `D1` (`71:276`, `239×26`) |
-| `Status=Lesionado` | `19:514` | `+ Lesionado` | `#FEE2E2` | `#DC2626` (sólida) | `#991B1B` | `4px 10px`, `r: 999px`, `h: 26px` | `StatusPill` legado **sem borda** (`strokes: []`) em `D1` (`2:1320`, `pad: 5px 12px`, `13px Bold`) e `M4` (`2:2040`, `pad: 4px 11px`, `12px Bold`, `h: 23px`) |
-| `Status=Reformado` | `19:516` | `— Reformado` | `#F3F4F6` | `#9CA3AF` (sólida) | `#374151` | `4px 10px`, `r: 999px`, `h: 26px` | `StatusPill` legado **sem borda** em `D1` (`2:1388`, `pad: 5px 12px`, `13px Bold`, fundo **`#E5E9EC`** e texto **`#4B5563`**) |
+As 7 variantes compartilham o mesmo chrome InvoiceXpress: `Oxygen Regular 16px`, `line-height: 24px`, texto escuro da mesma família do preenchimento, `padding: 4px 16px`, `radius: 16px`, altura `32px`, sem borda (`strokes: []`), `clip content` desligado e sombra dupla (`0 4px 6px -1px rgba(0, 0, 0, 0.10)` e `0 2px 4px -2px rgba(0, 0, 0, 0.10)`). Nas 3 subvariantes de indisponibilidade, o rótulo na pílula é sempre **`Indisponível`** seguido de ícone Lucide `16×16` (`stroke-width: 1.5`, `gap: 6px` em Auto Layout puro à direita; descritivo completo no popover de hover).
 
-> **Regra de precedência (`apps/web`)**: os frames estáticos `D1`/`M4` mantêm frames legados `StatusPill` sem borda para `Disponível`, `Lesionado` e `Reformado`, enquanto as 3 subvariantes de `Indisponível` usam instâncias reais do mestre `Badge/RosterStatus` (`19:518`). Na implementação web, **prevalece o componente mestre `Badge/RosterStatus` (`19:518`) com borda `1px` em todas as 7 variantes**, garantindo consistência visual entre todos os status e independência de cor WCAG AA.
+| Variante (`Badge/RosterStatus` `19:518`) | Node ID (Mestre) | Rótulo & Ícone (`16×16`, `1.5px`) | Fundo | Texto / Ícone | Dimensão |
+| :--- | :---: | :--- | :---: | :---: | :---: |
+| `Status=Disponivel` | `19:510` | `Disponível` *(sem ícone)* | `#DCFCE7` | `#065F46` | `108×32` |
+| `Status=Indisponivel` *(genérico)* | `19:512` | `Indisponível` *(sem ícone)* | `#FFF085` | `#92400E` | `119×32` |
+| `Status=IndisponivelJustificada` | `71:179` | `Indisponível` + `circle-check` | `#FFF085` | `#92400E` | `141×32` |
+| `Status=IndisponivelInjustificada` | `71:181` | `Indisponível` + `circle-x` | `#FFEDD5` | `#9A3412` | `141×32` |
+| `Status=IndisponivelPendente` | `71:183` | `Indisponível` + `clock` | `#DBEAFE` | `#1E40AF` | `141×32` |
+| `Status=Lesionado` | `19:514` | `Lesionado` *(sem ícone)* | `#FEE2E2` | `#B91C1C` | `107×32` |
+| `Status=Reformado` | `19:516` | `Reformado` *(sem ícone)* | `#E7EAEE` | `#4B5563` | `113×32` |
 
-- **`Card/RosterRow` (`19:648`)**: componente base compacto (`Layout=Desktop` `19:624`: `620×72px`, `pad: 16px 20px`, `gap: 24px`, `r: 13px`, `#FFFFFF`, `1px solid #E5E7EB`; `Layout=Mobile` `19:637`: `354×104px`, `pad: 16px`, `gap: 12px`) contendo os 4 slots fundamentais (`Badge/RosterStatus`, `Jogador`, `Unidade`, `Posições`). As telas operacionais `D1` (`2:1224`) e `M4` (`2:1977`) estendem essa base com a célula `ColContext` / `ColObservacao` e o botão `Alterar status`.
+Todas as 37 instâncias vivas de badges na página `0:1` (`D1`, `M4`, `D2`, `M1`, `M2`, `D6-*`, `M6-*`, `Card/RosterRow` e `Form/EditRosterStatus`) foram auditadas em `2026-12-06` com `0` bordas residuais, `0` textos legados e sombra dupla preservada (inclusive com `clipsContent: false` em `Form/EditRosterStatus` `PlayerRow` `111:233`).
+
+- `Badge/Unit` (`19:527`): `OFENSIVA` (`#0369A1` sobre `#E0F2FE`, `107×32`), `DEFESA` (`#B91C1C` sobre `#FEE2E2`, `90×32`), `SPECIAL TEAMS` (`#7C3AED` sobre `#F3E8FF`, `148×32`).
+- `Badge/PositionPill` (`19:534`): `Status=Aprovada` (`19:530`, sigla limpa `WR`, `#065F46` sobre `#D3F8E4`, `59×32`, sem ícone/glifo) e `Status=Pendente` (`19:532`, sigla `CB` + Lucide `clock`, `#92400E` sobre `#FEF3C7`, `75×32`). Instâncias vivas: `D2` (`690:679`/`690:682`), `M2` (`696:681`/`696:684`), `D1` (`624:668`), `M4` (`688:678`).
+- `Avatar` (`19:537`): `36×36` circular (`#E0ECFF` / `#0F2D52`) com a mesma sombra dupla.
+- **Larguras das colunas em `D1` (`2:1281`, revisadas em `2026-12-06`)**: com as badges de indisponibilidade reduzidas para `141×32`, as colunas de todas as 7 linhas foram rebalanceadas (`ColStatus: 156px`, `ColJogador: 136px`, `ColUnidade: 164px`, `ColPosicoes: 148px`, `ColContext: flex/grow` com quebra vertical natural, `Button: 141px`), eliminando qualquer sobreposição ou recorte contra `"Alterar status"`.
+
+> **Regra de precedência (`apps/web`)**: implementar `Badge/RosterStatus` (`19:518`), `Badge/PositionPill` (`19:534`) e `Badge/Unit` (`19:527`) exatamente com o chrome InvoiceXpress acima (sem borda, sombra dupla, `Oxygen Regular 16/24`, ícones Lucide `circle-check` / `circle-x` / `clock` em `Indisponível` e `clock` em `PositionPill/Pendente`, sigla limpa em `PositionPill/Aprovada`).
+
+- **`Card/RosterRow` (`19:648`)**: componente base compacto (`Layout=Desktop` `19:624`: `620×72px` fixos, `pad: 16px 20px`, `gap: 24px`, `r: 13px`, `#FFFFFF`, `1px solid #E5E7EB`; `Layout=Mobile` `19:637`: largura fixa `354px`, altura hug `126px`, `pad: 16px`, `gap: 12px`) contendo os 4 slots fundamentais (`Badge/RosterStatus`, `Jogador`, `Unidade`, `Posições`). As telas operacionais `D1` (`2:1224`) e `M4` (`2:1977`) estendem essa base com a célula `ColContext` / `ColObservacao` e o botão `Alterar status`.
 
 ### 5. Referências Visuais Exportadas (PNGs `@1x` e `@2x`)
 
-Arquivos exportados diretamente do Figma (sem edição do canvas) em `/Users/andre.figueiredo/.gemini/antigravity-cli/brain/96415552-c737-4e2b-8b21-5f947a29225e/figma/`:
-- `D1-elenco.png` / `D1-elenco@2x.png` (`2:1224` — tela desktop inteira)
-- `M4-elenco.png` / `M4-elenco@2x.png` (`2:1977` — tela mobile inteira)
-- `D1-sidebar.png` / `D1-sidebar@2x.png` (`2:1225` — Sidebar desktop Staff)
-- `D1-header-filtros.png` / `D1-header-filtros@2x.png` (`2:1264` + `2:1266` — cabeçalho, busca, filtros e pílula Total desktop)
-- `M4-topbar-filtros.png` / `M4-topbar-filtros@2x.png` (`2:1978` + `2:1986` + `2:1990` + `2:1993` — TopBar, título + pílula, busca e 3 filtros mobile)
-- `D1-row-justificada.png` / `D1-row-justificada@2x.png` (`2:1335` — Thiago Almeida)
-- `D1-row-pendente.png` / `D1-row-pendente@2x.png` (`2:1352` — Mateus Ferreira)
-- `D1-row-lesionado.png` / `D1-row-lesionado@2x.png` (`2:1318` — Lucas Mendes)
-- `M4-row-justificada.png` / `M4-row-justificada@2x.png` (`2:2053` — Thiago Almeida)
+Arquivos exportados diretamente do Figma em `/Users/andre.figueiredo/.gemini/antigravity-cli/brain/96415552-c737-4e2b-8b21-5f947a29225e/figma/`:
+- `Badges-component-sets.png` (`19:505` — Prateleira 4 atualizada: `Badge/RosterStatus`, `Badge/Unit`, `Badge/PositionPill` e `Avatar`)
+- `Alert-component-set.png` / `Alert-component-set@2x.png` (`1053:900` — novo `COMPONENT_SET` `Alert` estilo InvoiceXpress)
+- `ref-invoicexpress-alert.png` (captura de referência ao vivo do InvoiceXpress `/settings/api-key`)
+- `D1-elenco-badges-check.png` (`2:1224` — revisão final das badges e colunas em `D1`)
+- `M4-elenco-badges-check.png` (`2:1977` — revisão final das badges em `M4`)
+- `D2-perfil-badges-check.png` (`2:1403` — revisão final das badges em `D2`)
+- `M2-perfil-badges-check.png` (`2:2729` — revisão final das badges em `M2`)
+- `D6-ajustar-status-badges-check.png` (`116:311` — revisão final das badges na subpágina Alterar status)
+- `D1-elenco.png` / `D1-elenco@2x.png`, `M4-elenco.png` / `M4-elenco@2x.png`, `D1-sidebar.png` / `D1-sidebar@2x.png`, `D1-header-filtros.png` / `D1-header-filtros@2x.png`, `M4-topbar-filtros.png` / `M4-topbar-filtros@2x.png` (capturas anteriores de referência do shell)
 
 ---
 
