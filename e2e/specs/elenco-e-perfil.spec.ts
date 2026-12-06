@@ -111,6 +111,54 @@ async function expectTooltipWithinViewport(page: Page, expectedText: string): Pr
   expect(box!.y + box!.height).toBeLessThanOrEqual(viewport!.height + 1)
 }
 
+const LIGHT_PASTEL_BACKGROUNDS = new Set([
+  'rgb(255, 255, 255)',
+  'rgb(220, 252, 231)', // #dcfce7 Disponível light
+  'rgb(255, 240, 133)', // #fff085 Indisponível justificada light
+  'rgb(219, 234, 254)', // #dbeafe Indisponível pendente light
+  'rgb(255, 237, 213)', // #ffedd5 Indisponível injustificada light
+  'rgb(254, 226, 226)', // #fee2e2 Lesionado / Defesa light
+  'rgb(231, 234, 238)', // #e7eaee Reformado light
+  'rgb(211, 248, 228)', // #d3f8e4 Posição aprovada light
+  'rgb(254, 243, 199)', // #fef3c7 Posição pendente light
+  'rgb(224, 242, 254)', // #e0f2fe Ofensiva light
+  'rgb(243, 232, 255)', // #f3e8ff Special teams light
+])
+
+function rgbLuminance(color: string): number {
+  const match = /rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)/.exec(color)
+  if (!match) {
+    throw new Error(`Cor RGB inesperada: ${color}`)
+  }
+  const r = Number(match[1])
+  const g = Number(match[2])
+  const b = Number(match[3])
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+async function expectDarkSurface(locator: Locator, label: string): Promise<void> {
+  await expect(locator, `${label} deve estar visível`).toBeVisible()
+  const bg = await locator.evaluate((el) => getComputedStyle(el).backgroundColor)
+  expect(bg, `${label} não pode ter fundo branco no Dark Mode`).not.toBe('rgb(255, 255, 255)')
+  expect(
+    LIGHT_PASTEL_BACKGROUNDS.has(bg),
+    `${label} não pode usar fundo pastel claro (${bg}) no Dark Mode`,
+  ).toBe(false)
+  expect(
+    rgbLuminance(bg),
+    `${label} deve ter fundo escuro no Dark Mode (recebido: ${bg})`,
+  ).toBeLessThan(120)
+}
+
+async function expectDarkBadge(locator: Locator, label: string): Promise<void> {
+  await expectDarkSurface(locator, label)
+  const fg = await locator.evaluate((el) => getComputedStyle(el).color)
+  expect(
+    rgbLuminance(fg),
+    `${label} deve ter texto claro legível no Dark Mode (recebido: ${fg})`,
+  ).toBeGreaterThan(140)
+}
+
 async function getPlayerRosterId(headCoach: Account, userId: string): Promise<string> {
   const api = await apiAs(headCoach)
   try {
@@ -1108,6 +1156,195 @@ test.describe('Tela Elenco para Staff', () => {
     const rosterSuccessAlert = page.locator('[data-slot="alert"][data-variant="success"]')
     await expect(rosterSuccessAlert).toBeVisible()
     await expect(rosterSuccessAlert).toHaveAttribute('role', 'status')
+  })
+
+  test('Dark Mode real (via UI Aparência → Dark): cards, badges, Alert e link ← Voltar renderizam cores escuras legíveis', async ({
+    page,
+    headCoach,
+  }) => {
+    const tag = uniqueTag()
+    const playerNoPos = await createAccount({
+      role: 'jogador',
+      name: `Dark Perfil ${tag}`,
+    })
+    const pDisponivel = await createAccount({
+      role: 'jogador',
+      name: `Dark Disponivel ${tag}`,
+      positions: ['WR'],
+    })
+    const pPendente = await createAccount({
+      role: 'jogador',
+      name: `Dark Pendente ${tag}`,
+      positions: ['QB'],
+    })
+    const pJustificada = await createAccount({
+      role: 'jogador',
+      name: `Dark Justificada ${tag}`,
+      positions: ['CB'],
+    })
+    const pInjustificada = await createAccount({
+      role: 'jogador',
+      name: `Dark Injustificada ${tag}`,
+      positions: ['LB'],
+    })
+    const pLesionado = await createAccount({
+      role: 'jogador',
+      name: `Dark Lesionado ${tag}`,
+      positions: ['TE'],
+    })
+    const pReformado = await createAccount({
+      role: 'jogador',
+      name: `Dark Reformado ${tag}`,
+      positions: ['OL'],
+    })
+
+    const coachApi = await apiAs(headCoach)
+    const pPendApi = await apiAs(pPendente)
+    const pJustApi = await apiAs(pJustificada)
+    const pInjustApi = await apiAs(pInjustificada)
+    let targetPlayerId: string
+    try {
+      expect((await pPendApi.put('/me/unavailability', { data: { reason: `Motivo Dark 1 ${tag}` } })).status()).toBe(200)
+      expect((await pJustApi.put('/me/unavailability', { data: { reason: `Motivo Dark 2 ${tag}` } })).status()).toBe(200)
+      expect((await pInjustApi.put('/me/unavailability', { data: { reason: `Motivo Dark 3 ${tag}` } })).status()).toBe(200)
+
+      targetPlayerId = await getPlayerRosterId(headCoach, pDisponivel.user.id)
+      const idJust = await getPlayerRosterId(headCoach, pJustificada.user.id)
+      const idInjust = await getPlayerRosterId(headCoach, pInjustificada.user.id)
+      const idLes = await getPlayerRosterId(headCoach, pLesionado.user.id)
+      const idRef = await getPlayerRosterId(headCoach, pReformado.user.id)
+
+      expect(
+        (
+          await coachApi.patch(`/roster/${idJust}/status`, {
+            data: { rosterStatus: 'indisponivel', unavailabilityType: 'justificada' },
+          })
+        ).status(),
+      ).toBe(200)
+      expect(
+        (
+          await coachApi.patch(`/roster/${idInjust}/status`, {
+            data: { rosterStatus: 'indisponivel', unavailabilityType: 'injustificada' },
+          })
+        ).status(),
+      ).toBe(200)
+      expect(
+        (await coachApi.patch(`/roster/${idLes}/status`, { data: { rosterStatus: 'lesionado' } })).status(),
+      ).toBe(200)
+      expect(
+        (await coachApi.patch(`/roster/${idRef}/status`, { data: { rosterStatus: 'reformado' } })).status(),
+      ).toBe(200)
+    } finally {
+      await coachApi.dispose()
+      await pPendApi.dispose()
+      await pJustApi.dispose()
+      await pInjustApi.dispose()
+    }
+
+    // 1. Ativa Dark Mode via UI (/perfil → Aparência → Dark → Guardar)
+    await openAs(page, playerNoPos, '/perfil')
+    await openProfileSection(page, 'aparencia')
+    await page.getByRole('radio', { name: 'Dark', exact: true }).click()
+    await page.getByRole('button', { name: 'Guardar', exact: true }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+
+    // 2. Valida /perfil no Dark Mode: .profile-main-container e <Alert variant="info">
+    await openProfileSection(page, 'perfil')
+    await expectDarkSurface(page.locator('.profile-main-container'), '.profile-main-container')
+    await expectDarkSurface(
+      page.locator('[data-slot="alert"][data-variant="info"]'),
+      'Alert info em /perfil',
+    )
+
+    // Valida UnitBadge no Dark Mode (Home exibe UnitBadge ofensiva)
+    await page.goto('/')
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+    await expectDarkBadge(
+      page.locator('[data-slot="badge"][data-variant="offense"]').first(),
+      'UnitBadge (ofensiva)',
+    )
+
+    // 3. Valida /elenco no Dark Mode: .roster-row, todas as badges de status e PositionPill
+    await page.context().clearCookies()
+    await openAs(page, headCoach, '/elenco')
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+    await rosterSearchInput(page).fill(tag)
+    await expect(visibleTotalPill(page)).toHaveText('7 jogadores')
+
+    const rowDisp = page.locator('article.roster-row').filter({ hasText: `Dark Disponivel ${tag}` })
+    const rowPend = page.locator('article.roster-row').filter({ hasText: `Dark Pendente ${tag}` })
+    const rowJust = page
+      .locator('article.roster-row')
+      .filter({ hasText: `Dark Justificada ${tag}` })
+    const rowInjust = page
+      .locator('article.roster-row')
+      .filter({ hasText: `Dark Injustificada ${tag}` })
+    const rowLes = page.locator('article.roster-row').filter({ hasText: `Dark Lesionado ${tag}` })
+    const rowRef = page.locator('article.roster-row').filter({ hasText: `Dark Reformado ${tag}` })
+
+    await expectDarkSurface(rowDisp, '.roster-row')
+    await expectDarkBadge(
+      rowDisp.locator('.roster-status-badge', { hasText: 'Disponível' }),
+      'Badge Disponível',
+    )
+    await expectDarkBadge(
+      await expectPendingPositionBadge(rowDisp, 'WR'),
+      'PositionPill pendente WR',
+    )
+    await expectDarkBadge(
+      await expectIndisponivelBadge(rowPend, 'pendente'),
+      'Badge Indisponível (pendente)',
+    )
+    await expectDarkBadge(
+      await expectIndisponivelBadge(rowJust, 'justificada'),
+      'Badge Indisponível (justificada)',
+    )
+    await expectDarkBadge(
+      await expectIndisponivelBadge(rowInjust, 'injustificada'),
+      'Badge Indisponível (injustificada)',
+    )
+    await expectDarkBadge(
+      rowLes.locator('.roster-status-badge', { hasText: 'Lesionado' }),
+      'Badge Lesionado',
+    )
+    await expectDarkBadge(
+      rowRef.locator('.roster-status-badge', { hasText: 'Reformado' }),
+      'Badge Reformado',
+    )
+
+    // 4. Valida /elenco/ajustar-status/:jogadorId no Dark Mode: .roster-status-card, link "← Voltar" e Alert
+    await page.goto(`/elenco/ajustar-status/${targetPlayerId}`)
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+    await expectDarkSurface(page.locator('.roster-status-card'), '.roster-status-card')
+    await expectDarkSurface(
+      page.locator('[data-slot="alert"][data-variant="info"]'),
+      'Alert info em D6/M6',
+    )
+
+    const backLink = page.getByRole('link', { name: '← Voltar', exact: true })
+    await expect(backLink).toBeVisible()
+    const backLinkColor = await backLink.evaluate((el) => getComputedStyle(el).color)
+    expect(backLinkColor, 'Link ← Voltar não pode usar navy escuro #0f2d52 no Dark Mode').not.toBe(
+      'rgb(15, 45, 82)',
+    )
+    expect(
+      rgbLuminance(backLinkColor),
+      `Link ← Voltar deve ter cor clara legível no Dark Mode (recebido: ${backLinkColor})`,
+    ).toBeGreaterThan(140)
+
+    // Salva e valida <Alert variant="success"> em /elenco no Dark Mode
+    await selectDropdownOption(
+      page,
+      page.getByRole('combobox', { name: 'Status do elenco', exact: true }),
+      'Lesionado',
+    )
+    await page.getByRole('button', { name: 'Salvar alteração', exact: true }).click()
+    await expect(page).toHaveURL(/\/elenco$/)
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+    await expectDarkSurface(
+      page.locator('[data-slot="alert"][data-variant="success"]'),
+      'Alert success em /elenco',
+    )
   })
 })
 
