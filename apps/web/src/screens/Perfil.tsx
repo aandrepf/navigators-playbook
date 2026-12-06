@@ -6,6 +6,7 @@ import {
   isValidHexColor,
   normalizeHexColor,
   useAppearance,
+  type TextSize,
   type ThemeMode,
 } from '../hooks/useAppearance'
 import { ApiClientError, api, type PasskeyItem } from '../api/client'
@@ -16,8 +17,11 @@ import { DescribedBadge } from '../components/DescribedBadge'
 import { RosterStatusBadge } from '../components/RosterStatusBadge'
 import { UnitBadge } from '../components/UnitBadge'
 import {
+  BookOpenIcon,
   CheckIcon,
   ChevronRightIcon,
+  LanguageFlagIcon,
+  MessageCircleIcon,
   NavigatorsMark,
   PendingClockLabel,
   ThemeModeIcon,
@@ -59,6 +63,12 @@ const SUBROLE_LABELS: Record<string, string> = {
   coordenador_special_teams: 'Coordenador de Special Teams',
 }
 
+const LANGUAGE_OPTIONS: ReadonlyArray<{ code: 'pt' | 'en' | 'es'; label: string }> = [
+  { code: 'pt', label: 'PT' },
+  { code: 'en', label: 'EN' },
+  { code: 'es', label: 'ES' },
+]
+
 const THEME_OPTIONS: ReadonlyArray<{ value: ThemeMode; label: string }> = [
   { value: 'light', label: 'Light' },
   { value: 'system', label: 'Sistema' },
@@ -71,6 +81,29 @@ const THEME_LABELS: Record<ThemeMode, string> = {
   dark: 'Dark',
 }
 
+const TEXT_SIZE_OPTIONS: ReadonlyArray<{
+  value: TextSize
+  label: string
+  glyphClass: string
+}> = [
+  { value: 'compact', label: 'Compacto', glyphClass: 'appearance-text-size__glyph--compact' },
+  { value: 'normal', label: 'Normal', glyphClass: 'appearance-text-size__glyph--normal' },
+  { value: 'large', label: 'Grande', glyphClass: 'appearance-text-size__glyph--large' },
+  { value: 'xlarge', label: 'Extra grande', glyphClass: 'appearance-text-size__glyph--xlarge' },
+]
+
+const TEXT_SIZE_LABELS: Record<TextSize, string> = {
+  compact: 'Compacto',
+  normal: 'Normal',
+  large: 'Grande',
+  xlarge: 'Extra grande',
+}
+
+const LANGUAGE_REGISTER_OPTIONS: ReadonlyArray<{ id: 'classica' | 'simples'; label: string }> = [
+  { id: 'classica', label: 'Clássica' },
+  { id: 'simples', label: 'Simples' },
+]
+
 const SECTION_ARIA_LABELS: Record<ProfileSection, string> = {
   perfil: 'Meu Perfil',
   aparencia: 'Aparência',
@@ -81,7 +114,7 @@ const SECTION_ARIA_LABELS: Record<ProfileSection, string> = {
 
 export function Perfil() {
   const { state, logout, updatePositions, reportUnavailability, refresh } = useAuth()
-  const { preferences, saveAppearance, resetAppearance } = useAppearance()
+  const { preferences, updateAppearance } = useAppearance()
   const { isOpen: isMobileMenuOpen, menuState, setOpen: setMobileMenuOpen } = useProfileMenu()
 
   const [activeSection, setActiveSection] = useState<ProfileSection>('perfil')
@@ -115,18 +148,12 @@ export function Perfil() {
     text: string
   } | null>(null)
 
-  // Aparência (draft local antes de Guardar)
-  const [draftThemeMode, setDraftThemeMode] = useState<ThemeMode>(preferences.themeMode)
-  const [draftPrimary, setDraftPrimary] = useState<string>(preferences.clubPrimary)
-  const [draftSecondary, setDraftSecondary] = useState<string>(preferences.clubSecondary)
-  const [lastValidPrimary, setLastValidPrimary] = useState<string>(preferences.clubPrimary)
-  const [lastValidSecondary, setLastValidSecondary] = useState<string>(preferences.clubSecondary)
+  // Aparência (aplicação imediata; inputs de HEX controlam rascunho até #RRGGBB válido)
+  const [primaryInput, setPrimaryInput] = useState<string>(preferences.clubPrimary)
+  const [secondaryInput, setSecondaryInput] = useState<string>(preferences.clubSecondary)
   const [primaryInvalid, setPrimaryInvalid] = useState(false)
   const [secondaryInvalid, setSecondaryInvalid] = useState(false)
-  const [appearanceMessage, setAppearanceMessage] = useState<{
-    type: 'status' | 'alert'
-    text: string
-  } | null>(null)
+  const [appearanceLiveStatus, setAppearanceLiveStatus] = useState('')
 
   useEffect(() => {
     async function loadPasskeys() {
@@ -146,14 +173,11 @@ export function Perfil() {
     setActiveSection(section)
     setMobileMenuOpen(false)
     if (section === 'aparencia') {
-      setDraftThemeMode(preferences.themeMode)
-      setDraftPrimary(preferences.clubPrimary)
-      setDraftSecondary(preferences.clubSecondary)
-      setLastValidPrimary(preferences.clubPrimary)
-      setLastValidSecondary(preferences.clubSecondary)
+      setPrimaryInput(preferences.clubPrimary)
+      setSecondaryInput(preferences.clubSecondary)
       setPrimaryInvalid(false)
       setSecondaryInvalid(false)
-      setAppearanceMessage(null)
+      setAppearanceLiveStatus('')
     }
     if (scrollTargetId && typeof document !== 'undefined') {
       requestAnimationFrame(() => {
@@ -326,88 +350,65 @@ export function Perfil() {
     }
   }
 
+  function handleThemeModeChange(themeMode: ThemeMode) {
+    updateAppearance({ themeMode })
+    setAppearanceLiveStatus(
+      `Tema alterado para ${THEME_LABELS[themeMode]} e guardado neste aparelho.`,
+    )
+  }
+
+  function handleTextSizeChange(textSize: TextSize) {
+    updateAppearance({ textSize })
+    setAppearanceLiveStatus(
+      `Tamanho do texto alterado para ${TEXT_SIZE_LABELS[textSize]} e guardado neste aparelho.`,
+    )
+  }
+
   function handlePrimaryHexChange(value: string) {
-    setDraftPrimary(value)
-    setAppearanceMessage(null)
+    setPrimaryInput(value)
     if (isValidHexColor(value)) {
-      setLastValidPrimary(normalizeHexColor(value))
+      const updated = updateAppearance({ clubPrimary: value })
       setPrimaryInvalid(false)
+      setAppearanceLiveStatus(
+        `Cor Primária ${updated.clubPrimary} aplicada e guardada neste aparelho.`,
+      )
+      return
     }
+    setPrimaryInvalid(true)
   }
 
   function handlePrimaryPickerChange(value: string) {
     const normalized = normalizeHexColor(value)
-    setDraftPrimary(normalized)
-    setLastValidPrimary(normalized)
+    setPrimaryInput(normalized)
     setPrimaryInvalid(false)
-    setAppearanceMessage(null)
+    updateAppearance({ clubPrimary: normalized })
+    setAppearanceLiveStatus(`Cor Primária ${normalized} aplicada e guardada neste aparelho.`)
   }
 
   function handleSecondaryHexChange(value: string) {
-    setDraftSecondary(value)
-    setAppearanceMessage(null)
+    setSecondaryInput(value)
     if (isValidHexColor(value)) {
-      setLastValidSecondary(normalizeHexColor(value))
+      const updated = updateAppearance({ clubSecondary: value })
       setSecondaryInvalid(false)
+      setAppearanceLiveStatus(
+        `Cor Secundária ${updated.clubSecondary} aplicada e guardada neste aparelho.`,
+      )
+      return
     }
+    setSecondaryInvalid(true)
   }
 
   function handleSecondaryPickerChange(value: string) {
     const normalized = normalizeHexColor(value)
-    setDraftSecondary(normalized)
-    setLastValidSecondary(normalized)
+    setSecondaryInput(normalized)
     setSecondaryInvalid(false)
-    setAppearanceMessage(null)
-  }
-
-  function handleSaveAppearance() {
-    const primaryOk = isValidHexColor(draftPrimary)
-    const secondaryOk = isValidHexColor(draftSecondary)
-    setPrimaryInvalid(!primaryOk)
-    setSecondaryInvalid(!secondaryOk)
-
-    if (!primaryOk || !secondaryOk) {
-      setAppearanceMessage(null)
-      return
-    }
-
-    const saved = saveAppearance({
-      themeMode: draftThemeMode,
-      clubPrimary: draftPrimary,
-      clubSecondary: draftSecondary,
-    })
-    setDraftPrimary(saved.clubPrimary)
-    setDraftSecondary(saved.clubSecondary)
-    setLastValidPrimary(saved.clubPrimary)
-    setLastValidSecondary(saved.clubSecondary)
-    setAppearanceMessage({
-      type: 'status',
-      text: 'Preferências de aparência salvas.',
-    })
-  }
-
-  function handleResetAppearance() {
-    const restored = resetAppearance()
-    setDraftThemeMode(restored.themeMode)
-    setDraftPrimary(restored.clubPrimary)
-    setDraftSecondary(restored.clubSecondary)
-    setLastValidPrimary(restored.clubPrimary)
-    setLastValidSecondary(restored.clubSecondary)
-    setPrimaryInvalid(false)
-    setSecondaryInvalid(false)
-    setAppearanceMessage({
-      type: 'status',
-      text: 'Preferências de aparência salvas.',
-    })
+    updateAppearance({ clubSecondary: normalized })
+    setAppearanceLiveStatus(`Cor Secundária ${normalized} aplicada e guardada neste aparelho.`)
   }
 
   const subRolesLabel = user?.subRoles.map((role) => SUBROLE_LABELS[role] ?? role).join(', ')
-  const previewPrimary = isValidHexColor(draftPrimary)
-    ? normalizeHexColor(draftPrimary)
-    : lastValidPrimary
-  const previewSecondary = isValidHexColor(draftSecondary)
-    ? normalizeHexColor(draftSecondary)
-    : lastValidSecondary
+  const previewPrimary = preferences.clubPrimary
+  const previewSecondary = preferences.clubSecondary
   const previewPrimaryFg = getContrastForeground(previewPrimary)
   const previewSecondaryFg = getContrastForeground(previewSecondary)
 
@@ -801,36 +802,161 @@ export function Perfil() {
             <SectionHeading
               id="aparencia-title"
               title="Aparência"
-              body="Personalize o modo claro/escuro e as cores do clube neste aparelho."
+              body="Personalize o idioma, tema, tamanho do texto e cores do clube. As alterações são aplicadas e guardadas neste aparelho."
             />
 
-            <Card className="profile-main-container" data-testid="appearance-main-container">
-              <div className="profile-section-block">
-                <CardTitle>Modo de cor</CardTitle>
-                <div className="theme-segmented" role="radiogroup" aria-label="Modo de cor">
-                  {THEME_OPTIONS.map((option) => (
+            <p className="sr-only" role="status" aria-live="polite">
+              {appearanceLiveStatus}
+            </p>
+
+            <Card
+              className="profile-main-container appearance-main-container"
+              data-testid="appearance-main-container"
+            >
+              {/* 1. Idioma (Em breve — desabilitado) */}
+              <div className="appearance-section">
+                <div className="appearance-section__header">
+                  <div className="appearance-section__title-row">
+                    <CardTitle>Idioma</CardTitle>
+                    <span className="coming-soon-badge">Em breve</span>
+                  </div>
+                  <p className="appearance-section__desc">Idioma da aplicação e dos documentos.</p>
+                </div>
+                <div
+                  className="appearance-segmented appearance-segmented--disabled"
+                  role="group"
+                  aria-label="Idioma"
+                  aria-disabled="true"
+                >
+                  {LANGUAGE_OPTIONS.map((option) => (
                     <button
-                      key={option.value}
+                      key={option.code}
                       type="button"
-                      role="radio"
-                      aria-checked={draftThemeMode === option.value}
-                      className="theme-segmented__option"
-                      onClick={() => {
-                        setDraftThemeMode(option.value)
-                        setAppearanceMessage(null)
-                      }}
+                      disabled
+                      aria-disabled="true"
+                      data-initial={option.code === 'pt' ? 'true' : undefined}
+                      className="appearance-segmented__option"
                     >
-                      <ThemeModeIcon mode={option.value} size={20} />
+                      <LanguageFlagIcon code={option.code} />
                       <span>{option.label}</span>
                     </button>
                   ))}
                 </div>
               </div>
 
-              <hr className="profile-section-divider" />
+              <hr className="appearance-divider" />
 
-              <div className="profile-section-block">
-                <CardTitle>Cor do clube</CardTitle>
+              {/* 2. Tema (ativo — aplicação imediata) */}
+              <div className="appearance-section">
+                <div className="appearance-section__header">
+                  <CardTitle>Tema</CardTitle>
+                  <p className="appearance-section__desc">
+                    Escolha entre o tema claro, o padrão do sistema ou o tema escuro.
+                  </p>
+                </div>
+                <div className="appearance-segmented" role="radiogroup" aria-label="Tema">
+                  {THEME_OPTIONS.map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={preferences.themeMode === option.value}
+                      className="appearance-segmented__option"
+                      onClick={() => handleThemeModeChange(option.value)}
+                    >
+                      <ThemeModeIcon mode={option.value} size={16} strokeWidth={1.75} />
+                      <span>{option.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <hr className="appearance-divider" />
+
+              {/* 3. Tamanho do texto (ativo — aplicação imediata) */}
+              <div className="appearance-section">
+                <div className="appearance-section__header">
+                  <CardTitle>Tamanho do texto</CardTitle>
+                  <p className="appearance-section__desc">
+                    Ajuste o tamanho do texto em toda a aplicação.
+                  </p>
+                </div>
+                <div
+                  className="appearance-segmented"
+                  role="radiogroup"
+                  aria-label="Tamanho do texto"
+                >
+                  {TEXT_SIZE_OPTIONS.map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={preferences.textSize === option.value}
+                      aria-label={`Tamanho do texto: ${option.label}`}
+                      title={option.label}
+                      className="appearance-segmented__option"
+                      onClick={() => handleTextSizeChange(option.value)}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`appearance-text-size__glyph ${option.glyphClass}`}
+                      >
+                        A
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <hr className="appearance-divider" />
+
+              {/* 4. Registo de linguagem (Em breve — desabilitado) */}
+              <div className="appearance-section">
+                <div className="appearance-section__header">
+                  <div className="appearance-section__title-row">
+                    <CardTitle>Registo de linguagem</CardTitle>
+                    <span className="coming-soon-badge">Em breve</span>
+                  </div>
+                  <p className="appearance-section__desc">
+                    Alterne entre a linguagem clássica e a simples.
+                  </p>
+                </div>
+                <div
+                  className="appearance-segmented appearance-segmented--disabled"
+                  role="group"
+                  aria-label="Registo de linguagem"
+                  aria-disabled="true"
+                >
+                  {LANGUAGE_REGISTER_OPTIONS.map((option) => (
+                    <button
+                      key={option.id}
+                      type="button"
+                      disabled
+                      aria-disabled="true"
+                      data-initial={option.id === 'classica' ? 'true' : undefined}
+                      className="appearance-segmented__option"
+                    >
+                      {option.id === 'classica' ? (
+                        <BookOpenIcon size={16} strokeWidth={1.75} />
+                      ) : (
+                        <MessageCircleIcon size={16} strokeWidth={1.75} />
+                      )}
+                      <span>{option.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <hr className="appearance-divider" />
+
+              {/* 5. Cor do clube (ativo — aplicação imediata ao escolher valor válido) */}
+              <div className="appearance-section">
+                <div className="appearance-section__header">
+                  <CardTitle>Cor do clube</CardTitle>
+                  <p className="appearance-section__desc">
+                    As cores escolhidas são aplicadas e guardadas imediatamente neste aparelho.
+                  </p>
+                </div>
                 <div className="color-picker-grid">
                   <Field>
                     <FieldLabel htmlFor="club-primary-hex">Cor Primária</FieldLabel>
@@ -845,13 +971,14 @@ export function Perfil() {
                       <Input
                         id="club-primary-hex"
                         aria-label="Cor Primária HEX"
-                        value={draftPrimary}
+                        className="color-picker-hex-input"
+                        value={primaryInput}
                         error={primaryInvalid}
                         placeholder={DEFAULT_APPEARANCE.clubPrimary}
                         onChange={(event) => handlePrimaryHexChange(event.target.value)}
                       />
                     </div>
-                    <FieldHint>Botões principais, aba ativa e marca Navigators.</FieldHint>
+                    <FieldHint>Botões principais, aba ativa e marca</FieldHint>
                     {primaryInvalid && (
                       <FieldError>Informe uma cor hexadecimal válida no formato #RRGGBB.</FieldError>
                     )}
@@ -870,87 +997,66 @@ export function Perfil() {
                       <Input
                         id="club-secondary-hex"
                         aria-label="Cor Secundária HEX"
-                        value={draftSecondary}
+                        className="color-picker-hex-input"
+                        value={secondaryInput}
                         error={secondaryInvalid}
                         placeholder={DEFAULT_APPEARANCE.clubSecondary}
                         onChange={(event) => handleSecondaryHexChange(event.target.value)}
                       />
                     </div>
-                    <FieldHint>Destaques e acentos visuais do clube.</FieldHint>
+                    <FieldHint>Destaques e acentos do clube</FieldHint>
                     {secondaryInvalid && (
                       <FieldError>Informe uma cor hexadecimal válida no formato #RRGGBB.</FieldError>
                     )}
                   </Field>
                 </div>
-
-                <FieldHint>
-                  Nesta versão, as cores do clube e o tema ficam salvos localmente neste aparelho.
-                </FieldHint>
               </div>
 
-              <hr className="profile-section-divider" />
+              <hr className="appearance-divider" />
 
-              <div className="profile-section-block">
-                <CardTitle>Pré-visualização</CardTitle>
+              {/* 6. Pré-visualização (reação ao vivo) */}
+              <div className="appearance-section">
+                <div className="appearance-section__header">
+                  <CardTitle>Pré-visualização</CardTitle>
+                  <p className="appearance-section__desc">
+                    Veja em tempo real como o tema, o tamanho do texto e as cores do clube ficam na
+                    interface.
+                  </p>
+                </div>
                 <div className="appearance-preview" data-slot="appearance-preview">
-                  <div className="appearance-preview__header">
-                    <div className="appearance-preview__brand">
-                      <NavigatorsMark
-                        style={{
-                          backgroundColor: previewPrimary,
-                          color: previewPrimaryFg,
-                        }}
-                      />
-                      <span>Navigators</span>
-                    </div>
-                    <span
-                      className="appearance-preview__secondary-pill"
-                      style={{
-                        backgroundColor: previewSecondary,
-                        color: previewSecondaryFg,
-                      }}
-                    >
-                      Destaque do clube
-                    </span>
-                  </div>
-
-                  <div className="appearance-preview__actions">
-                    <span
-                      className="appearance-preview__primary-btn"
+                  <div className="appearance-preview__identity">
+                    <NavigatorsMark
                       style={{
                         backgroundColor: previewPrimary,
                         color: previewPrimaryFg,
                       }}
-                    >
-                      Botão primário
-                    </span>
+                    />
+                    <div className="appearance-preview__meta">
+                      <span className="appearance-preview__title">Navigators</span>
+                      <span
+                        className="appearance-preview__secondary-pill"
+                        style={{
+                          backgroundColor: previewSecondary,
+                          color: previewSecondaryFg,
+                        }}
+                      >
+                        Destaque
+                      </span>
+                    </div>
                   </div>
-                </div>
 
-                {appearanceMessage && (
-                  <Alert
-                    variant={appearanceMessage.type === 'alert' ? 'error' : 'success'}
-                    role={appearanceMessage.type === 'alert' ? 'alert' : 'status'}
+                  <span
+                    className="appearance-preview__primary-btn"
+                    style={{
+                      backgroundColor: previewPrimary,
+                      color: previewPrimaryFg,
+                    }}
                   >
-                    {appearanceMessage.text}
-                  </Alert>
-                )}
+                    Ação principal
+                  </span>
+                </div>
               </div>
             </Card>
-
-            {/* ProfileExternalSaveRow fora do card */}
-            <div className="profile-external-save-row" data-slot="profile-external-save-row">
-              <button
-                type="button"
-                className="profile-link-action"
-                onClick={handleResetAppearance}
-              >
-                Restaurar padrão
-              </button>
-              <Button variant="default" onClick={handleSaveAppearance}>
-                Guardar
-              </Button>
-            </div>
           </div>
         )}
 

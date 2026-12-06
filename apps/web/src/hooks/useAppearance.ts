@@ -1,10 +1,12 @@
 import { createContext, useContext } from 'react'
 
 export type ThemeMode = 'light' | 'system' | 'dark'
+export type TextSize = 'compact' | 'normal' | 'large' | 'xlarge'
 export type ResolvedTheme = 'light' | 'dark'
 
 export interface AppearancePreferences {
   themeMode: ThemeMode
+  textSize: TextSize
   clubPrimary: string
   clubSecondary: string
 }
@@ -12,6 +14,7 @@ export interface AppearancePreferences {
 export interface AppearanceContextValue {
   preferences: AppearancePreferences
   resolvedTheme: ResolvedTheme
+  updateAppearance: (patch: Partial<AppearancePreferences>) => AppearancePreferences
   saveAppearance: (prefs: AppearancePreferences) => AppearancePreferences
   resetAppearance: () => AppearancePreferences
 }
@@ -21,6 +24,7 @@ export const HEX_COLOR_REGEX = /^#[0-9A-Fa-f]{6}$/
 
 export const DEFAULT_APPEARANCE: AppearancePreferences = {
   themeMode: 'system',
+  textSize: 'normal',
   clubPrimary: '#0F2D52',
   clubSecondary: '#EAB308',
 }
@@ -35,6 +39,10 @@ export function normalizeHexColor(value: string): string {
 
 export function isValidThemeMode(value: unknown): value is ThemeMode {
   return value === 'light' || value === 'system' || value === 'dark'
+}
+
+export function isValidTextSize(value: unknown): value is TextSize {
+  return value === 'compact' || value === 'normal' || value === 'large' || value === 'xlarge'
 }
 
 export function getContrastForeground(hex: string): '#FFFFFF' | '#111827' {
@@ -87,6 +95,9 @@ export function loadAppearancePreferences(): AppearancePreferences {
     const themeMode = isValidThemeMode(parsed.themeMode)
       ? parsed.themeMode
       : DEFAULT_APPEARANCE.themeMode
+    const textSize = isValidTextSize(parsed.textSize)
+      ? parsed.textSize
+      : DEFAULT_APPEARANCE.textSize
     const clubPrimary =
       typeof parsed.clubPrimary === 'string' && isValidHexColor(parsed.clubPrimary)
         ? normalizeHexColor(parsed.clubPrimary)
@@ -96,7 +107,7 @@ export function loadAppearancePreferences(): AppearancePreferences {
         ? normalizeHexColor(parsed.clubSecondary)
         : DEFAULT_APPEARANCE.clubSecondary
 
-    return { themeMode, clubPrimary, clubSecondary }
+    return { themeMode, textSize, clubPrimary, clubSecondary }
   } catch {
     return DEFAULT_APPEARANCE
   }
@@ -122,6 +133,11 @@ export function applyAppearanceToDocument(
   }
   const root = document.documentElement
   root.setAttribute('data-theme', resolvedTheme)
+  if (prefs.textSize === 'normal') {
+    root.removeAttribute('data-font-size')
+  } else {
+    root.setAttribute('data-font-size', prefs.textSize)
+  }
   root.style.setProperty('--club-primary', prefs.clubPrimary)
   root.style.setProperty('--club-primary-foreground', getContrastForeground(prefs.clubPrimary))
   root.style.setProperty('--club-secondary', prefs.clubSecondary)
