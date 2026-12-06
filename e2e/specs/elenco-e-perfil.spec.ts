@@ -1109,10 +1109,9 @@ test.describe('Tela Elenco para Staff', () => {
     await expect(profileInfoAlert).toHaveAttribute('role', 'note')
     await expect(profileInfoAlert).toContainText('Complete suas posições em campo')
 
-    // Ativa Dark mode e valida <Alert> em /perfil em Dark mode
+    // Ativa Dark mode (aplicação imediata, sem botão Guardar) e valida <Alert> em /perfil
     await openProfileSection(page, 'aparencia')
     await page.getByRole('radio', { name: 'Dark', exact: true }).click()
-    await page.getByRole('button', { name: 'Guardar', exact: true }).click()
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
     await openProfileSection(page, 'perfil')
     await expect(profileInfoAlert).toBeVisible()
@@ -1241,11 +1240,10 @@ test.describe('Tela Elenco para Staff', () => {
       await pInjustApi.dispose()
     }
 
-    // 1. Ativa Dark Mode via UI (/perfil → Aparência → Dark → Guardar)
+    // 1. Ativa Dark Mode via UI (/perfil → Aparência → Dark, aplicação imediata)
     await openAs(page, playerNoPos, '/perfil')
     await openProfileSection(page, 'aparencia')
     await page.getByRole('radio', { name: 'Dark', exact: true }).click()
-    await page.getByRole('button', { name: 'Guardar', exact: true }).click()
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
 
     // 2. Valida /perfil no Dark Mode: .profile-main-container e <Alert variant="info">
@@ -1653,14 +1651,54 @@ test.describe('Perfil próprio do jogador', () => {
 })
 
 test.describe('Aparência no menu do Perfil', () => {
-  test('acessa Aparência no desktop (1440×960) e no mobile (390×844) com exatamente Light, Sistema e Dark', async ({
+  test('acessa Aparência no desktop (1440×960) e no mobile (390×844), sem Guardar/Restaurar padrão e com seções Em breve desabilitadas', async ({
     page,
     jogador,
   }) => {
+    const assertAppearanceStructure = async () => {
+      const themeGroup = page.getByRole('radiogroup', { name: 'Tema' })
+      await expect(themeGroup.getByRole('radio')).toHaveCount(3)
+      await expect(themeGroup.getByRole('radio')).toHaveText(['Light', 'Sistema', 'Dark'])
+
+      const textSizeGroup = page.getByRole('radiogroup', { name: 'Tamanho do texto' })
+      await expect(textSizeGroup.getByRole('radio')).toHaveCount(4)
+
+      // Sem botões de rodapé "Guardar" nem "Restaurar padrão" na aba Aparência
+      await expect(page.getByRole('button', { name: 'Guardar', exact: true })).toHaveCount(0)
+      await expect(page.getByRole('button', { name: 'Restaurar padrão', exact: true })).toHaveCount(
+        0,
+      )
+
+      // Seções "Em breve" (Idioma e Registo de linguagem) com selo e controles desabilitados
+      const comingSoonBadges = page.locator('.coming-soon-badge')
+      await expect(comingSoonBadges).toHaveCount(2)
+      await expect(comingSoonBadges).toHaveText(['Em breve', 'Em breve'])
+
+      const languageGroup = page.getByRole('group', { name: 'Idioma' })
+      await expect(languageGroup).toHaveAttribute('aria-disabled', 'true')
+      await expect(languageGroup.getByRole('button')).toHaveText(['PT', 'EN', 'ES'])
+      for (const code of ['PT', 'EN', 'ES']) {
+        const btn = languageGroup.getByRole('button', { name: code, exact: true })
+        await expect(btn).toBeDisabled()
+        await expect(btn).toHaveAttribute('aria-disabled', 'true')
+      }
+
+      const registerGroup = page.getByRole('group', { name: 'Registo de linguagem' })
+      await expect(registerGroup).toHaveAttribute('aria-disabled', 'true')
+      await expect(registerGroup.getByRole('button')).toHaveText(['Clássica', 'Simples'])
+      for (const label of ['Clássica', 'Simples']) {
+        const btn = registerGroup.getByRole('button', { name: label, exact: true })
+        await expect(btn).toBeDisabled()
+        await expect(btn).toHaveAttribute('aria-disabled', 'true')
+      }
+    }
+
     // Desktop 1440×960: AccountSubSidebar com tablist Seções do Perfil
     await page.setViewportSize({ width: 1440, height: 960 })
     await openAs(page, jogador, '/perfil')
     await expect(page.getByRole('heading', { name: 'Meu Perfil', exact: true })).toBeVisible()
+    // Botão "Guardar" preservado em Meu Perfil (Posições em campo)
+    await expect(page.getByRole('button', { name: 'Guardar', exact: true })).toBeVisible()
 
     const desktopSubNav = page.getByRole('complementary', { name: 'Sub-navegação de conta' })
     const openMenuButton = page.getByRole('button', { name: 'Abrir menu da conta', exact: true })
@@ -1669,11 +1707,7 @@ test.describe('Aparência no menu do Perfil', () => {
 
     await desktopSubNav.getByRole('tab', { name: 'Aparência', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Aparência', exact: true })).toBeVisible()
-
-    const radioGroup = page.getByRole('radiogroup', { name: 'Modo de cor' })
-    await expect(radioGroup.getByRole('radio')).toHaveCount(3)
-    await expect(radioGroup.getByRole('radio')).toHaveText(['Light', 'Sistema', 'Dark'])
-    await expect(page.getByText(/do sistema/i)).toHaveCount(0)
+    await assertAppearanceStructure()
 
     // Mobile 390×844: M2-Menu drill-down acionado pelo botão na TopBar (oculta bottom nav)
     await page.setViewportSize({ width: 390, height: 844 })
@@ -1692,6 +1726,7 @@ test.describe('Aparência no menu do Perfil', () => {
     await mobileMenu.getByRole('button', { name: 'Meu Perfil', exact: true }).click()
     await expect(mobileMenuSlot).toHaveCount(0)
     await expect(page.getByRole('heading', { name: 'Meu Perfil', exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Guardar', exact: true })).toBeVisible()
 
     await openMenuButton.click()
     await expect(mobileMenu).toBeVisible()
@@ -1699,12 +1734,10 @@ test.describe('Aparência no menu do Perfil', () => {
     await mobileMenu.getByRole('button', { name: /^Aparência\b/ }).click()
     await expect(mobileMenuSlot).toHaveCount(0)
     await expect(page.getByRole('heading', { name: 'Aparência', exact: true })).toBeVisible()
-    await expect(radioGroup.getByRole('radio')).toHaveCount(3)
-    await expect(radioGroup.getByRole('radio')).toHaveText(['Light', 'Sistema', 'Dark'])
-    await expect(page.getByText(/do sistema/i)).toHaveCount(0)
+    await assertAppearanceStructure()
   })
 
-  test('seleciona Dark, altera cores do clube, persiste após reload e restaura padrão', async ({
+  test('aplica Tema, Tamanho do texto e Cor do clube imediatamente (sem salvar), valida HEX inválido e persiste após reload', async ({
     page,
     jogador,
   }) => {
@@ -1713,18 +1746,55 @@ test.describe('Aparência no menu do Perfil', () => {
 
     await openProfileSection(page, 'aparencia')
 
-    const radioGroup = page.getByRole('radiogroup', { name: 'Modo de cor' })
-    await expect(radioGroup.getByRole('radio')).toHaveText(['Light', 'Sistema', 'Dark'])
-    await expect(page.getByText(/do sistema/i)).toHaveCount(0)
-
-    const darkRadio = radioGroup.getByRole('radio', { name: 'Dark', exact: true })
-    const systemRadio = radioGroup.getByRole('radio', { name: 'Sistema', exact: true })
+    // 1. Tema: aplicação imediata sem clicar em salvar
+    const themeGroup = page.getByRole('radiogroup', { name: 'Tema' })
+    const lightRadio = themeGroup.getByRole('radio', { name: 'Light', exact: true })
+    const systemRadio = themeGroup.getByRole('radio', { name: 'Sistema', exact: true })
+    const darkRadio = themeGroup.getByRole('radio', { name: 'Dark', exact: true })
     await expect(systemRadio).toHaveAttribute('aria-checked', 'true')
 
     await darkRadio.click()
     await expect(darkRadio).toHaveAttribute('aria-checked', 'true')
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
 
-    // Altera Cor Primária via color picker e Cor Secundária via input HEX
+    await lightRadio.click()
+    await expect(lightRadio).toHaveAttribute('aria-checked', 'true')
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+
+    await systemRadio.click()
+    await expect(systemRadio).toHaveAttribute('aria-checked', 'true')
+
+    await darkRadio.click()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+
+    // 2. Tamanho do texto: Compacto (14.5px), Normal (16px), Grande (17.5px), Extra grande (19px)
+    const sizeGroup = page.getByRole('radiogroup', { name: 'Tamanho do texto' })
+    const sizeCases = [
+      { label: 'Compacto', attr: 'compact', fontSize: '14.5px' },
+      { label: 'Normal', attr: null, fontSize: '16px' },
+      { label: 'Grande', attr: 'large', fontSize: '17.5px' },
+      { label: 'Extra grande', attr: 'xlarge', fontSize: '19px' },
+    ] as const
+
+    for (const item of sizeCases) {
+      const radio = sizeGroup.getByRole('radio', {
+        name: `Tamanho do texto: ${item.label}`,
+        exact: true,
+      })
+      await radio.click()
+      await expect(radio).toHaveAttribute('aria-checked', 'true')
+
+      const docState = await page.evaluate(() => ({
+        attr: document.documentElement.getAttribute('data-font-size'),
+        fontSize: getComputedStyle(document.documentElement).fontSize,
+      }))
+      expect(docState).toEqual({
+        attr: item.attr,
+        fontSize: item.fontSize,
+      })
+    }
+
+    // 3. Cor do clube: aplicação imediata para HEX válido + erro sem sobrescrever para HEX inválido
     const primaryPicker = page.getByLabel('Selecionar Cor Primária')
     const primaryHex = page.getByLabel('Cor Primária HEX')
     const secondaryPicker = page.getByLabel('Selecionar Cor Secundária')
@@ -1736,71 +1806,96 @@ test.describe('Aparência no menu do Perfil', () => {
     await secondaryHex.fill('#F59E0B')
     await expect(secondaryPicker).toHaveValue('#f59e0b')
 
-    await page.getByRole('button', { name: 'Guardar', exact: true }).click()
-    await expect(
-      page.getByRole('status').filter({ hasText: 'Preferências de aparência salvas.' }),
-    ).toBeVisible()
-
-    const applied = await page.evaluate(() => ({
+    const appliedImmediately = await page.evaluate(() => ({
       theme: document.documentElement.getAttribute('data-theme'),
+      fontSizeAttr: document.documentElement.getAttribute('data-font-size'),
+      fontSize: getComputedStyle(document.documentElement).fontSize,
       primary: document.documentElement.style.getPropertyValue('--club-primary').trim(),
       secondary: document.documentElement.style.getPropertyValue('--club-secondary').trim(),
     }))
-    expect(applied).toEqual({
+    expect(appliedImmediately).toEqual({
       theme: 'dark',
+      fontSizeAttr: 'xlarge',
+      fontSize: '19px',
       primary: '#123456',
       secondary: '#F59E0B',
     })
 
-    // Recarrega e confirma persistência do tema Dark e das custom properties
+    // HEX inválido exibe <FieldError> (role="alert") sem sobrescrever a cor salva
+    await primaryHex.fill('#ZZZZZZ')
+    await expect(
+      page.getByRole('alert').filter({ hasText: 'Informe uma cor hexadecimal válida no formato #RRGGBB.' }),
+    ).toBeVisible()
+    const primaryAfterInvalid = await page.evaluate(() =>
+      document.documentElement.style.getPropertyValue('--club-primary').trim(),
+    )
+    expect(primaryAfterInvalid).toBe('#123456')
+
+    // 4. Reload confirma persistência de Tema, Tamanho do texto e Cores válidas salvas
     await page.reload()
     await expect(page.getByRole('heading', { name: 'Meu Perfil', exact: true })).toBeVisible()
 
     const afterReload = await page.evaluate(() => ({
       theme: document.documentElement.getAttribute('data-theme'),
+      fontSizeAttr: document.documentElement.getAttribute('data-font-size'),
+      fontSize: getComputedStyle(document.documentElement).fontSize,
       primary: document.documentElement.style.getPropertyValue('--club-primary').trim(),
       secondary: document.documentElement.style.getPropertyValue('--club-secondary').trim(),
     }))
     expect(afterReload).toEqual({
       theme: 'dark',
+      fontSizeAttr: 'xlarge',
+      fontSize: '19px',
       primary: '#123456',
       secondary: '#F59E0B',
     })
 
-    // Abre Aparência novamente e clica em Restaurar padrão + Guardar
     await openProfileSection(page, 'aparencia')
     await expect(darkRadio).toHaveAttribute('aria-checked', 'true')
+    await expect(
+      sizeGroup.getByRole('radio', { name: 'Tamanho do texto: Extra grande', exact: true }),
+    ).toHaveAttribute('aria-checked', 'true')
     await expect(primaryHex).toHaveValue('#123456')
     await expect(secondaryHex).toHaveValue('#F59E0B')
+  })
 
-    await page.getByRole('button', { name: 'Restaurar padrão', exact: true }).click()
-    await expect(systemRadio).toHaveAttribute('aria-checked', 'true')
-    await expect(primaryHex).toHaveValue('#0F2D52')
-    await expect(secondaryHex).toHaveValue('#EAB308')
-
-    await page.getByRole('button', { name: 'Guardar', exact: true }).click()
-    await expect(
-      page.getByRole('status').filter({ hasText: 'Preferências de aparência salvas.' }),
-    ).toBeVisible()
-
-    const restored = await page.evaluate(() => ({
-      primary: document.documentElement.style.getPropertyValue('--club-primary').trim(),
-      secondary: document.documentElement.style.getPropertyValue('--club-secondary').trim(),
-    }))
-    expect(restored).toEqual({
-      primary: '#0F2D52',
-      secondary: '#EAB308',
+  test('Tamanho do texto Extra grande (19px) em /elenco não causa overflow horizontal em Desktop (1440×960) e Mobile (390×844)', async ({
+    page,
+    headCoach,
+  }) => {
+    const tag = uniqueTag()
+    const playerName = `Extra Grande Elenco ${tag}`
+    await createAccount({
+      role: 'jogador',
+      name: playerName,
+      positions: ['WR', 'CB'],
     })
 
-    await page.reload()
-    await expect(page.getByRole('heading', { name: 'Meu Perfil', exact: true })).toBeVisible()
-    const restoredAfterReload = await page.evaluate(() => ({
-      primary: document.documentElement.style.getPropertyValue('--club-primary').trim(),
-      secondary: document.documentElement.style.getPropertyValue('--club-secondary').trim(),
-    }))
-    expect(restoredAfterReload).toEqual({
-      primary: '#0F2D52',
-      secondary: '#EAB308',
-    })
+    await openAs(page, headCoach, '/perfil')
+    await openProfileSection(page, 'aparencia')
+    await page
+      .getByRole('radiogroup', { name: 'Tamanho do texto' })
+      .getByRole('radio', { name: 'Tamanho do texto: Extra grande', exact: true })
+      .click()
+    await expect(page.locator('html')).toHaveAttribute('data-font-size', 'xlarge')
+
+    const assertNoOverflowAt = async (width: number, height: number) => {
+      await page.setViewportSize({ width, height })
+      const metrics = await page.evaluate(() => ({
+        fontSize: getComputedStyle(document.documentElement).fontSize,
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+      }))
+      expect(metrics.fontSize).toBe('19px')
+      expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth)
+    }
+
+    await page.goto('/elenco')
+    await expect(page.getByRole('heading', { name: 'Elenco', exact: true })).toBeVisible()
+    await rosterSearchInput(page).fill(tag)
+    await expect(page.locator('article.roster-row').filter({ hasText: playerName })).toBeVisible()
+
+    await assertNoOverflowAt(1440, 960)
+    await assertNoOverflowAt(390, 844)
   })
 })
