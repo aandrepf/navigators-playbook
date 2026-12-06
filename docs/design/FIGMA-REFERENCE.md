@@ -184,3 +184,24 @@ Extraído ao vivo do DOM e das variáveis CSS Tailwind v4 do InvoiceXpress em pr
 - **Quando usar `Alert` (`1053:900`) vs. `Callout/OrientationBanner` (`19:619`)**:
   - **`Alert`**: padrão oficial para avisos operacionais, validações, erros de salvamento (`role="alert"`), confirmações de sucesso (`role="status"`) e alertas de segurança/atenção em qualquer tela (`Info`, `Warning`, `Error`, `Success`).
   - **`Callout/OrientationBanner` (`19:619`)**: mantido na biblioteca para notas fixas de orientação inline já instanciadas em fluxos de ajuda/onboarding (borda `1px` uniforme sem faixa lateral). Novos avisos semânticos devem usar `Alert`.
+
+### 5.8. Controles Segmentados de Aparência e Escala `Tamanho do texto` (Estilo InvoiceXpress Preferências)
+
+Extraído ao vivo de `/settings/preferences` do InvoiceXpress (`ref-invoicexpress-preferences.png`) e aplicado em `Control/ThemeSegmented` (`26:330`), `Control/TextSizeSegmented` (`1057:1006`), `Control/LanguageSegmented` (`1057:1010`), `Control/LanguageRegisterSegmented` (`1057:1032`), `Badge/ComingSoon` (`1057:1044`) e nas telas `D3` (`26:369`) e `M3` (`26:521`):
+
+- **Anatomia do Trilho Segmentado (`flex items-center gap-0.5 bg-surface-strong rounded-lg p-1 w-full`)**:
+  - **Trilho**: Light `#E7EAEE` (`--color-surface-strong`) / Dark `#2A3244`, `padding: 4px`, `gap: 2px`, `border-radius: 8px`, sem borda e sem sombra.
+  - **Opção ativa (`bg-surface text-content rounded-md`)**: Light `#FFFFFF` + texto/ícone `#111827` (`Oxygen Bold 14px`), elevação sutil `0 1px 2px rgba(15, 23, 42, 0.08)`; Dark `#15181E` + texto/ícone `#E8EAEE`. `border-radius: 6px`, `min-height: 44px` (alvo de toque WCAG no Navs Playbook; altura total do trilho `52px`), `flex: 1`.
+  - **Opção inativa (`text-content-muted hover:text-content`)**: transparente, Light `#6B7280` (hover `#111827`) / Dark `#868D9A` (hover `#E8EAEE`), `Oxygen Regular 14px`.
+  - **Estado `Disabled` / `"Em breve"`** (`Idioma` `1057:1010` e `Registo de linguagem` `1057:1032`): `opacity: 0.65` (`disabled:opacity-50` + `cursor: not-allowed`), pílula inicial neutra `#FFFFFF` a `72%` sem sombra, acompanhada da etiqueta discreta `Badge/ComingSoon` (`1057:1044`: `"Em breve"`, `Oxygen Bold 11px`, `pad: 3px 8px`, `r: 999px`, Light `#E7EAEE` / `#4B5563`, Dark `#2A3244` / `#B6BCC7`) ao lado do título da seção.
+  - **Card e Divisores**: card `#FFFFFF` (Dark `#222A38`), `r: 14px` desktop / `12px` mobile, `pad: 24px` desktop / `16px` mobile, divisores `1px` `#E3E7EC` (Light) / `#353C47` (Dark) entre as 6 seções. **Sem** botões de rodapé (`Guardar` / `Restaurar padrão`): toda escolha é aplicada e salva imediatamente neste aparelho.
+- **Escala exata de `Tamanho do texto` (`html[data-font-size]`)**:
+  - No InvoiceXpress em produção, o `html` base (`Normal`, sem atributo) usa `17.25px`, com regras explícitas `html[data-font-size="compact"] { font-size: 16px; }`, `html[data-font-size="large"] { font-size: 18.75px; }` e `html[data-font-size="xlarge"] { font-size: 20px; }` (razões `0.928×`, `1.000×`, `1.087×`, `1.159×`).
+  - No **Navs Playbook (`apps/web`)**, para preservar o layout atual em **`Normal = 16px` (`100%`)** sem quebrar o grid existente e manter exatamente a mesma progressão perceptiva do InvoiceXpress:
+
+| Nível (`Control/TextSizeSegmented` `1057:1006`) | Node ID | Atributo `html[data-font-size]` | InvoiceXpress ao vivo (`html`) | Navs Playbook (`apps/web` — `Normal = 16px`) | Tamanho do `"A"` no botão (Figma / CSS) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **`Compacto`** | `1057:970` | `compact` | `16px` (`0.928×`) | **`14.5px`** (`90.625%`) | `11px` (`0.6875rem` / IX `text-2xs` `10px`) |
+| **`Normal`** *(padrão)* | `1057:979` | *(ausente / `normal`)* | `17.25px` (`1.000×`) | **`16px`** (`100%`) | `13px` (`0.8125rem` / IX `text-xs` `12px`) |
+| **`Grande`** | `1057:988` | `large` | `18.75px` (`1.087×`) | **`17.5px`** (`109.375%`) | `15px` (`0.9375rem` / IX `text-sm` `14px`) |
+| **`Extra grande`** | `1057:997` | `xlarge` | `20px` (`1.159×`) | **`19px`** (`118.75%`) | `18px` (`1.125rem` / IX `text-base` `16px`) |
