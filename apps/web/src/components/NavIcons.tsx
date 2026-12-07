@@ -13,17 +13,22 @@ interface IconProps {
 
 export function NavigatorsMark({
   size = 'default',
-  style,
-}: {
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLSpanElement> & {
   size?: 'default' | 'sm'
-  style?: React.CSSProperties
 }) {
   return (
     <span
-      className={size === 'sm' ? 'navigators-mark navigators-mark--sm' : 'navigators-mark'}
+      {...props}
+      className={[
+        size === 'sm' ? 'navigators-mark navigators-mark--sm' : 'navigators-mark',
+        className,
+      ]
+        .filter(Boolean)
+        .join(' ')}
       data-slot="brand-mark"
       aria-hidden="true"
-      style={style}
     >
       N
     </span>

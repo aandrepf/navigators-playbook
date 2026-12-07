@@ -80,6 +80,8 @@ describe('index.css Dark Mode cascade and semantic tokens', () => {
       '--seg-track-bg:',
       '--seg-active-bg:',
       '--coming-soon-bg:',
+      '--tooltip-bg:',
+      '--tooltip-fg:',
     ]
     for (const token of requiredTokens) {
       expect(darkBlock).toContain(token)

@@ -110,6 +110,9 @@
   --coming-soon-bg: #e7eaee;
   --coming-soon-fg: #4b5563;
   --phone-flag-border: rgba(15, 23, 42, 0.16);
+  --tooltip-bg: #404040;
+  --tooltip-fg: #ffffff;
+  --tooltip-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
 
   /* InvoiceXpress pill badge tokens (Light) */
   --badge-pill-shadow:
@@ -332,6 +335,9 @@
   --coming-soon-bg: #2a3244;
   --coming-soon-fg: #b6bcc7;
   --phone-flag-border: rgba(255, 255, 255, 0.22);
+  --tooltip-bg: #334155;
+  --tooltip-fg: #f8fafc;
+  --tooltip-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
 
   /* InvoiceXpress pill badge tokens (Dark — WCAG AA/AAA >= 7:1) */
   --badge-pill-shadow:
@@ -2630,31 +2636,87 @@ a.ui-btn[aria-disabled='true'] {
   overflow: visible;
 }
 
-.badge-description {
-  position: fixed;
-  z-index: 80;
-  width: max-content;
-  max-width: min(320px, calc(100vw - 16px));
-  margin: 0;
-  padding: 6px 10px;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: 8px;
-  background: var(--popover);
-  color: var(--popover-foreground);
-  font-family: var(--font-sans);
-  font-size: 0.8125rem;
-  font-weight: 400;
-  line-height: 1.35;
-  letter-spacing: 0;
-  white-space: nowrap;
-  pointer-events: none;
-  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
+/* Popover / Tooltip estilo InvoiceXpress */
+.ui-tooltip-trigger {
+  display: inline-flex;
+  align-items: center;
 }
 
-[data-theme='dark'] .badge-description,
-.dark .badge-description {
-  border-color: var(--color-border-strong);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5);
+.appearance-segmented__tooltip-wrap {
+  flex: 1 1 0%;
+  min-width: 0;
+  display: flex;
+  align-items: stretch;
+}
+
+.appearance-segmented__tooltip-wrap > .appearance-segmented__option {
+  width: 100%;
+}
+
+.ui-tooltip {
+  position: fixed;
+  z-index: 4001;
+  max-width: min(220px, calc(100vw - 16px));
+  margin: 0;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 4px;
+  background-color: var(--tooltip-bg);
+  color: var(--tooltip-fg);
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0;
+  text-align: center;
+  overflow-wrap: break-word;
+  pointer-events: none;
+  box-shadow: var(--tooltip-shadow);
+  transition: opacity 0.15s ease-out;
+}
+
+.ui-tooltip__content {
+  position: relative;
+  z-index: 1;
+  display: block;
+}
+
+.ui-tooltip__arrow {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  background-color: var(--tooltip-bg);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+[data-theme='dark'] .ui-tooltip,
+.dark .ui-tooltip {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+[data-theme='dark'] .ui-tooltip[data-placement='top'] .ui-tooltip__arrow,
+.dark .ui-tooltip[data-placement='top'] .ui-tooltip__arrow {
+  border-right: 1px solid rgba(255, 255, 255, 0.14);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+[data-theme='dark'] .ui-tooltip[data-placement='bottom'] .ui-tooltip__arrow,
+.dark .ui-tooltip[data-placement='bottom'] .ui-tooltip__arrow {
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+[data-theme='dark'] .ui-tooltip[data-placement='right'] .ui-tooltip__arrow,
+.dark .ui-tooltip[data-placement='right'] .ui-tooltip__arrow {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+[data-theme='dark'] .ui-tooltip[data-placement='left'] .ui-tooltip__arrow,
+.dark .ui-tooltip[data-placement='left'] .ui-tooltip__arrow {
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  border-right: 1px solid rgba(255, 255, 255, 0.14);
 }
 
 .ui-dropdown__value:has(.pending-label) {

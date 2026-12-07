@@ -4,7 +4,7 @@ import { useAuth } from '../hooks/useAuth'
 import { TopBar } from './TopBar'
 import { NavIcon, NavigatorsMark, type NavIconName } from './NavIcons'
 import { ProfileMenuContext, type ProfileMenuState } from './ProfileMenuContext'
-import { Avatar, Badge } from './ui'
+import { Avatar, Badge, Tooltip } from './ui'
 
 type NavItem = {
   to: string
@@ -165,8 +165,10 @@ export function AppShell() {
         >
           <div className="sidebar-top">
             <div className="sidebar-team-header">
-              <div className="sidebar-team-name" title="Navigators">
-                <NavigatorsMark />
+              <div className="sidebar-team-name">
+                <Tooltip content="Navigators" placement="right" disabled={!isProfileRoute}>
+                  <NavigatorsMark />
+                </Tooltip>
                 <span className="sidebar-team-name__label">Navigators</span>
               </div>
             </div>
@@ -181,16 +183,17 @@ export function AppShell() {
                   <ul className="sidebar-nav-list">
                     {group.items.map((item) => (
                       <li key={item.to}>
-                        <NavLink
-                          to={item.to}
-                          className="nav-item-btn"
-                          aria-label={item.label}
-                          title={item.label}
-                          aria-current={isActive(item.to, location.pathname) ? 'page' : undefined}
-                        >
-                          <NavIcon name={item.icon} size={20} strokeWidth={1.5} />
-                          <span className="nav-item-btn__label">{item.label}</span>
-                        </NavLink>
+                        <Tooltip content={item.label} placement="right" disabled={!isProfileRoute}>
+                          <NavLink
+                            to={item.to}
+                            className="nav-item-btn"
+                            aria-label={item.label}
+                            aria-current={isActive(item.to, location.pathname) ? 'page' : undefined}
+                          >
+                            <NavIcon name={item.icon} size={20} strokeWidth={1.5} />
+                            <span className="nav-item-btn__label">{item.label}</span>
+                          </NavLink>
+                        </Tooltip>
                       </li>
                     ))}
                   </ul>
@@ -200,28 +203,30 @@ export function AppShell() {
           </div>
 
           {user && (
-            <div
-              className="sidebar-profile-card"
-              data-slot="profile-card"
-              title={user.name ?? user.email}
+            <Tooltip
+              content={`${user.name ?? user.email} — ${roleSummary}`}
+              placement="right"
+              disabled={!isProfileRoute}
             >
-              <Avatar alt={user.name ?? user.email} size="sm" />
-              <div data-slot="profile-card-details">
-                <span data-slot="profile-card-name">{user.name ?? user.email}</span>
-                <span data-slot="profile-card-body">{roleSummary}</span>
-              </div>
-              {isPending ? (
-                <span className="sidebar-profile-card__badge">
-                  <Badge variant="unavailable">Pendente</Badge>
-                </span>
-              ) : (
-                !isProfileRoute && (
-                  <span className="sidebar-profile-card__chevron" aria-hidden="true">
-                    ▸
+              <div className="sidebar-profile-card" data-slot="profile-card">
+                <Avatar alt={user.name ?? user.email} size="sm" />
+                <div data-slot="profile-card-details">
+                  <span data-slot="profile-card-name">{user.name ?? user.email}</span>
+                  <span data-slot="profile-card-body">{roleSummary}</span>
+                </div>
+                {isPending ? (
+                  <span className="sidebar-profile-card__badge">
+                    <Badge variant="unavailable">Pendente</Badge>
                   </span>
-                )
-              )}
-            </div>
+                ) : (
+                  !isProfileRoute && (
+                    <span className="sidebar-profile-card__chevron" aria-hidden="true">
+                      ▸
+                    </span>
+                  )
+                )}
+              </div>
+            </Tooltip>
           )}
         </nav>
 
@@ -248,16 +253,17 @@ export function AppShell() {
           aria-label="Navegação principal mobile"
         >
           {navItems.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              className="bottom-nav-btn"
-              aria-label={item.label}
-              aria-current={isActive(item.to, location.pathname) ? 'page' : undefined}
-            >
-              <NavIcon name={item.icon} size={24} strokeWidth={1.8} />
-              <span className="sr-only">{item.label}</span>
-            </NavLink>
+            <Tooltip key={item.to} content={item.label} placement="top">
+              <NavLink
+                to={item.to}
+                className="bottom-nav-btn"
+                aria-label={item.label}
+                aria-current={isActive(item.to, location.pathname) ? 'page' : undefined}
+              >
+                <NavIcon name={item.icon} size={24} strokeWidth={1.8} />
+                <span className="sr-only">{item.label}</span>
+              </NavLink>
+            </Tooltip>
           ))}
         </nav>
       </div>

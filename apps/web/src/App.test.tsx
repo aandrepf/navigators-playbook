@@ -191,7 +191,14 @@ describe('App shell', () => {
     for (const label of ['Home', 'Evento', 'Playbook', 'Jogo', 'Perfil']) {
       const link = within(sidebar).getByRole('link', { name: label })
       expect(link).toBeInTheDocument()
-      expect(link).toHaveAttribute('title', label)
+      expect(link).not.toHaveAttribute('title')
+
+      await user.hover(link)
+      const tooltip = screen.getByRole('tooltip')
+      expect(tooltip).toHaveTextContent(label)
+      expect(tooltip.querySelector('[data-slot="tooltip-arrow"]')).toBeInTheDocument()
+      await user.unhover(link)
+      expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
     }
 
     await user.click(within(sidebar).getByRole('link', { name: 'Home' }))

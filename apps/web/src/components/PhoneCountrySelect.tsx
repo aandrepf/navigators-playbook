@@ -7,6 +7,7 @@ import {
 } from '../domain/phoneCountries'
 import { cn } from '../lib/utils'
 import { CountryFlagIcon, SearchIcon } from './NavIcons'
+import { Tooltip } from './ui'
 
 export interface PhoneCountrySelectProps {
   id?: string
@@ -213,46 +214,52 @@ export function PhoneCountrySelect({
       data-slot="select-root"
       data-open={isOpen ? 'true' : 'false'}
     >
-      <button
-        ref={triggerRef}
-        type="button"
-        id={baseId}
-        role="combobox"
-        data-slot="select"
-        data-state={disabled ? 'disabled' : isOpen ? 'open' : undefined}
-        aria-haspopup="listbox"
-        aria-expanded={isOpen}
-        aria-controls={listboxId}
-        aria-activedescendant={activeOptionId}
-        aria-label={ariaLabel}
-        disabled={disabled}
-        className={cn('ui-dropdown__trigger', className)}
-        onClick={handleToggle}
-        onKeyDown={handleTriggerKeyDown}
+      <Tooltip
+        content={`${selectedCountry.name} (${selectedCountry.dialCode})`}
+        placement="top"
+        disabled={isOpen || disabled}
       >
-        <span className="ui-dropdown__value-group">
-          <span className="ui-dropdown__value">
-            <span className="profile-phone-option profile-phone-option--trigger">
-              <CountryFlagIcon code={selectedCountry.code} />
-              <span>{selectedCountry.dialCode}</span>
+        <button
+          ref={triggerRef}
+          type="button"
+          id={baseId}
+          role="combobox"
+          data-slot="select"
+          data-state={disabled ? 'disabled' : isOpen ? 'open' : undefined}
+          aria-haspopup="listbox"
+          aria-expanded={isOpen}
+          aria-controls={listboxId}
+          aria-activedescendant={activeOptionId}
+          aria-label={ariaLabel}
+          disabled={disabled}
+          className={cn('ui-dropdown__trigger', className)}
+          onClick={handleToggle}
+          onKeyDown={handleTriggerKeyDown}
+        >
+          <span className="ui-dropdown__value-group">
+            <span className="ui-dropdown__value">
+              <span className="profile-phone-option profile-phone-option--trigger">
+                <CountryFlagIcon code={selectedCountry.code} />
+                <span>{selectedCountry.dialCode}</span>
+              </span>
             </span>
           </span>
-        </span>
-        <svg
-          width={14}
-          height={14}
-          viewBox="0 0 20 20"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={1.25}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-          className="ui-dropdown__chevron"
-        >
-          <path d="M6 8l4 4 4-4" />
-        </svg>
-      </button>
+          <svg
+            width={14}
+            height={14}
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.25}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+            className="ui-dropdown__chevron"
+          >
+            <path d="M6 8l4 4 4-4" />
+          </svg>
+        </button>
+      </Tooltip>
 
       {isOpen && (
         <div className="ui-dropdown__menu phone-country-select__menu" data-slot="select-menu">
