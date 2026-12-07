@@ -58,6 +58,7 @@ import {
   Input,
   SectionHeading,
   Textarea,
+  Tooltip,
 } from '../components/ui'
 
 type ProfileSection = 'perfil' | 'aparencia' | 'passkeys' | 'sessao' | 'zona-de-perigo'
@@ -72,16 +73,37 @@ const SUBROLE_LABELS: Record<string, string> = {
   coordenador_special_teams: 'Coordenador de Special Teams',
 }
 
-const LANGUAGE_OPTIONS: ReadonlyArray<{ code: 'pt' | 'en' | 'es'; label: string }> = [
-  { code: 'pt', label: 'PT' },
-  { code: 'en', label: 'EN' },
-  { code: 'es', label: 'ES' },
+const POSITION_TOOLTIPS: Record<string, string> = {
+  QB: 'QB — Quarterback',
+  RB: 'RB — Running Back',
+  FB: 'FB — Fullback',
+  WR: 'WR — Wide Receiver',
+  TE: 'TE — Tight End',
+  OL: 'OL — Linha Ofensiva',
+  DL: 'DL — Linha Defensiva',
+  LB: 'LB — Linebacker',
+  CB: 'CB — Cornerback',
+  S: 'S — Safety',
+}
+
+const LANGUAGE_OPTIONS: ReadonlyArray<{
+  code: 'pt' | 'en' | 'es'
+  label: string
+  tooltip: string
+}> = [
+  { code: 'pt', label: 'PT', tooltip: 'Idioma: Português (Em breve)' },
+  { code: 'en', label: 'EN', tooltip: 'Idioma: Inglês (Em breve)' },
+  { code: 'es', label: 'ES', tooltip: 'Idioma: Espanhol (Em breve)' },
 ]
 
-const THEME_OPTIONS: ReadonlyArray<{ value: ThemeMode; label: string }> = [
-  { value: 'light', label: 'Light' },
-  { value: 'system', label: 'Sistema' },
-  { value: 'dark', label: 'Dark' },
+const THEME_OPTIONS: ReadonlyArray<{
+  value: ThemeMode
+  label: string
+  tooltip: string
+}> = [
+  { value: 'light', label: 'Light', tooltip: 'Tema claro' },
+  { value: 'system', label: 'Sistema', tooltip: 'Seguir tema do sistema' },
+  { value: 'dark', label: 'Dark', tooltip: 'Tema escuro' },
 ]
 
 const THEME_LABELS: Record<ThemeMode, string> = {
@@ -108,9 +130,13 @@ const TEXT_SIZE_LABELS: Record<TextSize, string> = {
   xlarge: 'Extra grande',
 }
 
-const LANGUAGE_REGISTER_OPTIONS: ReadonlyArray<{ id: 'classica' | 'simples'; label: string }> = [
-  { id: 'classica', label: 'Clássica' },
-  { id: 'simples', label: 'Simples' },
+const LANGUAGE_REGISTER_OPTIONS: ReadonlyArray<{
+  id: 'classica' | 'simples'
+  label: string
+  tooltip: string
+}> = [
+  { id: 'classica', label: 'Clássica', tooltip: 'Linguagem clássica (Em breve)' },
+  { id: 'simples', label: 'Simples', tooltip: 'Linguagem simples (Em breve)' },
 ]
 
 const SECTION_ARIA_LABELS: Record<ProfileSection, string> = {
@@ -892,17 +918,22 @@ export function Perfil() {
                         {OFFENSE_POSITIONS.map((pos) => {
                           const pressed = selectedPositions.includes(pos)
                           return (
-                            <Button
+                            <Tooltip
                               key={pos}
-                              variant="outline"
-                              size="sm"
-                              className="position-toggle"
-                              aria-pressed={pressed}
-                              onClick={() => handleTogglePosition(pos)}
+                              content={POSITION_TOOLTIPS[pos] ?? pos}
+                              placement="top"
                             >
-                              {pressed && <CheckIcon size={14} />}
-                              {pos}
-                            </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="position-toggle"
+                                aria-pressed={pressed}
+                                onClick={() => handleTogglePosition(pos)}
+                              >
+                                {pressed && <CheckIcon size={14} />}
+                                {pos}
+                              </Button>
+                            </Tooltip>
                           )
                         })}
                       </div>
@@ -914,17 +945,22 @@ export function Perfil() {
                         {DEFENSE_POSITIONS.map((pos) => {
                           const pressed = selectedPositions.includes(pos)
                           return (
-                            <Button
+                            <Tooltip
                               key={pos}
-                              variant="outline"
-                              size="sm"
-                              className="position-toggle"
-                              aria-pressed={pressed}
-                              onClick={() => handleTogglePosition(pos)}
+                              content={POSITION_TOOLTIPS[pos] ?? pos}
+                              placement="top"
                             >
-                              {pressed && <CheckIcon size={14} />}
-                              {pos}
-                            </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="position-toggle"
+                                aria-pressed={pressed}
+                                onClick={() => handleTogglePosition(pos)}
+                              >
+                                {pressed && <CheckIcon size={14} />}
+                                {pos}
+                              </Button>
+                            </Tooltip>
                           )
                         })}
                       </div>
@@ -991,17 +1027,23 @@ export function Perfil() {
                   aria-disabled="true"
                 >
                   {LANGUAGE_OPTIONS.map((option) => (
-                    <button
+                    <Tooltip
                       key={option.code}
-                      type="button"
-                      disabled
-                      aria-disabled="true"
-                      data-initial={option.code === 'pt' ? 'true' : undefined}
-                      className="appearance-segmented__option"
+                      content={option.tooltip}
+                      placement="top"
+                      wrapperClassName="appearance-segmented__tooltip-wrap"
                     >
-                      <LanguageFlagIcon code={option.code} />
-                      <span>{option.label}</span>
-                    </button>
+                      <button
+                        type="button"
+                        disabled
+                        aria-disabled="true"
+                        data-initial={option.code === 'pt' ? 'true' : undefined}
+                        className="appearance-segmented__option"
+                      >
+                        <LanguageFlagIcon code={option.code} />
+                        <span>{option.label}</span>
+                      </button>
+                    </Tooltip>
                   ))}
                 </div>
               </div>
@@ -1018,17 +1060,18 @@ export function Perfil() {
                 </div>
                 <div className="appearance-segmented" role="radiogroup" aria-label="Tema">
                   {THEME_OPTIONS.map((option) => (
-                    <button
-                      key={option.value}
-                      type="button"
-                      role="radio"
-                      aria-checked={preferences.themeMode === option.value}
-                      className="appearance-segmented__option"
-                      onClick={() => handleThemeModeChange(option.value)}
-                    >
-                      <ThemeModeIcon mode={option.value} size={16} strokeWidth={1.75} />
-                      <span>{option.label}</span>
-                    </button>
+                    <Tooltip key={option.value} content={option.tooltip} placement="top">
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={preferences.themeMode === option.value}
+                        className="appearance-segmented__option"
+                        onClick={() => handleThemeModeChange(option.value)}
+                      >
+                        <ThemeModeIcon mode={option.value} size={16} strokeWidth={1.75} />
+                        <span>{option.label}</span>
+                      </button>
+                    </Tooltip>
                   ))}
                 </div>
               </div>
@@ -1049,23 +1092,27 @@ export function Perfil() {
                   aria-label="Tamanho do texto"
                 >
                   {TEXT_SIZE_OPTIONS.map((option) => (
-                    <button
+                    <Tooltip
                       key={option.value}
-                      type="button"
-                      role="radio"
-                      aria-checked={preferences.textSize === option.value}
-                      aria-label={`Tamanho do texto: ${option.label}`}
-                      title={option.label}
-                      className="appearance-segmented__option"
-                      onClick={() => handleTextSizeChange(option.value)}
+                      content={`Tamanho do texto: ${option.label}`}
+                      placement="top"
                     >
-                      <span
-                        aria-hidden="true"
-                        className={`appearance-text-size__glyph ${option.glyphClass}`}
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={preferences.textSize === option.value}
+                        aria-label={`Tamanho do texto: ${option.label}`}
+                        className="appearance-segmented__option"
+                        onClick={() => handleTextSizeChange(option.value)}
                       >
-                        A
-                      </span>
-                    </button>
+                        <span
+                          aria-hidden="true"
+                          className={`appearance-text-size__glyph ${option.glyphClass}`}
+                        >
+                          A
+                        </span>
+                      </button>
+                    </Tooltip>
                   ))}
                 </div>
               </div>
@@ -1090,21 +1137,27 @@ export function Perfil() {
                   aria-disabled="true"
                 >
                   {LANGUAGE_REGISTER_OPTIONS.map((option) => (
-                    <button
+                    <Tooltip
                       key={option.id}
-                      type="button"
-                      disabled
-                      aria-disabled="true"
-                      data-initial={option.id === 'classica' ? 'true' : undefined}
-                      className="appearance-segmented__option"
+                      content={option.tooltip}
+                      placement="top"
+                      wrapperClassName="appearance-segmented__tooltip-wrap"
                     >
-                      {option.id === 'classica' ? (
-                        <BookOpenIcon size={16} strokeWidth={1.75} />
-                      ) : (
-                        <MessageCircleIcon size={16} strokeWidth={1.75} />
-                      )}
-                      <span>{option.label}</span>
-                    </button>
+                      <button
+                        type="button"
+                        disabled
+                        aria-disabled="true"
+                        data-initial={option.id === 'classica' ? 'true' : undefined}
+                        className="appearance-segmented__option"
+                      >
+                        {option.id === 'classica' ? (
+                          <BookOpenIcon size={16} strokeWidth={1.75} />
+                        ) : (
+                          <MessageCircleIcon size={16} strokeWidth={1.75} />
+                        )}
+                        <span>{option.label}</span>
+                      </button>
+                    </Tooltip>
                   ))}
                 </div>
               </div>
@@ -1123,13 +1176,15 @@ export function Perfil() {
                   <Field>
                     <FieldLabel htmlFor="club-primary-hex">Cor Primária</FieldLabel>
                     <div className="color-picker-field__row">
-                      <input
-                        type="color"
-                        className="color-picker-swatch"
-                        aria-label="Selecionar Cor Primária"
-                        value={previewPrimary}
-                        onChange={(event) => handlePrimaryPickerChange(event.target.value)}
-                      />
+                      <Tooltip content="Escolher cor primária" placement="top">
+                        <input
+                          type="color"
+                          className="color-picker-swatch"
+                          aria-label="Selecionar Cor Primária"
+                          value={previewPrimary}
+                          onChange={(event) => handlePrimaryPickerChange(event.target.value)}
+                        />
+                      </Tooltip>
                       <Input
                         id="club-primary-hex"
                         aria-label="Cor Primária HEX"
@@ -1149,13 +1204,15 @@ export function Perfil() {
                   <Field>
                     <FieldLabel htmlFor="club-secondary-hex">Cor Secundária</FieldLabel>
                     <div className="color-picker-field__row">
-                      <input
-                        type="color"
-                        className="color-picker-swatch"
-                        aria-label="Selecionar Cor Secundária"
-                        value={previewSecondary}
-                        onChange={(event) => handleSecondaryPickerChange(event.target.value)}
-                      />
+                      <Tooltip content="Escolher cor secundária" placement="top">
+                        <input
+                          type="color"
+                          className="color-picker-swatch"
+                          aria-label="Selecionar Cor Secundária"
+                          value={previewSecondary}
+                          onChange={(event) => handleSecondaryPickerChange(event.target.value)}
+                        />
+                      </Tooltip>
                       <Input
                         id="club-secondary-hex"
                         aria-label="Cor Secundária HEX"

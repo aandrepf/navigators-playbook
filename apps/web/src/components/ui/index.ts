@@ -32,6 +32,7 @@ export {
 } from './primitives/alert'
 export { Spinner, type SpinnerProps } from './primitives/spinner'
 export { Skeleton, type SkeletonProps } from './primitives/skeleton'
+export { Tooltip, type TooltipProps, type TooltipPlacement } from './primitives/tooltip'
 
 // Composed
 export {

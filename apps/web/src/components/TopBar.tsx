@@ -2,7 +2,7 @@ import { useLocation } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { CloseIcon, MenuIcon, NavigatorsMark } from './NavIcons'
 import { useProfileMenu } from './ProfileMenuContext'
-import { Avatar, Badge } from './ui'
+import { Avatar, Badge, Tooltip } from './ui'
 
 export function TopBar() {
   const { state } = useAuth()
@@ -29,23 +29,30 @@ export function TopBar() {
         )}
 
         {showProfileMenuToggle ? (
-          <button
-            type="button"
-            className="menu-toggle-btn"
-            aria-label={isOpen ? 'Fechar menu da conta' : 'Abrir menu da conta'}
-            aria-expanded={isOpen}
-            onClick={toggle}
+          <Tooltip
+            content={isOpen ? 'Fechar menu da conta' : 'Abrir menu da conta'}
+            placement="bottom"
           >
-            {isOpen ? <CloseIcon size={20} /> : <MenuIcon size={20} />}
-          </button>
+            <button
+              type="button"
+              className="menu-toggle-btn"
+              aria-label={isOpen ? 'Fechar menu da conta' : 'Abrir menu da conta'}
+              aria-expanded={isOpen}
+              onClick={toggle}
+            >
+              {isOpen ? <CloseIcon size={20} /> : <MenuIcon size={20} />}
+            </button>
+          </Tooltip>
         ) : (
           user && (
-            <Avatar
-              alt={user.name ?? user.email}
-              size="sm"
-              className="mobile-topbar__avatar"
-              aria-label={`Perfil de ${user.name ?? user.email}`}
-            />
+            <Tooltip content={`Perfil de ${user.name ?? user.email}`} placement="bottom">
+              <Avatar
+                alt={user.name ?? user.email}
+                size="sm"
+                className="mobile-topbar__avatar"
+                aria-label={`Perfil de ${user.name ?? user.email}`}
+              />
+            </Tooltip>
           )
         )}
       </div>

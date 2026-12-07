@@ -992,4 +992,50 @@ describe('Perfil', () => {
     expect(capturedPhone).toBe('+81 90 1234 5678')
     expect(phoneInput).toHaveValue('90 1234 5678')
   })
+
+  it('shows InvoiceXpress tooltips with arrow on positions, closed PhoneCountrySelect, Tamanho do texto and disabled Idioma', async () => {
+    const user = userEvent.setup()
+    renderWithAuth(<Perfil />, { route: '/perfil' })
+
+    // Posições em campo
+    const wrButton = await screen.findByRole('button', { name: 'WR' })
+    await user.hover(wrButton)
+    let tooltip = screen.getByRole('tooltip')
+    expect(tooltip).toHaveTextContent('WR — Wide Receiver')
+    expect(tooltip.querySelector('[data-slot="tooltip-arrow"]')).toBeInTheDocument()
+    await user.unhover(wrButton)
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+
+    // PhoneCountrySelect fechado mostra país selecionado e oculta ao abrir
+    const prefixSelect = screen.getByRole('combobox', { name: /prefixo do país/i })
+    await user.hover(prefixSelect)
+    tooltip = screen.getByRole('tooltip')
+    expect(tooltip).toHaveTextContent('Portugal (+351)')
+    expect(tooltip.querySelector('[data-slot="tooltip-arrow"]')).toBeInTheDocument()
+
+    await user.click(prefixSelect)
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+    await user.keyboard('{Escape}')
+
+    // Aparência: Tamanho do texto (sem atributo title) + Idioma desabilitado
+    await user.click(screen.getByRole('tab', { name: /aparência/i }))
+
+    const largeRadio = screen.getByRole('radio', { name: 'Tamanho do texto: Grande' })
+    expect(largeRadio).not.toHaveAttribute('title')
+    await user.hover(largeRadio)
+    tooltip = screen.getByRole('tooltip')
+    expect(tooltip).toHaveTextContent('Tamanho do texto: Grande')
+    expect(tooltip.querySelector('[data-slot="tooltip-arrow"]')).toBeInTheDocument()
+    await user.unhover(largeRadio)
+
+    const ptButton = screen.getByRole('button', { name: 'PT' })
+    const ptWrapper = ptButton.closest('.ui-tooltip-trigger')
+    expect(ptWrapper).toBeInTheDocument()
+    await user.hover(ptWrapper!)
+    tooltip = screen.getByRole('tooltip')
+    expect(tooltip).toHaveTextContent('Idioma: Português (Em breve)')
+    expect(tooltip.querySelector('[data-slot="tooltip-arrow"]')).toBeInTheDocument()
+    await user.unhover(ptWrapper!)
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+  })
 })
