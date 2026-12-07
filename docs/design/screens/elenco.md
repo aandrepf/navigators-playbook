@@ -183,44 +183,18 @@ Nos frames de Indisponível, erro de validação, erro de salvamento e salvando 
 - Falha de rede ou de servidor: permanece na rota, mostra `SaveAlert` e troca o primário para **Tentar novamente**, que reenvia o mesmo payload.
 - Sucesso: navega para `/elenco` e a lista anuncia a mudança em `aria-live="polite"`. Sem segundo modal.
 
-### PNGs
+### Referência no Figma
 
-Os arquivos em `docs/design/screens/exports/elenco-ajustar-status/` são o export anterior, com o cartão a `640px` e os botões dentro do cartão. A cota mensal de leitura do Figma MCP no plano Starter esgotou de novo antes de um PNG novo ficar completo. Nenhum arquivo desta pasta foi substituído neste ajuste. As medidas vigentes são as desta seção, não as desses PNGs.
+A única referência visual ativa da subpágina é o arquivo Figma **`Navs Playbook`** (`6Ix8cUX0Xaj2Q44w7A1YQC`, página `0:1`, Section **`Elenco — Alterar status`** `111:272`). Capturas de verificação ficam apenas no diretório de artefatos da sessão e não são versionadas em `docs/`.
 
-`@1x` no disco (defasado):
+Os 12 frames vigentes na Section `111:272`:
 
-Os 12 frames têm `@1x`:
-
-- `D6-padrao.png` `1440×960` (`111:273`)
-- `M6-padrao.png` `390×844` (`111:507`)
-- `D6-indisponivel.png` `1440×960` (`116:311`)
-- `M6-indisponivel.png` `390×909` (`116:376`)
-- `D6-lesionado.png` `1440×960` (`116:418`)
-- `M6-lesionado.png` `390×844` (`116:483`)
-- `D6-erro-validacao.png` `1440×960` (`116:525`)
-- `M6-erro-validacao.png` `390×945` (`116:590`)
-- `D6-erro-salvamento.png` `1440×960` (`116:632`)
-- `M6-erro-salvamento.png` `390×983` (`116:697`)
-- `D6-salvando.png` `1440×960` (`116:739`)
-- `M6-salvando.png` `390×909` (`116:804`)
-
-`@2x` neste diretório:
-
-- `D6-padrao@2x.png` `2880×1920` (`111:273`)
-- `M6-padrao@2x.png` `780×1688` (`111:507`)
-- `D6-indisponivel@2x.png` `2880×1920` (`116:311`)
-- `M6-indisponivel@2x.png` `780×1818` (`116:376`)
-- `D6-lesionado@2x.png` `2880×1920` (`116:418`)
-- `M6-lesionado@2x.png` `780×1688` (`116:483`)
-- `M6-erro-validacao@2x.png` `780×1890` (`116:590`)
-
-Cinco frames ainda não têm PNG `@2x`. Os `@2x` que existem também mostram o layout anterior. No layout atual, um export em escala 2 teria:
-
-- `D6-erro-validacao` (`116:525`), `2880×1920`
-- `D6-erro-salvamento` (`116:632`), `2880×1920`
-- `D6-salvando` (`116:739`), `2880×1920`
-- `M6-erro-salvamento` (`116:697`), `780×1958`
-- `M6-salvando` (`116:804`), `780×1810`
+- `D6-padrao` (`1440×960`, `111:273`) e `M6-padrao` (`390×844`, `111:507`)
+- `D6-indisponivel` (`1440×960`, `116:311`) e `M6-indisponivel` (`390×905`, `116:376`)
+- `D6-lesionado` (`1440×960`, `116:418`) e `M6-lesionado` (`390×844`, `116:483`)
+- `D6-erro-validacao` (`1440×960`, `116:525`) e `M6-erro-validacao` (`390×941`, `116:590`)
+- `D6-erro-salvamento` (`1440×960`, `116:632`) e `M6-erro-salvamento` (`390×979`, `116:697`)
+- `D6-salvando` (`1440×960`, `116:739`) e `M6-salvando` (`390×905`, `116:804`)
 
 ---
 
