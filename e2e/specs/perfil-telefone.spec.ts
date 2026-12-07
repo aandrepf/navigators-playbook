@@ -89,12 +89,26 @@ async function captureEvidenceIfEnabled(
   })
 }
 
+async function expectVectorFlag(container: Locator, flagCode: string): Promise<void> {
+  const flagSlot = container.locator(`[data-slot="flag-icon"][data-flag="${flagCode}"]`)
+  await expect(flagSlot).toBeVisible()
+  await expect(flagSlot.locator('svg')).toBeVisible()
+}
+
 function parseRgb(color: string): [number, number, number] {
   const match = /rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)/.exec(color)
   if (!match) {
     throw new Error(`Cor RGB inesperada: ${color}`)
   }
   return [Number(match[1]), Number(match[2]), Number(match[3])]
+}
+
+function isTransparentColor(color: string): boolean {
+  if (color === 'transparent') {
+    return true
+  }
+  const rgbaMatch = /rgba\(\s*\d+,\s*\d+,\s*\d+,\s*([0-9.]+)\s*\)/.exec(color)
+  return Boolean(rgbaMatch && Number(rgbaMatch[1]) === 0)
 }
 
 function rgbLuminance255(color: string): number {
@@ -118,17 +132,35 @@ function wcagContrastRatio(bg: string, fg: string): number {
   return (lighter + 0.05) / (darker + 0.05)
 }
 
+async function getEffectiveStyles(locator: Locator): Promise<{ bg: string; fg: string }> {
+  return locator.evaluate((el) => {
+    const fg = getComputedStyle(el).color
+    let current: HTMLElement | null = el as HTMLElement
+    let bg = getComputedStyle(el).backgroundColor
+    while (current) {
+      const candidate = getComputedStyle(current).backgroundColor
+      const rgbaMatch = /rgba\(\s*\d+,\s*\d+,\s*\d+,\s*([0-9.]+)\s*\)/.exec(candidate)
+      const isTransparent =
+        candidate === 'transparent' || Boolean(rgbaMatch && Number(rgbaMatch[1]) === 0)
+      if (!isTransparent) {
+        bg = candidate
+        break
+      }
+      current = current.parentElement
+    }
+    return { bg, fg }
+  })
+}
+
 async function expectDarkControlContrast(
   locator: Locator,
   label: string,
   options: { requireDarkBg: boolean },
 ): Promise<void> {
   await expect(locator, `${label} deve estar visível`).toBeVisible()
-  const styles = await locator.evaluate((el) => {
-    const cs = getComputedStyle(el)
-    return { bg: cs.backgroundColor, fg: cs.color }
-  })
+  const styles = await getEffectiveStyles(locator)
 
+  expect(isTransparentColor(styles.bg), `${label} deve ter fundo efetivo resolvido`).toBe(false)
   expect(styles.bg, `${label} não pode ter fundo branco lavado no Dark Mode`).not.toBe(
     'rgb(255, 255, 255)',
   )
@@ -170,10 +202,7 @@ async function expectHorizontalSingleRow(
   expect(inputBox!.x + inputBox!.width).toBeLessThanOrEqual(saveBox!.x + 1)
 }
 
-async function expectMobileStackedLayout(
-  page: Page,
-  expectedWidth: number,
-): Promise<void> {
+async function expectMobileStackedLayout(page: Page, expectedWidth: number): Promise<void> {
   const row = page.locator('.profile-phone-row')
   const prefixTrigger = page.locator('#profile-phone-prefix')
   const phoneInput = page.locator('#profile-phone-number')
@@ -212,7 +241,7 @@ async function expectMobileStackedLayout(
 }
 
 test.describe('Campo Telefone em Meu Perfil', () => {
-  test('Head Coach (Staff) seleciona país com bandeira SVG, salva e persiste no Postgres', async ({
+  test('Head Coach (Staff) abre lista completa (> 200 países) com busca, seleciona Brasil, salva e persiste no Postgres', async ({
     page,
     headCoach,
   }, testInfo) => {
@@ -236,7 +265,7 @@ test.describe('Campo Telefone em Meu Perfil', () => {
       await expect(phoneLabel).toHaveText('Telefone')
       await expect(prefixTrigger).toBeVisible()
       await expect(prefixTrigger).toContainText('+351')
-      await expect(prefixTrigger.locator('svg[data-slot="flag-icon"][data-flag="pt"]')).toBeVisible()
+      await expectVectorFlag(prefixTrigger, 'pt')
       await expect(phoneInput).toHaveValue('')
       await expect(saveButton).toBeVisible()
 
@@ -249,17 +278,29 @@ test.describe('Campo Telefone em Meu Perfil', () => {
         'web-perfil-phone-staff-desktop-light.png',
       )
 
-      // Abre dropdown de prefixos e valida múltiplos países com SVG (sem emojis de bandeira)
+      // Abre dropdown buscável: > 200 países, Portugal em primeiro e busca auto-focada
       await prefixTrigger.click()
       await expect(prefixTrigger).toHaveAttribute('aria-expanded', 'true')
 
+      const menu = page.locator('.phone-country-select__menu')
+      const searchInput = page.locator('input[aria-label="Buscar país ou prefixo"]')
       const listbox = page.locator('#profile-phone-prefix-listbox')
+      await expect(menu).toBeVisible()
+      await expect(searchInput).toBeVisible()
+      await expect(searchInput).toBeFocused()
       await expect(listbox).toBeVisible()
 
       const options = listbox.getByRole('option')
       const optionCount = await options.count()
-      expect(optionCount).toBeGreaterThanOrEqual(10)
-      expect(await listbox.locator('svg[data-slot="flag-icon"]').count()).toBe(optionCount)
+      expect(optionCount).toBeGreaterThan(200)
+      expect(await listbox.locator('[data-slot="flag-icon"] svg').count()).toBe(optionCount)
+
+      // Portugal (+351) em primeiro lugar
+      const firstOption = options.first()
+      await expect(firstOption).toHaveAttribute('data-value', 'PT')
+      await expect(firstOption).toContainText('Portugal')
+      await expect(firstOption).toContainText('+351')
+      await expectVectorFlag(firstOption, 'pt')
 
       const listboxText = (await listbox.textContent()) ?? ''
       expect(FLAG_EMOJI_RE.test(listboxText), 'dropdown não deve usar emojis de bandeira').toBe(
@@ -273,21 +314,24 @@ test.describe('Campo Telefone em Meu Perfil', () => {
         'web-perfil-phone-dropdown-light.png',
       )
 
-      // Seleciona Brasil (+55, bandeira br)
-      const brazilOption = options.filter({ hasText: 'Brasil' })
+      // Busca por prefixo "+55" e seleciona Brasil ([data-value="BR"])
+      await searchInput.fill('+55')
+      const brazilOption = listbox.locator('[role="option"][data-value="BR"]')
+      await expect(brazilOption).toBeVisible()
+      await expect(brazilOption).toContainText('Brasil')
       await expect(brazilOption).toContainText('+55')
-      await expect(brazilOption.locator('svg[data-slot="flag-icon"][data-flag="br"]')).toBeVisible()
+      await expectVectorFlag(brazilOption, 'br')
       await brazilOption.click()
 
       await expect(listbox).toHaveCount(0)
       await expect(prefixTrigger).toContainText('+55')
-      await expect(prefixTrigger.locator('svg[data-slot="flag-icon"][data-flag="br"]')).toBeVisible()
+      await expectVectorFlag(prefixTrigger, 'br')
 
       // Preenche número e salva
       await phoneInput.fill('11 98765-4321')
       await saveButton.click()
 
-      const statusAlert = page.locator('[data-slot="alert"][role="status"]')
+      const statusAlert = page.locator('.profile-phone-field [data-slot="alert"][role="status"]')
       await expect(statusAlert).toBeVisible()
       await expect(statusAlert).toContainText('Contacto telefónico salvo com sucesso.')
 
@@ -295,13 +339,87 @@ test.describe('Campo Telefone em Meu Perfil', () => {
       await page.reload()
       await expect(page.getByRole('heading', { name: 'Meu Perfil', exact: true })).toBeVisible()
       await expect(prefixTrigger).toContainText('+55')
-      await expect(prefixTrigger.locator('svg[data-slot="flag-icon"][data-flag="br"]')).toBeVisible()
+      await expectVectorFlag(prefixTrigger, 'br')
       await expect(phoneInput).toHaveValue('11 98765-4321')
       expect(await getPhoneViaApi(headCoach)).toBe('+55 11 98765-4321')
     } finally {
       await setPhoneViaApi(headCoach, null)
       await releaseHeadCoachPhoneLock()
     }
+  })
+
+  test('Busca sem acentos ("japao"), por prefixo ("+81"), estado vazio e persistência no Postgres', async ({
+    page,
+    jogador,
+  }) => {
+    await openAs(page, jogador, '/perfil')
+    await expect(page.getByRole('heading', { name: 'Meu Perfil', exact: true })).toBeVisible()
+
+    const prefixTrigger = page.locator('#profile-phone-prefix')
+    const phoneInput = page.locator('#profile-phone-number')
+    const saveButton = page.getByRole('button', {
+      name: 'Salvar contacto telefónico',
+      exact: true,
+    })
+
+    await prefixTrigger.click()
+    const searchInput = page.locator('input[aria-label="Buscar país ou prefixo"]')
+    const listbox = page.locator('#profile-phone-prefix-listbox')
+    await expect(searchInput).toBeFocused()
+    expect(await listbox.getByRole('option').count()).toBeGreaterThan(200)
+    await expect(listbox.getByRole('option').first()).toHaveAttribute('data-value', 'PT')
+
+    // 1. Estado vazio na busca
+    await searchInput.fill('xyz-inexistente')
+    await expect(listbox.getByRole('option')).toHaveCount(0)
+    await expect(listbox.locator('.phone-country-select__empty')).toHaveText(
+      'Nenhum país encontrado',
+    )
+
+    // 2. Busca por prefixo "+81"
+    await searchInput.fill('+81')
+    const japanOption = listbox.locator('[role="option"][data-value="JP"]')
+    await expect(japanOption).toBeVisible()
+    await expect(japanOption).toContainText('Japão')
+    await expect(japanOption).toContainText('+81')
+
+    // 3. Busca sem acentos "japao" filtra para Japão (+81) com bandeira jp
+    await searchInput.fill('japao')
+    await expect(listbox.getByRole('option')).toHaveCount(1)
+    await expect(japanOption).toBeVisible()
+    await expect(japanOption).toContainText('Japão')
+    await expect(japanOption).toContainText('+81')
+    await expectVectorFlag(japanOption, 'jp')
+    await japanOption.click()
+
+    await expect(listbox).toHaveCount(0)
+    await expect(prefixTrigger).toContainText('+81')
+    await expectVectorFlag(prefixTrigger, 'jp')
+
+    // 4. Salvar "90 1234 5678", recarregar e confirmar persistência real no Postgres
+    await phoneInput.fill('90 1234 5678')
+    await saveButton.click()
+
+    const statusAlert = page.locator('.profile-phone-field [data-slot="alert"][role="status"]')
+    await expect(statusAlert).toBeVisible()
+    await expect(statusAlert).toContainText('Contacto telefónico salvo com sucesso.')
+
+    await page.reload()
+    await expect(page.getByRole('heading', { name: 'Meu Perfil', exact: true })).toBeVisible()
+    await expect(prefixTrigger).toContainText('+81')
+    await expectVectorFlag(prefixTrigger, 'jp')
+    await expect(phoneInput).toHaveValue('90 1234 5678')
+    expect(await getPhoneViaApi(jogador)).toBe('+81 90 1234 5678')
+
+    // 5. Restaura estado limpo ao final
+    await phoneInput.fill('')
+    await saveButton.click()
+    await expect(statusAlert).toContainText('Contacto telefónico removido.')
+    await page.reload()
+    await expect(phoneInput).toHaveValue('')
+    await expect(prefixTrigger).toContainText('+351')
+    await expectVectorFlag(prefixTrigger, 'pt')
+    expect(await getPhoneViaApi(jogador)).toBeNull()
   })
 
   test('Jogador valida erros de entrada, salva número português, persiste e remove telefone', async ({
@@ -320,7 +438,7 @@ test.describe('Campo Telefone em Meu Perfil', () => {
 
     // Estado inicial: +351 com bandeira PT e input vazio
     await expect(prefixTrigger).toContainText('+351')
-    await expect(prefixTrigger.locator('svg[data-slot="flag-icon"][data-flag="pt"]')).toBeVisible()
+    await expectVectorFlag(prefixTrigger, 'pt')
     await expect(phoneInput).toHaveValue('')
 
     // 1. Campo vazio (sem telefone salvo) exibe Alert de erro e não persiste
@@ -354,7 +472,7 @@ test.describe('Campo Telefone em Meu Perfil', () => {
     await page.reload()
     await expect(page.getByRole('heading', { name: 'Meu Perfil', exact: true })).toBeVisible()
     await expect(prefixTrigger).toContainText('+351')
-    await expect(prefixTrigger.locator('svg[data-slot="flag-icon"][data-flag="pt"]')).toBeVisible()
+    await expectVectorFlag(prefixTrigger, 'pt')
     await expect(phoneInput).toHaveValue('912 345 678')
     expect(await getPhoneViaApi(jogador)).toBe('+351 912 345 678')
 
@@ -368,11 +486,11 @@ test.describe('Campo Telefone em Meu Perfil', () => {
     await expect(page.getByRole('heading', { name: 'Meu Perfil', exact: true })).toBeVisible()
     await expect(phoneInput).toHaveValue('')
     await expect(prefixTrigger).toContainText('+351')
-    await expect(prefixTrigger.locator('svg[data-slot="flag-icon"][data-flag="pt"]')).toBeVisible()
+    await expectVectorFlag(prefixTrigger, 'pt')
     expect(await getPhoneViaApi(jogador)).toBeNull()
   })
 
-  test('Dark Mode, Mobile (390×844 e 320px) e Extra grande (19px) mantêm contraste e zero overflow', async ({
+  test('Dark Mode (menu e campo de busca), Mobile (390×844 e 320px) e Extra grande (19px) mantêm contraste e zero overflow', async ({
     page,
     jogador,
   }, testInfo) => {
@@ -388,6 +506,7 @@ test.describe('Campo Telefone em Meu Perfil', () => {
     const saveButton = page.locator('.profile-phone-save-btn')
 
     await expect(prefixTrigger).toContainText('+351')
+    await expectVectorFlag(prefixTrigger, 'pt')
     await expect(phoneInput).toHaveValue('912 345 678')
     await expectHorizontalSingleRow(prefixTrigger, phoneInput, saveButton)
 
@@ -412,26 +531,32 @@ test.describe('Campo Telefone em Meu Perfil', () => {
     await expectDarkControlContrast(phoneInput, '#profile-phone-number', { requireDarkBg: true })
     await expectDarkControlContrast(saveButton, '.profile-phone-save-btn', { requireDarkBg: false })
 
+    // Abre menu buscável no Dark Mode e valida .phone-country-select__menu e .phone-country-select__search
     await prefixTrigger.click()
+    const menu = page.locator('.phone-country-select__menu')
+    const searchWrap = page.locator('.phone-country-select__search-wrap')
+    const searchInput = page.locator('.phone-country-select__search')
     const listbox = page.locator('#profile-phone-prefix-listbox')
-    await expect(listbox).toBeVisible()
-    await expectDarkControlContrast(listbox, '#profile-phone-prefix-listbox', {
+
+    await expect(menu).toBeVisible()
+    await expect(searchInput).toBeFocused()
+    await expectDarkControlContrast(menu, '.phone-country-select__menu', { requireDarkBg: true })
+    await expectDarkControlContrast(searchWrap, '.phone-country-select__search-wrap', {
+      requireDarkBg: true,
+    })
+    await expectDarkControlContrast(searchInput, '.phone-country-select__search', {
       requireDarkBg: true,
     })
 
-    const firstOptionStyle = await listbox
-      .getByRole('option')
-      .first()
-      .evaluate((el) => {
-        const optionCs = getComputedStyle(el)
-        const menuCs = getComputedStyle(el.parentElement!)
-        return { bg: menuCs.backgroundColor, fg: optionCs.color }
-      })
-    expect(rgbLuminance255(firstOptionStyle.fg)).toBeGreaterThan(140)
-    expect(wcagContrastRatio(firstOptionStyle.bg, firstOptionStyle.fg)).toBeGreaterThanOrEqual(4.5)
+    // Verifica opção do listbox no Dark Mode (não selecionada + selecionada)
+    await expectDarkControlContrast(
+      listbox.locator('[role="option"][data-value="BR"]'),
+      'opção Brasil no Dark Mode',
+      { requireDarkBg: true },
+    )
 
     await page.keyboard.press('Escape')
-    await expect(listbox).toHaveCount(0)
+    await expect(menu).toHaveCount(0)
 
     // 2. Mobile 390×844 Light Mode: layout empilhado equivalente ao Figma M2
     await openProfileSection(page, 'aparencia')
