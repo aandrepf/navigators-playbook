@@ -948,4 +948,48 @@ describe('Perfil', () => {
     expect(prefixSelect.querySelector('[data-flag="es"]')).toBeInTheDocument()
     expect(phoneInput).toHaveValue('612 345 678')
   })
+
+  it('searches country by name without accents (japao -> Japão +81) and saves via PUT /me/phone', async () => {
+    const user = userEvent.setup()
+    let capturedPhone: string | null | undefined
+
+    server.use(
+      http.put('/me/phone', async ({ request }) => {
+        const body = (await request.json()) as { phone: string | null }
+        capturedPhone = body.phone
+        return HttpResponse.json({
+          user: {
+            ...mockUser,
+            phone: body.phone,
+          },
+        })
+      }),
+    )
+
+    renderWithAuth(<Perfil />, { route: '/perfil' })
+
+    const prefixSelect = await screen.findByRole('combobox', { name: /prefixo do país/i })
+    await user.click(prefixSelect)
+
+    const searchInput = screen.getByRole('searchbox', { name: /buscar país ou prefixo/i })
+    await user.type(searchInput, 'japao')
+    await user.click(screen.getByRole('option', { name: /japão \(\+81\)/i }))
+
+    expect(prefixSelect).toHaveTextContent('+81')
+    expect(prefixSelect.querySelector('[data-flag="jp"]')).toBeInTheDocument()
+
+    const phoneInput = screen.getByLabelText(/^telefone$/i)
+    await user.type(phoneInput, '90 1234 5678')
+    await user.click(screen.getByRole('button', { name: /salvar contacto telefónico/i }))
+
+    await waitFor(() => {
+      const status = screen.getByRole('status')
+      expect(status).toHaveAttribute('data-slot', 'alert')
+      expect(status).toHaveAttribute('data-variant', 'success')
+      expect(status).toHaveTextContent(/contacto telefónico salvo com sucesso\./i)
+    })
+
+    expect(capturedPhone).toBe('+81 90 1234 5678')
+    expect(phoneInput).toHaveValue('90 1234 5678')
+  })
 })
