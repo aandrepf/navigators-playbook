@@ -205,3 +205,22 @@ Extraído ao vivo de `/settings/preferences` do InvoiceXpress (`ref-invoicexpres
 | **`Normal`** *(padrão)* | `1057:979` | *(ausente / `normal`)* | `17.25px` (`1.000×`) | **`16px`** (`100%`) | `13px` (`0.8125rem` / IX `text-xs` `12px`) |
 | **`Grande`** | `1057:988` | `large` | `18.75px` (`1.087×`) | **`17.5px`** (`109.375%`) | `15px` (`0.9375rem` / IX `text-sm` `14px`) |
 | **`Extra grande`** | `1057:997` | `xlarge` | `20px` (`1.159×`) | **`19px`** (`118.75%`) | `18px` (`1.125rem` / IX `text-base` `16px`) |
+
+### 5.9. Componente `Tooltip` — Estilo InvoiceXpress (`COMPONENT_SET` `1063:1489`)
+
+Primitiva de overlay alinhada ao estilo real do InvoiceXpress (`/settings/preferences`), criada na Prateleira 6 (`19:608`) da Section `Componentes` (`19:280`) para paridade 1:1 com o `<Tooltip>` implementado em `apps/web` (`2610d36`):
+
+- **Tokens Light / Dark**:
+  - **Light Mode**: fundo `#404040` (`rgb(64, 64, 64)`), texto `#FFFFFF`, sem borda (`stroke: none`), `cornerRadius: 4px`.
+  - **Dark Mode**: fundo `#334155`, texto `#F8FAFC`, borda `1px solid rgba(255, 255, 255, 0.14)`.
+- **Geometria, Tipografia & Seta**:
+  - `padding: 8px 12px`, `maxWidth: 220px`, `clipsContent: false`.
+  - Sombra: `DROP_SHADOW` `0 2px 8px rgba(0, 0, 0, 0.15)`.
+  - Tipografia: `Oxygen Regular 12px`, `line-height: 18px`, alinhamento centralizado (`CENTER`).
+  - Seta / Caret: quadrado `8×8px` rotacionado `45°` no mesmo fill do fundo (`#404040` Light / `#334155` Dark), posicionado absolutamente (`ABSOLUTE`) e centralizado na borda voltada ao alvo (`top`/`bottom`/`left`/`right`).
+- **4 Variantes (`Tooltip` `1063:1489`)**:
+  - `Placement=Top` (`1063:1477`): `"Tamanho do texto: Grande"` (seta na borda inferior).
+  - `Placement=Bottom` (`1063:1480`): `"Abrir menu da conta"` (seta na borda superior).
+  - `Placement=Right` (`1063:1483`): `"Home"` (seta na borda esquerda — referência da sidebar colapsada).
+  - `Placement=Left` (`1063:1486`): `"WR — Aguardando validação"` (seta na borda direita).
+- **Superfícies de aplicação no app**: `Aparência` (opções de tema, idioma, tamanho do texto e registo), `DescribedBadge` (descritivo completo das pílulas de indisponibilidade), `Posições`, `PhoneCountrySelect`, sidebar desktop colapsada (`icon-only`), mobile `BottomNav` e `TopBar`.
