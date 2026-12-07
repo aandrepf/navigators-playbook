@@ -253,3 +253,21 @@ export async function findOrCreateUser(
 
   return { user, created: true };
 }
+
+/** Atualiza o número de telefone do usuário autenticado (ou limpa com `null`). */
+export async function updateUserPhone(
+  db: Queryable,
+  userId: string,
+  phone: string | null,
+): Promise<PublicUser> {
+  const result = await db.query<UserRow>(
+    `UPDATE "user"
+     SET phone = $1, updated_at = now()
+     WHERE id = $2
+     RETURNING id, team_id, email, name, phone, role, approval_state, is_admin`,
+    [phone, userId],
+  );
+  const row = result.rows[0];
+  if (!row) throw new HttpError(401, 'não autenticado');
+  return toPublicUser(db, row);
+}
