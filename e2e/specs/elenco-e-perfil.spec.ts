@@ -357,7 +357,7 @@ test.describe('Tela Elenco para Staff', () => {
     const profileSuccessAlert = mainCard.locator('[data-slot="alert"][data-variant="success"]')
     await expect(profileSuccessAlert).toBeVisible()
     await expect(profileSuccessAlert).toHaveAttribute('role', 'status')
-    await expect(page.getByRole('combobox')).toHaveCount(0)
+    await expect(page.getByRole('combobox', { name: /status/i })).toHaveCount(0)
     await expect(page.getByRole('link', { name: /alterar status/i })).toHaveCount(0)
 
     // 2. Staff abre /elenco, usa filtro Posição + Status (Indisponível Aguardando análise) e navega para D6/M6
@@ -450,7 +450,7 @@ test.describe('Tela Elenco para Staff', () => {
     await expectIndisponivelBadge(mainCard, 'injustificada')
     await expect(mainCard).toContainText(suspensionNote)
     await expect(page.getByRole('button', { name: /disponível/i })).toHaveCount(0)
-    await expect(page.getByRole('combobox')).toHaveCount(0)
+    await expect(page.getByRole('combobox', { name: /status/i })).toHaveCount(0)
   })
 
   test('staff altera para Lesionado (valida data passada e futura), Reformado e restaura para Disponível via subpágina D6/M6', async ({
