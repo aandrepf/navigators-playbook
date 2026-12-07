@@ -19,7 +19,7 @@ Vite + React + TypeScript app. This repository is worked on with Antigravity / O
 
 ## UX & Figma Workflow (Component-First)
 
-- **Single visual source of truth**: The **Figma `Navs Playbook`** file (`6Ix8cUX0Xaj2Q44w7A1YQC`) is the sole active visual prototype. Do **not** edit or maintain the frozen legacy HTML prototype under `docs/design/prototype/`.
+- **Single visual source of truth**: The **Figma `Navs Playbook`** file (`6Ix8cUX0Xaj2Q44w7A1YQC`) is the sole active visual reference. Verification captures/exports must live **only in the session artifact directory** — never commit PNGs or screenshots under `docs/`. Do **not** edit or maintain the frozen legacy HTML prototype under `docs/design/prototype/`.
 - **Component-First**: Before designing or modifying any UI screen in Figma, always create or update the required reusable `COMPONENT` / `COMPONENT_SET` masters inside the **`Componentes`** Section first, and then build/update the screen using component instances.
 
 ## Agent skills
