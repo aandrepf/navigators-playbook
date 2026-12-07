@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import type { PhoneCountryCode } from '../domain/phoneCountries'
 
 export type NavIconName = 'home' | 'evento' | 'playbook' | 'jogo' | 'elenco' | 'perfil'
 
@@ -485,61 +486,171 @@ export function MessageCircleIcon({
   )
 }
 
-export function LanguageFlagIcon({ code }: { code: 'pt' | 'en' | 'es' }) {
-  const clipId = useId()
-
-  if (code === 'pt') {
-    return (
-      <svg
-        width={18}
-        height={13}
-        viewBox="0 0 18 13"
-        aria-hidden="true"
-        data-slot="flag-icon"
-        data-flag="pt"
-        className="appearance-flag-icon"
-      >
-        <defs>
-          <clipPath id={clipId}>
-            <rect width="18" height="13" rx="2" />
-          </clipPath>
-        </defs>
-        <g clipPath={`url(#${clipId})`}>
+function renderFlagArtwork(code: PhoneCountryCode) {
+  switch (code) {
+    case 'PT':
+      return (
+        <>
           <rect width="18" height="13" fill="#DA291C" />
           <rect width="7.2" height="13" fill="#006600" />
           <circle cx="7.2" cy="6.5" r="2.6" fill="#FFCC00" />
-          <rect x="6.1" y="5.1" width="2.2" height="2.8" rx="0.6" fill="#FFFFFF" stroke="#DA291C" strokeWidth="0.6" />
-        </g>
-      </svg>
-    )
-  }
-
-  if (code === 'en') {
-    return (
-      <svg
-        width={18}
-        height={13}
-        viewBox="0 0 18 13"
-        aria-hidden="true"
-        data-slot="flag-icon"
-        data-flag="en"
-        className="appearance-flag-icon"
-      >
-        <defs>
-          <clipPath id={clipId}>
-            <rect width="18" height="13" rx="2" />
-          </clipPath>
-        </defs>
-        <g clipPath={`url(#${clipId})`}>
+          <rect
+            x="6.1"
+            y="5.1"
+            width="2.2"
+            height="2.8"
+            rx="0.6"
+            fill="#FFFFFF"
+            stroke="#DA291C"
+            strokeWidth="0.6"
+          />
+        </>
+      )
+    case 'BR':
+      return (
+        <>
+          <rect width="18" height="13" fill="#009C3B" />
+          <polygon points="9,1.8 15.8,6.5 9,11.2 2.2,6.5" fill="#FFDF00" />
+          <circle cx="9" cy="6.5" r="2.5" fill="#002776" />
+          <path d="M6.6 6.2c1.6-.6 3.3-.4 4.8.5" stroke="#FFFFFF" strokeWidth="0.7" fill="none" />
+        </>
+      )
+    case 'ES':
+      return (
+        <>
+          <rect width="18" height="13" fill="#AA151B" />
+          <rect y="3.25" width="18" height="6.5" fill="#F1BF00" />
+          <rect x="4" y="4.7" width="2" height="3.6" rx="0.5" fill="#AA151B" />
+        </>
+      )
+    case 'US':
+      return (
+        <>
+          <rect width="18" height="13" fill="#FFFFFF" />
+          <rect y="0" width="18" height="1.86" fill="#B22234" />
+          <rect y="3.72" width="18" height="1.86" fill="#B22234" />
+          <rect y="7.44" width="18" height="1.86" fill="#B22234" />
+          <rect y="11.14" width="18" height="1.86" fill="#B22234" />
+          <rect width="8.2" height="7" fill="#3C3B6E" />
+          <circle cx="2.2" cy="2" r="0.6" fill="#FFFFFF" />
+          <circle cx="4.4" cy="2" r="0.6" fill="#FFFFFF" />
+          <circle cx="6.6" cy="2" r="0.6" fill="#FFFFFF" />
+          <circle cx="3.3" cy="3.7" r="0.6" fill="#FFFFFF" />
+          <circle cx="5.5" cy="3.7" r="0.6" fill="#FFFFFF" />
+          <circle cx="2.2" cy="5.4" r="0.6" fill="#FFFFFF" />
+          <circle cx="4.4" cy="5.4" r="0.6" fill="#FFFFFF" />
+          <circle cx="6.6" cy="5.4" r="0.6" fill="#FFFFFF" />
+        </>
+      )
+    case 'GB':
+      return (
+        <>
           <rect width="18" height="13" fill="#012169" />
           <path d="M0 0L18 13M18 0L0 13" stroke="#FFFFFF" strokeWidth="2.4" />
           <path d="M0 0L18 13M18 0L0 13" stroke="#C8102E" strokeWidth="1.1" />
           <path d="M9 0V13M0 6.5H18" stroke="#FFFFFF" strokeWidth="3.6" />
           <path d="M9 0V13M0 6.5H18" stroke="#C8102E" strokeWidth="2" />
-        </g>
-      </svg>
-    )
+        </>
+      )
+    case 'FR':
+      return (
+        <>
+          <rect width="6" height="13" fill="#0055A4" />
+          <rect x="6" width="6" height="13" fill="#FFFFFF" />
+          <rect x="12" width="6" height="13" fill="#EF4135" />
+        </>
+      )
+    case 'DE':
+      return (
+        <>
+          <rect width="18" height="4.33" fill="#111827" />
+          <rect y="4.33" width="18" height="4.34" fill="#DD0000" />
+          <rect y="8.67" width="18" height="4.33" fill="#FFCE00" />
+        </>
+      )
+    case 'IT':
+      return (
+        <>
+          <rect width="6" height="13" fill="#009246" />
+          <rect x="6" width="6" height="13" fill="#FFFFFF" />
+          <rect x="12" width="6" height="13" fill="#CE2B37" />
+        </>
+      )
+    case 'AO':
+      return (
+        <>
+          <rect width="18" height="6.5" fill="#CC092F" />
+          <rect y="6.5" width="18" height="6.5" fill="#111827" />
+          <circle
+            cx="9"
+            cy="6.5"
+            r="2.4"
+            fill="none"
+            stroke="#FFCB00"
+            strokeWidth="1.1"
+            strokeDasharray="3.2 1.2"
+          />
+          <circle cx="9" cy="6.5" r="0.8" fill="#FFCB00" />
+        </>
+      )
+    case 'CV':
+      return (
+        <>
+          <rect width="18" height="13" fill="#003893" />
+          <rect y="6.2" width="18" height="3.1" fill="#FFFFFF" />
+          <rect y="7.1" width="18" height="1.3" fill="#CF2027" />
+          <circle
+            cx="6.8"
+            cy="7.75"
+            r="2.1"
+            fill="none"
+            stroke="#F7D116"
+            strokeWidth="0.9"
+            strokeDasharray="0.9 0.9"
+          />
+        </>
+      )
+    case 'MZ':
+      return (
+        <>
+          <rect width="18" height="4" fill="#007168" />
+          <rect y="4" width="18" height="0.8" fill="#FFFFFF" />
+          <rect y="4.8" width="18" height="3.4" fill="#111827" />
+          <rect y="8.2" width="18" height="0.8" fill="#FFFFFF" />
+          <rect y="9" width="18" height="4" fill="#FCE100" />
+          <polygon points="0,0 7.6,6.5 0,13" fill="#D21034" />
+          <circle cx="2.7" cy="6.5" r="1.4" fill="#FCE100" />
+        </>
+      )
+    case 'CH':
+      return (
+        <>
+          <rect width="18" height="13" fill="#D52B1E" />
+          <rect x="7.5" y="2.6" width="3" height="7.8" fill="#FFFFFF" />
+          <rect x="5.1" y="5" width="7.8" height="3" fill="#FFFFFF" />
+        </>
+      )
+    case 'NL':
+      return (
+        <>
+          <rect width="18" height="4.33" fill="#AE1C28" />
+          <rect y="4.33" width="18" height="4.34" fill="#FFFFFF" />
+          <rect y="8.67" width="18" height="4.33" fill="#21468B" />
+        </>
+      )
+    case 'IE':
+      return (
+        <>
+          <rect width="6" height="13" fill="#169B62" />
+          <rect x="6" width="6" height="13" fill="#FFFFFF" />
+          <rect x="12" width="6" height="13" fill="#FF883E" />
+        </>
+      )
   }
+}
+
+export function CountryFlagIcon({ code }: { code: PhoneCountryCode }) {
+  const clipId = useId()
 
   return (
     <svg
@@ -548,7 +659,7 @@ export function LanguageFlagIcon({ code }: { code: 'pt' | 'en' | 'es' }) {
       viewBox="0 0 18 13"
       aria-hidden="true"
       data-slot="flag-icon"
-      data-flag="es"
+      data-flag={code.toLowerCase()}
       className="appearance-flag-icon"
     >
       <defs>
@@ -557,10 +668,42 @@ export function LanguageFlagIcon({ code }: { code: 'pt' | 'en' | 'es' }) {
         </clipPath>
       </defs>
       <g clipPath={`url(#${clipId})`}>
-        <rect width="18" height="13" fill="#AA151B" />
-        <rect y="3.25" width="18" height="6.5" fill="#F1BF00" />
-        <rect x="4" y="4.7" width="2" height="3.6" rx="0.5" fill="#AA151B" />
+        {renderFlagArtwork(code)}
+        <rect
+          x="0.25"
+          y="0.25"
+          width="17.5"
+          height="12.5"
+          rx="1.75"
+          fill="none"
+          stroke="rgba(0, 0, 0, 0.12)"
+          strokeWidth="0.5"
+        />
       </g>
+    </svg>
+  )
+}
+
+export function LanguageFlagIcon({ code }: { code: 'pt' | 'en' | 'es' }) {
+  const clipId = useId()
+  const countryCode: PhoneCountryCode = code === 'en' ? 'GB' : code === 'es' ? 'ES' : 'PT'
+
+  return (
+    <svg
+      width={18}
+      height={13}
+      viewBox="0 0 18 13"
+      aria-hidden="true"
+      data-slot="flag-icon"
+      data-flag={code}
+      className="appearance-flag-icon"
+    >
+      <defs>
+        <clipPath id={clipId}>
+          <rect width="18" height="13" rx="2" />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#${clipId})`}>{renderFlagArtwork(countryCode)}</g>
     </svg>
   )
 }

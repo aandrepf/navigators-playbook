@@ -22,6 +22,7 @@ info:
     - `GET /staff/pending` exige admin ou `head_coach` ativo.
     - `GET /roster` e `PATCH /roster/{playerId}/status` exigem admin ou `staff` ativo.
     - `PUT /me/positions` e `PUT /me/unavailability` exigem sessão autenticada com papel `jogador`.
+    - `PUT /me/phone` exige apenas sessão autenticada (qualquer papel, incluindo jogador, staff ativo, staff pendente e admin).
 
     Valores de enum são snake_case; as *chaves* do JSON são camelCase.
 servers:
@@ -34,6 +35,8 @@ tags:
     description: Administração de staff (fila de aprovação)
   - name: Roster
     description: Elenco do time e posições do jogador
+  - name: Profile
+    description: Dados de perfil do usuário autenticado
   - name: Health
 paths:
   /health:
@@ -772,6 +775,48 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
+
+  /me/phone:
+    put:
+      tags: [Profile]
+      summary: Atualiza ou limpa o contacto telefónico do usuário autenticado
+      description: |
+        Permitido para qualquer usuário autenticado (`jogador` ou `staff`,
+        incluindo `head_coach`, coordenadores, admin e staff pendente).
+        Aceita número internacional no formato E.164 flexível (`+` seguido de
+        dígito `1-9` e dígitos, espaços, `-` ou `()`, entre 7 e 15 dígitos e
+        máximo de 30 caracteres), colapsando espaços consecutivos internos.
+        Enviar `null` ou string vazia/em branco limpa o telefone (`phone: null`).
+      operationId: updateMyPhone
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [phone]
+              properties:
+                phone:
+                  type: [string, 'null']
+                  maxLength: 30
+                  description: Número de telefone com prefixo internacional ou `null`/vazio para limpar.
+      responses:
+        '200':
+          description: Usuário atualizado com o novo telefone
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user]
+                properties:
+                  user: { $ref: '#/components/schemas/User' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
 components:
   securitySchemes:

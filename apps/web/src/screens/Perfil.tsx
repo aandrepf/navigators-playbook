@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import {
   DEFAULT_APPEARANCE,
@@ -10,6 +10,14 @@ import {
   type ThemeMode,
 } from '../hooks/useAppearance'
 import { ApiClientError, api, type PasskeyItem } from '../api/client'
+import {
+  PHONE_COUNTRIES,
+  composePhoneForSave,
+  detectCountryPrefixInput,
+  getPhoneCountry,
+  parseStoredPhone,
+  type PhoneCountryCode,
+} from '../domain/phoneCountries'
 import { formatReturnDate } from '../lib/formatDate'
 import { LoadingState } from '../components/LoadingState'
 import { ErrorState } from '../components/ErrorState'
@@ -20,6 +28,7 @@ import {
   BookOpenIcon,
   CheckIcon,
   ChevronRightIcon,
+  CountryFlagIcon,
   LanguageFlagIcon,
   MessageCircleIcon,
   NavigatorsMark,
@@ -48,7 +57,9 @@ import {
   FieldLabel,
   Input,
   SectionHeading,
+  Select,
   Textarea,
+  type SelectOption,
 } from '../components/ui'
 
 type ProfileSection = 'perfil' | 'aparencia' | 'passkeys' | 'sessao' | 'zona-de-perigo'
@@ -113,11 +124,57 @@ const SECTION_ARIA_LABELS: Record<ProfileSection, string> = {
 }
 
 export function Perfil() {
-  const { state, logout, updatePositions, reportUnavailability, refresh } = useAuth()
+  const { state, logout, updatePositions, updatePhone, reportUnavailability, refresh } = useAuth()
   const { preferences, updateAppearance } = useAppearance()
   const { isOpen: isMobileMenuOpen, menuState, setOpen: setMobileMenuOpen } = useProfileMenu()
 
   const [activeSection, setActiveSection] = useState<ProfileSection>('perfil')
+
+  // Telefone (null draft = acompanha user.phone atual)
+  const storedPhone = state.status === 'authenticated' ? (state.user.phone ?? null) : null
+  const parsedStoredPhone = useMemo(() => parseStoredPhone(storedPhone), [storedPhone])
+  const [phoneDraft, setPhoneDraft] = useState<{
+    sourcePhone: string | null
+    countryCode: PhoneCountryCode
+    nationalNumber: string
+  } | null>(null)
+  const [phoneSaving, setPhoneSaving] = useState(false)
+  const [phoneInvalid, setPhoneInvalid] = useState(false)
+  const [phoneFeedback, setPhoneFeedback] = useState<{
+    type: 'status' | 'alert'
+    text: string
+  } | null>(null)
+
+  const currentPhoneCountry =
+    phoneDraft && phoneDraft.sourcePhone === storedPhone
+      ? phoneDraft.countryCode
+      : parsedStoredPhone.countryCode
+  const currentPhoneNumber =
+    phoneDraft && phoneDraft.sourcePhone === storedPhone
+      ? phoneDraft.nationalNumber
+      : parsedStoredPhone.nationalNumber
+  const selectedPhoneCountry = getPhoneCountry(currentPhoneCountry)
+
+  const phoneCountryOptions = useMemo<SelectOption[]>(
+    () =>
+      PHONE_COUNTRIES.map((country) => ({
+        value: country.code,
+        label: (
+          <span className="profile-phone-option">
+            <CountryFlagIcon code={country.code} />
+            <span className="profile-phone-option__name">{country.name}</span>{' '}
+            <span className="profile-phone-option__dial">({country.dialCode})</span>
+          </span>
+        ),
+        triggerLabel: (
+          <span className="profile-phone-option profile-phone-option--trigger">
+            <CountryFlagIcon code={country.code} />
+            <span>{country.dialCode}</span>
+          </span>
+        ),
+      })),
+    [],
+  )
 
   // Indisponibilidade informada pelo jogador
   const [unavailabilityDialogOpen, setUnavailabilityDialogOpen] = useState(false)
@@ -186,6 +243,93 @@ export function Perfil() {
           target.scrollIntoView({ behavior: 'smooth', block: 'start' })
         }
       })
+    }
+  }
+
+  function handlePhoneCountryChange(nextCode: string) {
+    const validCountry = PHONE_COUNTRIES.find((country) => country.code === nextCode)?.code ?? 'PT'
+    setPhoneDraft({
+      sourcePhone: storedPhone,
+      countryCode: validCountry,
+      nationalNumber: currentPhoneNumber,
+    })
+    setPhoneInvalid(false)
+    setPhoneFeedback(null)
+  }
+
+  function handlePhoneNumberChange(rawValue: string) {
+    const detected = detectCountryPrefixInput(rawValue)
+    setPhoneDraft({
+      sourcePhone: storedPhone,
+      countryCode: detected ? detected.countryCode : currentPhoneCountry,
+      nationalNumber: detected ? detected.nationalNumber : rawValue,
+    })
+    setPhoneInvalid(false)
+    setPhoneFeedback(null)
+  }
+
+  async function handleSavePhone() {
+    const trimmed = currentPhoneNumber.trim()
+    if (!trimmed) {
+      if (!storedPhone) {
+        setPhoneInvalid(true)
+        setPhoneFeedback({
+          type: 'alert',
+          text: 'Informe um número de telefone válido antes de salvar.',
+        })
+        return
+      }
+
+      setPhoneSaving(true)
+      setPhoneInvalid(false)
+      setPhoneFeedback(null)
+      try {
+        await updatePhone(null)
+        setPhoneDraft(null)
+        setPhoneFeedback({
+          type: 'status',
+          text: 'Contacto telefónico removido.',
+        })
+      } catch (err) {
+        setPhoneInvalid(true)
+        setPhoneFeedback({
+          type: 'alert',
+          text: err instanceof Error ? err.message : 'Não foi possível remover o telefone.',
+        })
+      } finally {
+        setPhoneSaving(false)
+      }
+      return
+    }
+
+    const composed = composePhoneForSave(currentPhoneCountry, currentPhoneNumber)
+    if (composed.error || !composed.phone) {
+      setPhoneInvalid(true)
+      setPhoneFeedback({
+        type: 'alert',
+        text: composed.error ?? 'Informe um número de telefone válido.',
+      })
+      return
+    }
+
+    setPhoneSaving(true)
+    setPhoneInvalid(false)
+    setPhoneFeedback(null)
+    try {
+      await updatePhone(composed.phone)
+      setPhoneDraft(null)
+      setPhoneFeedback({
+        type: 'status',
+        text: 'Contacto telefónico salvo com sucesso.',
+      })
+    } catch (err) {
+      setPhoneInvalid(true)
+      setPhoneFeedback({
+        type: 'alert',
+        text: err instanceof Error ? err.message : 'Não foi possível salvar o telefone.',
+      })
+    } finally {
+      setPhoneSaving(false)
     }
   }
 
@@ -617,6 +761,48 @@ export function Perfil() {
                       <span>{user?.role === 'staff' ? 'Staff' : 'Jogador'}</span>
                       {subRolesLabel && <span>• {subRolesLabel}</span>}
                     </div>
+                  </div>
+
+                  <div className="profile-readonly-item profile-phone-field">
+                    <FieldLabel htmlFor="profile-phone-number">Telefone</FieldLabel>
+                    <div className="profile-phone-row">
+                      <Select
+                        id="profile-phone-prefix"
+                        aria-label="Prefixo do país"
+                        className="profile-phone-prefix-select"
+                        value={currentPhoneCountry}
+                        options={phoneCountryOptions}
+                        onValueChange={handlePhoneCountryChange}
+                      />
+                      <Input
+                        id="profile-phone-number"
+                        type="tel"
+                        inputMode="tel"
+                        autoComplete="tel-national"
+                        placeholder={selectedPhoneCountry.placeholder}
+                        value={currentPhoneNumber}
+                        error={phoneInvalid}
+                        onChange={(event) => handlePhoneNumberChange(event.target.value)}
+                      />
+                      <Button
+                        type="button"
+                        variant="default"
+                        className="profile-phone-save-btn"
+                        onClick={() => void handleSavePhone()}
+                        loading={phoneSaving}
+                        loadingLabel="Salvando..."
+                      >
+                        Salvar contacto telefónico
+                      </Button>
+                    </div>
+                    {phoneFeedback && (
+                      <Alert
+                        variant={phoneFeedback.type === 'alert' ? 'error' : 'success'}
+                        role={phoneFeedback.type === 'alert' ? 'alert' : 'status'}
+                      >
+                        {phoneFeedback.text}
+                      </Alert>
+                    )}
                   </div>
 
                   {user?.role === 'jogador' && (
