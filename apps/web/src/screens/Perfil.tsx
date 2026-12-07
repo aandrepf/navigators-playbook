@@ -11,10 +11,10 @@ import {
 } from '../hooks/useAppearance'
 import { ApiClientError, api, type PasskeyItem } from '../api/client'
 import {
-  PHONE_COUNTRIES,
   composePhoneForSave,
   detectCountryPrefixInput,
   getPhoneCountry,
+  isPhoneCountryCode,
   parseStoredPhone,
   type PhoneCountryCode,
 } from '../domain/phoneCountries'
@@ -24,11 +24,11 @@ import { ErrorState } from '../components/ErrorState'
 import { DescribedBadge } from '../components/DescribedBadge'
 import { RosterStatusBadge } from '../components/RosterStatusBadge'
 import { UnitBadge } from '../components/UnitBadge'
+import { PhoneCountrySelect } from '../components/PhoneCountrySelect'
 import {
   BookOpenIcon,
   CheckIcon,
   ChevronRightIcon,
-  CountryFlagIcon,
   LanguageFlagIcon,
   MessageCircleIcon,
   NavigatorsMark,
@@ -57,9 +57,7 @@ import {
   FieldLabel,
   Input,
   SectionHeading,
-  Select,
   Textarea,
-  type SelectOption,
 } from '../components/ui'
 
 type ProfileSection = 'perfil' | 'aparencia' | 'passkeys' | 'sessao' | 'zona-de-perigo'
@@ -155,27 +153,6 @@ export function Perfil() {
       : parsedStoredPhone.nationalNumber
   const selectedPhoneCountry = getPhoneCountry(currentPhoneCountry)
 
-  const phoneCountryOptions = useMemo<SelectOption[]>(
-    () =>
-      PHONE_COUNTRIES.map((country) => ({
-        value: country.code,
-        label: (
-          <span className="profile-phone-option">
-            <CountryFlagIcon code={country.code} />
-            <span className="profile-phone-option__name">{country.name}</span>{' '}
-            <span className="profile-phone-option__dial">({country.dialCode})</span>
-          </span>
-        ),
-        triggerLabel: (
-          <span className="profile-phone-option profile-phone-option--trigger">
-            <CountryFlagIcon code={country.code} />
-            <span>{country.dialCode}</span>
-          </span>
-        ),
-      })),
-    [],
-  )
-
   // Indisponibilidade informada pelo jogador
   const [unavailabilityDialogOpen, setUnavailabilityDialogOpen] = useState(false)
   const [unavailabilityDialogMode, setUnavailabilityDialogMode] = useState<'create' | 'update'>(
@@ -247,7 +224,7 @@ export function Perfil() {
   }
 
   function handlePhoneCountryChange(nextCode: string) {
-    const validCountry = PHONE_COUNTRIES.find((country) => country.code === nextCode)?.code ?? 'PT'
+    const validCountry = isPhoneCountryCode(nextCode) ? nextCode : 'PT'
     setPhoneDraft({
       sourcePhone: storedPhone,
       countryCode: validCountry,
@@ -766,13 +743,12 @@ export function Perfil() {
                   <div className="profile-readonly-item profile-phone-field">
                     <FieldLabel htmlFor="profile-phone-number">Telefone</FieldLabel>
                     <div className="profile-phone-row">
-                      <Select
+                      <PhoneCountrySelect
                         id="profile-phone-prefix"
                         aria-label="Prefixo do país"
                         className="profile-phone-prefix-select"
                         value={currentPhoneCountry}
-                        options={phoneCountryOptions}
-                        onValueChange={handlePhoneCountryChange}
+                        onChange={handlePhoneCountryChange}
                       />
                       <Input
                         id="profile-phone-number"
