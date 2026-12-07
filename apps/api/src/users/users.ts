@@ -5,6 +5,7 @@ import {
   type Role,
   type RosterStatus,
   type StaffSubrole,
+  type UnavailabilityType,
   unitForPosition,
 } from '../domain.js';
 import { HttpError } from '../errors.js';
@@ -101,13 +102,18 @@ export async function toPublicUser(db: Queryable, user: UserRow): Promise<Public
   let rosterStatus: RosterStatus | null = null;
   let rosterNote: string | null = null;
   let expectedReturnAt: string | null = null;
+  let unavailabilityType: UnavailabilityType | null = null;
+  let unavailabilityReason: string | null = null;
   if (user.role === 'jogador') {
     const player = await db.query<{
       roster_status: RosterStatus;
       note: string | null;
       expected_return_at: Date | string | null;
+      unavailability_type: UnavailabilityType | null;
+      unavailability_reason: string | null;
     }>(
-      `SELECT roster_status, note, expected_return_at
+      `SELECT roster_status, note, expected_return_at,
+              unavailability_type, unavailability_reason
        FROM player
        WHERE user_id = $1`,
       [user.id],
@@ -118,6 +124,8 @@ export async function toPublicUser(db: Queryable, user: UserRow): Promise<Public
     expectedReturnAt = playerRow?.expected_return_at
       ? new Date(playerRow.expected_return_at).toISOString()
       : null;
+    unavailabilityType = playerRow?.unavailability_type ?? null;
+    unavailabilityReason = playerRow?.unavailability_reason ?? null;
   }
 
   return {
@@ -138,6 +146,8 @@ export async function toPublicUser(db: Queryable, user: UserRow): Promise<Public
     rosterStatus,
     rosterNote,
     expectedReturnAt,
+    unavailabilityType,
+    unavailabilityReason,
   };
 }
 
@@ -236,8 +246,28 @@ export async function findOrCreateUser(
       rosterStatus: input.role === 'jogador' ? ('disponivel' as const) : null,
       rosterNote: null,
       expectedReturnAt: null,
+      unavailabilityType: null,
+      unavailabilityReason: null,
     };
   });
 
   return { user, created: true };
+}
+
+/** Atualiza o número de telefone do usuário autenticado (ou limpa com `null`). */
+export async function updateUserPhone(
+  db: Queryable,
+  userId: string,
+  phone: string | null,
+): Promise<PublicUser> {
+  const result = await db.query<UserRow>(
+    `UPDATE "user"
+     SET phone = $1, updated_at = now()
+     WHERE id = $2
+     RETURNING id, team_id, email, name, phone, role, approval_state, is_admin`,
+    [phone, userId],
+  );
+  const row = result.rows[0];
+  if (!row) throw new HttpError(401, 'não autenticado');
+  return toPublicUser(db, row);
 }

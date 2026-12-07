@@ -12,13 +12,17 @@ export interface AvatarProps extends React.HTMLAttributes<HTMLSpanElement> {
 }
 
 function getInitials(name: string) {
-  return name
-    .split(' ')
-    .map((part) => part[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join('')
-    .toUpperCase()
+  const trimmed = name.trim()
+  if (!trimmed) {
+    return '?'
+  }
+
+  const base = trimmed.includes('@') && !trimmed.includes(' ') ? trimmed.split('@')[0] : trimmed
+  const parts = base.split(/[\s._-]+/).filter(Boolean)
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase()
+  }
+  return base.slice(0, 2).toUpperCase()
 }
 
 export function Avatar({

@@ -18,6 +18,14 @@ describe('Avatar', () => {
     expect(img).toHaveClass('ui-avatar__image')
   })
 
+  it('uses the 36px default size unless a shell size is requested', () => {
+    const { rerender } = render(<Avatar alt="Rafael Costa" />)
+    expect(document.querySelector('[data-slot="avatar"]')).toHaveAttribute('data-size', 'default')
+
+    rerender(<Avatar alt="Rafael Costa" size="sm" />)
+    expect(document.querySelector('[data-slot="avatar"]')).toHaveAttribute('data-size', 'sm')
+  })
+
   it.each(['sm', 'default', 'lg'] as const)('applies size %s', (size) => {
     render(<Avatar alt="Rafael Costa" size={size} />)
     expect(document.querySelector('[data-slot="avatar"]')).toHaveAttribute('data-size', size)

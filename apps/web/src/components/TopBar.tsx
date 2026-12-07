@@ -2,7 +2,7 @@ import { useLocation } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { CloseIcon, MenuIcon, NavigatorsMark } from './NavIcons'
 import { useProfileMenu } from './ProfileMenuContext'
-import { Badge } from './ui'
+import { Avatar, Badge, Tooltip } from './ui'
 
 export function TopBar() {
   const { state } = useAuth()
@@ -13,10 +13,14 @@ export function TopBar() {
   const showProfileMenuToggle = location.pathname.startsWith('/perfil')
 
   return (
-    <header className="mobile-topbar" data-slot="mobile-topbar">
+    <header
+      className={showProfileMenuToggle ? 'mobile-topbar mobile-topbar--profile' : 'mobile-topbar'}
+      data-slot="mobile-topbar"
+      data-route-mode={showProfileMenuToggle ? 'profile' : 'operational'}
+    >
       <div className="mobile-topbar__brand">
-        <NavigatorsMark />
-        <h1 className="mobile-topbar__title">Navigators</h1>
+        <NavigatorsMark size={showProfileMenuToggle ? 'default' : 'sm'} />
+        <span className="mobile-topbar__title">Navigators</span>
       </div>
 
       <div className="mobile-topbar__actions">
@@ -24,16 +28,32 @@ export function TopBar() {
           <Badge variant="unavailable">Cadastro Pendente</Badge>
         )}
 
-        {showProfileMenuToggle && (
-          <button
-            type="button"
-            className="menu-toggle-btn"
-            aria-label={isOpen ? 'Fechar menu da conta' : 'Abrir menu da conta'}
-            aria-expanded={isOpen}
-            onClick={toggle}
+        {showProfileMenuToggle ? (
+          <Tooltip
+            content={isOpen ? 'Fechar menu da conta' : 'Abrir menu da conta'}
+            placement="bottom"
           >
-            {isOpen ? <CloseIcon size={20} /> : <MenuIcon size={20} />}
-          </button>
+            <button
+              type="button"
+              className="menu-toggle-btn"
+              aria-label={isOpen ? 'Fechar menu da conta' : 'Abrir menu da conta'}
+              aria-expanded={isOpen}
+              onClick={toggle}
+            >
+              {isOpen ? <CloseIcon size={20} /> : <MenuIcon size={20} />}
+            </button>
+          </Tooltip>
+        ) : (
+          user && (
+            <Tooltip content={`Perfil de ${user.name ?? user.email}`} placement="bottom">
+              <Avatar
+                alt={user.name ?? user.email}
+                size="sm"
+                className="mobile-topbar__avatar"
+                aria-label={`Perfil de ${user.name ?? user.email}`}
+              />
+            </Tooltip>
+          )
         )}
       </div>
     </header>

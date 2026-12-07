@@ -163,4 +163,26 @@ describe('Select', () => {
     expect(screen.getByRole('combobox')).toHaveAttribute('data-state', 'error')
     expect(screen.getByRole('combobox')).toHaveAttribute('aria-invalid', 'true')
   })
+
+  it('displays triggerLabel in the trigger when provided while keeping full label in listbox options', async () => {
+    const user = userEvent.setup()
+    render(
+      <Select
+        value="PT"
+        aria-label="Prefixo"
+        options={[
+          { value: 'PT', label: 'Portugal (+351)', triggerLabel: '+351' },
+          { value: 'BR', label: 'Brasil (+55)', triggerLabel: '+55' },
+        ]}
+      />,
+    )
+
+    const trigger = screen.getByRole('combobox', { name: 'Prefixo' })
+    expect(trigger).toHaveTextContent('+351')
+    expect(trigger).not.toHaveTextContent('Portugal')
+
+    await user.click(trigger)
+    expect(screen.getByRole('option', { name: 'Portugal (+351)' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'Brasil (+55)' })).toBeInTheDocument()
+  })
 })

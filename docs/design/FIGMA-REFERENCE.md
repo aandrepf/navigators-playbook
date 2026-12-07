@@ -127,3 +127,100 @@ Alinhados ao dropdown `"Opções"` usado dentro de `"Datas"` em Orçamentos no I
   - Semântica ARIA: trigger com `role="combobox"` (ou `<button aria-haspopup="listbox">`), `aria-expanded`, `aria-controls` e `aria-activedescendant`; lista com `role="listbox"` e opções com `role="option"` + `aria-selected="true|false"` + `aria-disabled="true"` quando desabilitada.
   - Teclado completo: `ArrowDown` / `ArrowUp` navegam entre opções habilitadas, `Home` / `End` saltam para a primeira/última opção, `Enter` / `Space` abrem ou confirmam a seleção, `Escape` fecha devolvendo o foco ao trigger.
   - Clique externo (`pointerdown` fora do container) fecha o popover; rotação do chevron `180°` em `100ms` respeitando `prefers-reduced-motion: reduce`.
+
+### 5.5. Textarea, Badges de Indisponibilidade e Diálogos do Card 05
+- **`Input/Textarea` (`71:194`)**: `min-height: 96px`, `border-radius: 12px`, padding `12px 16px`, `Oxygen Regular 14px` (`16px` no mobile), estados `Default` (`#FFFFFF` / `1px #D1D5DB`), `Focus` (`0 0 8px #C0C1C4`), `Error` (`1px #DC2626` + halo `0 0 8px rgba(220,38,38,0.25)`), `Disabled` (fill sólido `#E7EAEE` / `1px #E3E7EC` / `#6B7280` com `opacity: 1`).
+- **`Badge/RosterStatus` (`19:518` — 7 variantes)**: pílula no estilo InvoiceXpress, sem borda (`strokes: []`), `Oxygen Regular 16px`, `line-height: 24px`, texto escuro da mesma família do fundo, `padding: 4px 16px`, `radius: 16px`, altura `32px`, `clip content` desligado e sombra dupla `0 4px 6px -1px rgba(0, 0, 0, 0.10), 0 2px 4px -2px rgba(0, 0, 0, 0.10)`. Nas 3 subvariantes de indisponibilidade, o ícone Lucide (`16×16`, `stroke-width: 1.5`, cor do texto) é filho normal em Auto Layout horizontal (`gap: 6px`) à direita de `"Indisponível"`, **sem** sufixo textual na pílula (o descritivo completo fica no popover de hover):
+  - `Disponivel` (`19:510`, `108×32`): `Disponível`, fundo `#DCFCE7`, texto `#065F46` (sem ícone);
+  - `Indisponivel` (`19:512`, `119×32`): `Indisponível`, fundo `#FFF085`, texto `#92400E` (sem ícone);
+  - `Lesionado` (`19:514`, `107×32`): `Lesionado`, fundo `#FEE2E2`, texto `#B91C1C` (sem ícone);
+  - `Reformado` (`19:516`, `113×32`): `Reformado`, fundo `#E7EAEE`, texto `#4B5563` (sem ícone);
+  - `IndisponivelJustificada` (`71:179`, `141×32`): `Indisponível` + Lucide `circle-check` (`16×16`, `1.5px`, `#92400E`), fundo `#FFF085`, texto `#92400E`;
+  - `IndisponivelInjustificada` (`71:181`, `141×32`): `Indisponível` + Lucide `circle-x` (`16×16`, `1.5px`, `#9A3412`), fundo `#FFEDD5`, texto `#9A3412`;
+  - `IndisponivelPendente` (`71:183`, `141×32`): `Indisponível` + Lucide `clock` (`16×16`, `1.5px`, `#1E40AF`), fundo `#DBEAFE`, texto `#1E40AF`.
+- **`Badge/Unit` (`19:527` — 3 variantes)**: mesmo chrome (`Oxygen Regular 16/24`, `pad: 4px 16px`, `r: 16px`, `h: 32px`, sem borda, sombra dupla), rótulos em caixa alta: `Ofensiva` (`19:521`, `#E0F2FE` / `#0369A1`, `OFENSIVA`), `Defesa` (`19:523`, `#FEE2E2` / `#B91C1C`, `DEFESA`), `Special Teams` (`19:525`, `#F3E8FF` / `#7C3AED`, `SPECIAL TEAMS`).
+- **`Badge/PositionPill` (`19:534` — 2 variantes)**: mesmo chrome. `Status=Aprovada` (`19:530`, `59×32`): apenas a sigla (`WR`), fundo `#D3F8E4`, texto `#065F46`, sem ícone/glifo e sem `"— Aprovada"`. `Status=Pendente` (`19:532`, `75×32`): apenas a sigla (`CB`) + Lucide `clock` (`16×16`, `1.5px`, `#92400E`, `gap: 6px` em Auto Layout puro à direita), fundo `#FEF3C7`, texto `#92400E`. Instâncias vivas nas telas: `D2` (`690:679`/`690:682`), `M2` (`696:681`/`696:684`), `D1` (`624:668`) e `M4` (`688:678`).
+- **`Avatar` (`19:537`)**: circular `36×36`, `radius: 999`, fill `#E0ECFF`, iniciais `GS` em `#0F2D52`, mesma sombra dupla das badges e `clip content` desligado. Os avatares `32×32` do shell (`2:1258`, `2:1983`) preservam seu tamanho compacto.
+- **`Dialog/ReportUnavailability` (`71:234`)**: superfície `#FFFFFF` (`radius: 16px`, padding `24px`), `role="dialog"` / `aria-modal="true"`, alvos `>= 44×44px`. O aviso (`71:243`, dentro de `71:242`) diz `Seu status entrará como Indisponível` e, na linha seguinte, `para classificação do staff como Justificada ou Injustificada.` O relógio `996:705` (`clock-blue`, Lucide `clock`, `16×16`, traço `1.5`, `#1E40AF`) é filho do diálogo, absoluto, em `X=253` `Y=227`, logo depois de `Indisponível`. A frase de classificação permanece.
+- **Alterar status do elenco deixou de ser modal.** `Dialog/EditRosterStatus` (`71:198`) permanece na biblioteca e **não** é o destino do botão. O staff abre a subpágina `/elenco/ajustar-status/:jogadorId` (spec em `docs/design/screens/elenco.md`). O formulário é a instância de `Form/EditRosterStatus` (`111:232`) dentro da seção `Elenco — Alterar status` (`111:272`). `FormCard` (`139:651`) é o cartão branco (`#FFFFFF`, `radius: 16px`, padding `24px`, `gap: 16px`) e ocupa a largura útil inteira (`1124px` no desktop, `354px` no mobile) e a altura que sobra. `FormFooter` (`111:267`, Cancelar e Salvar) fica `16px` abaixo do cartão, fora do stroke. Voltar, cancelar e sucesso retornam a `/elenco`.
+
+### 5.6. Shell Compartilhado (`AppShell` — Auditoria `D1`–`D3` e `M1`–`M4`)
+
+Extraído ao vivo da sessão do Figma **`Navs Playbook`** (`6Ix8cUX0Xaj2Q44w7A1YQC`, página `0:1`) em `2026-12-03` (sem alterações no canvas), consolidando os tokens exatos do shell compartilhado entre todas as telas:
+
+- **Fundo da página (canvas)**: `#EEF1F4` (`opacity: 1`) em todos os frames (`D1`–`D3`, `M1`–`M4`).
+- **Sidebar Desktop (`D1` `2:1225`, `D2` `2:1404`, `D3` `26:370`) — Consistente nos 3 frames**:
+  - Container: `220×960`, fundo `#F5F7F9`, sem borda (`strokes: []`), sombra direita `2px 0 8px rgba(15, 23, 42, 0.07)`, `padding: 28px 18px`, `gap: 24px`, `justify-content: space-between`. *(Ao entrar em `/perfil`, colapsa para `~75px` conforme §5.3.)*
+  - `Brand` (`184×32`, `pad: 0 6px`, `gap: 10px`): `NavigatorsMark` `32×32`, `r: 9px`, `#0F2D52`, `"N"` `Oxygen Bold 16px #FFFFFF` + `"Navigators"` `Oxygen Bold 18px`, `ls: -1%`, `#0F2D52`.
+  - Grupos (`CAMPO`, `TIME` [exclusivo staff], `CONTA`): `GroupHeader` (`pad: 0 10px`, `gap: 6px`), rótulo `Oxygen Bold 11px`, `ls: 4%`, `#6B7280` + `Divider` `164×1px` `#E5E9EC`.
+  - `NavItem` (`184×44px`, `r: 13px`, `pad: 10px 14px`, `gap: 8px`): ícone Lucide `20×20` (`stroke-width: 1.5px`) + rótulo `Oxygen 14px`. Ativo: `#0F2D52` fill + `#FFFFFF Bold`; inativo: transparente + `#374151 Regular`.
+  - `UserFooter` (`184×52px`, `r: 13px`, `pad: 10px 12px`, `gap: 10px`, `SPACE_BETWEEN`): `Avatar` `32×32` `r: 99px` `#E0ECFF` + iniciais `12px Bold #0F2D52`, nome `13px Bold #111827`, papel `12px Regular #6B7280`.
+  - **Micro-divergência cross-frame**: `D1` (`2:1257`) exibe `ChevronIndicator` (`"▸"`, `2:2424`, `14px Bold #0F2D52`) no lado direito do `UserFooter`, enquanto `D2` (`2:1430`) e `D3` (`26:411`) omitem `"▸"` (usuário já está em Perfil). Prevalece exibir `"▸"` quando o footer aciona navegação/menu fora de `/perfil`.
+- **TopBar Mobile (`M4` `2:1978` vs `M1` `2:2671` / `M2` `2:2730` vs `M3` `26:522`) — Divergência cross-frame mapeada**:
+  - `M4` (Elenco, `2:1978`): `390×56px`, `#F5F7F9`, `pad: 12px 20px`, sem borda e sem sombra; esquerda `Brand` (`NavigatorsMark` `28×28 r=8` + `"Navigators"` `16px Bold -1%`); direita **`Avatar` (`32×32` `r=99` `#E0ECFF` / `#0F2D52`)**.
+  - `M1`/`M2` (Meu Perfil, `2:2671`/`2:2730`): `390×64px`, `#F5F7F9`, `pad: 14px 20px`, sem borda, sombra `0 2px 6px rgba(15, 23, 42, 0.08)`; esquerda `Brand` (`30×30` + `"Navigators"`); direita **`MenuToggleBtn (☰)` (`44×44`)** para abrir `M2-Menu`.
+  - `M3` (Aparência, `26:522`, instância de `Nav/MobileTopbar` `19:580`): `390×64px`, `#F5F7F9`, `pad: 10px 12px 10px 16px`, borda `1px #E5E7EB`, sem sombra; esquerda `NavigatorsMark` `30×30` + título contextual `"Aparência"`; direita **`MenuToggleBtn` (`44×44`)**.
+  - **Regra de precedência (`AppShell`)**: superfície `#F5F7F9` única (`56px` em `M4` ou `64px` unificado), mantendo **`Brand` + `Avatar` (`32×32`)** nas telas operacionais (`Home`, `Evento`, `Playbook`, `Jogo`, `Elenco` — padrão `M4`) e trocando o slot direito pelo **`MenuToggleBtn (☰)` (`44×44`)** exclusivamente nas sub-rotas de **`/perfil/*`** (`M1`/`M2`/`M3`) para acionar o drawer de conta `M2-Menu`.
+- **BottomNav Mobile (`M1` `19:111`, `M2` `19:137`, `M3` `26:593`, `M4` `2:2071`) — 100% consistente nos 4 frames**:
+  - Container: `390×64px` (`+ env(safe-area-inset-bottom)` no web), fundo `#F5F7F9`, sem borda, sombra superior `0 -2px 8px rgba(15, 23, 42, 0.07)`, `pad: 8px 10px 12px 10px`, `gap: 4px`.
+  - Abas (`NavTab`): **somente ícone (`0` textos visíveis)**, Lucide `24×24` (`stroke-width: 1.8px`), `h: 44px`, `r: 13px`, `pad: 8px 6px`, largura `71px` (Jogador, 5 abas) / `58px` (Staff, 6 abas). Ativa: `#0F2D52` fill + `#FFFFFF`; inativa: transparente + `#374151`. Nome acessível obrigatório via `aria-label` / `sr-only`.
+
+### 5.7. Componente `Alert` — Estilo InvoiceXpress (`COMPONENT_SET` `1053:900`)
+
+Extraído ao vivo do DOM e das variáveis CSS Tailwind v4 do InvoiceXpress em produção (`/settings/api-key` — referência visual em `ref-invoicexpress-alert.png`, classe ao vivo `bg-yellow-50 dark:bg-yellow-900/20 border-l-4 border-yellow-400 dark:border-yellow-600 p-4 rounded-lg` com `flex items-start`, ícone `mt-1 mr-3` e `<p class="text-sm text-yellow-800 dark:text-yellow-300">`) e criado na Prateleira 6 (`19:608`) da Section `Componentes` (`19:280`):
+
+- **Geometria e tipografia comuns às 4 variantes**:
+  - Container: largura padrão desktop `560px` (`w-full` responsivo no web, altura automática com quebra natural de texto, sem truncamento), `padding: 16px` (`p-4`), `border-radius: 8px` (`rounded-lg`), **faixa esquerda `4px solid`** (`border-l-4`, `strokeAlign: INSIDE`, `0px` em topo/direita/base), **sem `box-shadow`**, layout horizontal `align-items: flex-start`, `gap: 12px` (`mr-3`).
+  - Ícone: Lucide vetorial `16×16` (`stroke-width: 1.75`, `round` cap/join) dentro de wrapper `16×20` (`padding-top: 2px`) alinhado à 1ª linha de texto.
+  - Texto: coluna vertical `flex: 1` (`gap: 2px`), título `Oxygen Bold 14px / 20px` + descrição `Oxygen Regular 14px / 20px` (ambos na cor `800` da família semântica).
+
+| Variante (`Alert` `1053:900`) | Node ID | Origem dos tokens | Fundo (`50`) | Borda esquerda `4px` (`400`) | Ícone Lucide (`16×16`) & Cor | Texto (`800`) | Contraste (Texto / Ícone sobre fundo) |
+| :--- | :---: | :--- | :---: | :---: | :--- | :---: | :---: |
+| **`Variant=Info`** | `1053:865` | Derivada da escala `--color-blue-*` do InvoiceXpress | `#EFF6FF` (`blue-50`) | `#51A2FF` (`blue-400`) | `info` — `#155DFC` (`blue-600`) | `#193CB8` (`blue-800`) | `8.11:1` / `4.82:1` (WCAG AA/AAA) |
+| **`Variant=Warning`** | `1053:874` | DOM ao vivo `/settings/api-key` (`yellow-50`/`400`/`800`); ícone ajustado 1 degrau de `yellow-600` (`#D08700`, `2.84:1`) para `yellow-700` para garantir AA | `#FEFCE8` (`yellow-50`) | `#FDC700` (`yellow-400`) | `triangle-alert` — `#A65F00` (`yellow-700`) | `#894B00` (`yellow-800`) | `6.61:1` / `4.77:1` (WCAG AA) |
+| **`Variant=Error`** | `1053:883` | Derivada da escala `--color-red-*` do InvoiceXpress | `#FEF2F2` (`red-50`) | `#FF6467` (`red-400`) | `circle-x` — `#E7000B` (`red-600`) | `#9F0712` (`red-800`) | `7.64:1` / `4.36:1` (WCAG AA/AAA) |
+| **`Variant=Success`** | `1053:892` | Derivada da escala `--color-green-*` do InvoiceXpress (`green-700` no ícone para folga AA acima de `3.08:1` do `green-600`) | `#F0FDF4` (`green-50`) | `#05DF72` (`green-400`) | `circle-check` — `#008236` (`green-700`) | `#016630` (`green-800`) | `6.81:1` / `4.72:1` (WCAG AA) |
+
+- **Quando usar `Alert` (`1053:900`) vs. `Callout/OrientationBanner` (`19:619`)**:
+  - **`Alert`**: padrão oficial para avisos operacionais, validações, erros de salvamento (`role="alert"`), confirmações de sucesso (`role="status"`) e alertas de segurança/atenção em qualquer tela (`Info`, `Warning`, `Error`, `Success`).
+  - **`Callout/OrientationBanner` (`19:619`)**: mantido na biblioteca para notas fixas de orientação inline já instanciadas em fluxos de ajuda/onboarding (borda `1px` uniforme sem faixa lateral). Novos avisos semânticos devem usar `Alert`.
+
+### 5.8. Controles Segmentados de Aparência e Escala `Tamanho do texto` (Estilo InvoiceXpress Preferências)
+
+Extraído ao vivo de `/settings/preferences` do InvoiceXpress (`ref-invoicexpress-preferences.png`) e aplicado em `Control/ThemeSegmented` (`26:330`), `Control/TextSizeSegmented` (`1057:1006`), `Control/LanguageSegmented` (`1057:1010`), `Control/LanguageRegisterSegmented` (`1057:1032`), `Badge/ComingSoon` (`1057:1044`) e nas telas `D3` (`26:369`) e `M3` (`26:521`):
+
+- **Anatomia do Trilho Segmentado (`flex items-center gap-0.5 bg-surface-strong rounded-lg p-1 w-full`)**:
+  - **Trilho**: Light `#E7EAEE` (`--color-surface-strong`) / Dark `#2A3244`, `padding: 4px`, `gap: 2px`, `border-radius: 8px`, sem borda e sem sombra.
+  - **Opção ativa (`bg-surface text-content rounded-md`)**: Light `#FFFFFF` + texto/ícone `#111827` (`Oxygen Bold 14px`), elevação sutil `0 1px 2px rgba(15, 23, 42, 0.08)`; Dark `#15181E` + texto/ícone `#E8EAEE`. `border-radius: 6px`, `min-height: 44px` (alvo de toque WCAG no Navs Playbook; altura total do trilho `52px`), `flex: 1`.
+  - **Opção inativa (`text-content-muted hover:text-content`)**: transparente, Light `#6B7280` (hover `#111827`) / Dark `#868D9A` (hover `#E8EAEE`), `Oxygen Regular 14px`.
+  - **Estado `Disabled` / `"Em breve"`** (`Idioma` `1057:1010` e `Registo de linguagem` `1057:1032`): `opacity: 0.65` (`disabled:opacity-50` + `cursor: not-allowed`), pílula inicial neutra `#FFFFFF` a `72%` sem sombra, acompanhada da etiqueta discreta `Badge/ComingSoon` (`1057:1044`: `"Em breve"`, `Oxygen Bold 11px`, `pad: 3px 8px`, `r: 999px`, Light `#E7EAEE` / `#4B5563`, Dark `#2A3244` / `#B6BCC7`) ao lado do título da seção.
+  - **Card e Divisores**: card `#FFFFFF` (Dark `#222A38`), `r: 14px` desktop / `12px` mobile, `pad: 24px` desktop / `16px` mobile, divisores `1px` `#E3E7EC` (Light) / `#353C47` (Dark) entre as 6 seções. **Sem** botões de rodapé (`Guardar` / `Restaurar padrão`): toda escolha é aplicada e salva imediatamente neste aparelho.
+- **Escala exata de `Tamanho do texto` (`html[data-font-size]`)**:
+  - No InvoiceXpress em produção, o `html` base (`Normal`, sem atributo) usa `17.25px`, com regras explícitas `html[data-font-size="compact"] { font-size: 16px; }`, `html[data-font-size="large"] { font-size: 18.75px; }` e `html[data-font-size="xlarge"] { font-size: 20px; }` (razões `0.928×`, `1.000×`, `1.087×`, `1.159×`).
+  - No **Navs Playbook (`apps/web`)**, para preservar o layout atual em **`Normal = 16px` (`100%`)** sem quebrar o grid existente e manter exatamente a mesma progressão perceptiva do InvoiceXpress:
+
+| Nível (`Control/TextSizeSegmented` `1057:1006`) | Node ID | Atributo `html[data-font-size]` | InvoiceXpress ao vivo (`html`) | Navs Playbook (`apps/web` — `Normal = 16px`) | Tamanho do `"A"` no botão (Figma / CSS) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **`Compacto`** | `1057:970` | `compact` | `16px` (`0.928×`) | **`14.5px`** (`90.625%`) | `11px` (`0.6875rem` / IX `text-2xs` `10px`) |
+| **`Normal`** *(padrão)* | `1057:979` | *(ausente / `normal`)* | `17.25px` (`1.000×`) | **`16px`** (`100%`) | `13px` (`0.8125rem` / IX `text-xs` `12px`) |
+| **`Grande`** | `1057:988` | `large` | `18.75px` (`1.087×`) | **`17.5px`** (`109.375%`) | `15px` (`0.9375rem` / IX `text-sm` `14px`) |
+| **`Extra grande`** | `1057:997` | `xlarge` | `20px` (`1.159×`) | **`19px`** (`118.75%`) | `18px` (`1.125rem` / IX `text-base` `16px`) |
+
+### 5.9. Componente `Tooltip` — Estilo InvoiceXpress (`COMPONENT_SET` `1063:1489`)
+
+Primitiva de overlay alinhada ao estilo real do InvoiceXpress (`/settings/preferences`), criada na Prateleira 6 (`19:608`) da Section `Componentes` (`19:280`) para paridade 1:1 com o `<Tooltip>` implementado em `apps/web` (`2610d36`):
+
+- **Tokens Light / Dark**:
+  - **Light Mode**: fundo `#404040` (`rgb(64, 64, 64)`), texto `#FFFFFF`, sem borda (`stroke: none`), `cornerRadius: 4px`.
+  - **Dark Mode**: fundo `#334155`, texto `#F8FAFC`, borda `1px solid rgba(255, 255, 255, 0.14)`.
+- **Geometria, Tipografia & Seta**:
+  - `padding: 8px 12px`, `maxWidth: 220px`, `clipsContent: false`.
+  - Sombra: `DROP_SHADOW` `0 2px 8px rgba(0, 0, 0, 0.15)`.
+  - Tipografia: `Oxygen Regular 12px`, `line-height: 18px`, alinhamento centralizado (`CENTER`).
+  - Seta / Caret: quadrado `8×8px` rotacionado `45°` no mesmo fill do fundo (`#404040` Light / `#334155` Dark), posicionado absolutamente (`ABSOLUTE`) e centralizado na borda voltada ao alvo (`top`/`bottom`/`left`/`right`).
+- **4 Variantes (`Tooltip` `1063:1489`)**:
+  - `Placement=Top` (`1063:1477`): `"Tamanho do texto: Grande"` (seta na borda inferior).
+  - `Placement=Bottom` (`1063:1480`): `"Abrir menu da conta"` (seta na borda superior).
+  - `Placement=Right` (`1063:1483`): `"Home"` (seta na borda esquerda — referência da sidebar colapsada).
+  - `Placement=Left` (`1063:1486`): `"WR — Aguardando validação"` (seta na borda direita).
+- **Superfícies de aplicação no app**: `Aparência` (opções de tema, idioma, tamanho do texto e registo), `DescribedBadge` (descritivo completo das pílulas de indisponibilidade), `Posições`, `PhoneCountrySelect`, sidebar desktop colapsada (`icon-only`), mobile `BottomNav` e `TopBar`.

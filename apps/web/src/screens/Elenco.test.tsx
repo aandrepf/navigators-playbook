@@ -1,8 +1,9 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import { Elenco } from './Elenco'
+import { ROSTER_STATUS_ANNOUNCEMENT_KEY } from './rosterStatusEdit'
 import { renderWithAuth, server } from '../test/test-utils'
 import { delay, http, HttpResponse } from 'msw'
 import { mockPendingStaff, mockRosterPlayers, mockStaff, mockUser } from '../mocks/handlers'
@@ -29,16 +30,21 @@ describe('Elenco', () => {
       expect(screen.getByRole('heading', { name: /elenco/i })).toBeInTheDocument()
     })
 
-    expect(screen.getByRole('button', { name: /registrar jogador/i })).toBeInTheDocument()
-    expect(screen.getByLabelText(/buscar jogador/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/unidade/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/status do elenco/i)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /registrar jogador/i })).not.toBeInTheDocument()
+    expect(screen.queryByText(/lista completa do time/i)).not.toBeInTheDocument()
+    expect(screen.queryByText('Disponíveis')).not.toBeInTheDocument()
+    expect(screen.queryByText('Indisponíveis')).not.toBeInTheDocument()
+    expect(screen.queryByText('Lesionados')).not.toBeInTheDocument()
+    expect(screen.queryByText('Reformados')).not.toBeInTheDocument()
 
-    // Contadores de status
-    expect(screen.getByText('Disponíveis')).toBeInTheDocument()
-    expect(screen.getByText('Indisponíveis')).toBeInTheDocument()
-    expect(screen.getByText('Lesionados')).toBeInTheDocument()
-    expect(screen.getByText('Reformados')).toBeInTheDocument()
+    const search = screen.getByLabelText('Pesquisar por nome ou posição')
+    expect(search).toHaveAttribute('placeholder', 'Pesquisar por nome ou posição...')
+    expect(screen.getByLabelText('Unidade')).toBeInTheDocument()
+    expect(screen.getByLabelText('Posição')).toBeInTheDocument()
+    expect(screen.getByLabelText('Status do elenco')).toBeInTheDocument()
+    expect(screen.getByTestId('roster-total-mobile')).toHaveTextContent('5 jogadores')
+    expect(screen.getByTestId('roster-total-desktop')).toHaveTextContent('5 jogadores')
+    expect(screen.getByText('Total')).toBeInTheDocument()
 
     // Jogadores vindos do GET /roster
     expect(screen.getByText('Rafael Costa')).toBeInTheDocument()
@@ -46,10 +52,51 @@ describe('Elenco', () => {
     expect(screen.getByText('Lucas Mendes')).toBeInTheDocument()
     expect(screen.getByText('Bruno Ferreira')).toBeInTheDocument()
 
-    // Data de retorno formatada e observação
-    expect(screen.getByText(/15\/12\/2026/i)).toBeInTheDocument()
-    expect(screen.getByText(/entorse no tornozelo esquerdo/i)).toBeInTheDocument()
-    expect(screen.getByText(/viagem a trabalho até sexta-feira/i)).toBeInTheDocument()
+    // Data de retorno formatada e observação (formato Figma D1/M4)
+    expect(
+      screen.getByText('Retorno: 15/12/2026 • Entorse no tornozelo esquerdo em fisioterapia'),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Viagem a trabalho até sexta-feira')).toBeInTheDocument()
+    const rafaelRow = screen.getByText('Rafael Costa').closest('article')
+    expect(rafaelRow).toHaveAttribute('data-pending-positions', 'true')
+    expect(rafaelRow).toHaveAttribute('data-long-badge', 'false')
+    const rafaelPositions = rafaelRow?.querySelector('.roster-row__positions-value')
+    expect(rafaelPositions?.children[0]).toHaveTextContent(/^CB$/)
+    expect(rafaelPositions?.children[0]?.querySelector('[data-icon="clock"]')).toHaveAttribute(
+      'aria-label',
+      'Aguardando validação',
+    )
+    expect(rafaelPositions?.children[1]).toHaveTextContent(/^WR$/)
+    expect(rafaelPositions?.children[1]).toHaveClass('roster-row__positions-text')
+    expect(rafaelPositions?.children[1]?.closest('[data-slot="badge"]')).toBeNull()
+    expect(rafaelPositions?.querySelector('.position-pill--approved')).toBeNull()
+    expect(rafaelPositions?.children[0]).toHaveClass('position-pill--pending')
+    const diegoRow = screen.getByText('Diego Almeida').closest('article')
+    expect(diegoRow).toHaveAttribute('data-pending-positions', 'false')
+    expect(diegoRow).toHaveAttribute('data-long-badge', 'false')
+  })
+
+  it('shows the pending position description on hover and hides it on leave', async () => {
+    mockStaffSession()
+    const user = userEvent.setup()
+    renderWithRouter(<Elenco />)
+
+    const pill = await screen.findByRole('img', { name: 'Aguardando validação' })
+    const badge = pill.closest('[data-slot="badge"]')
+    expect(badge).toHaveTextContent(/^CB$/)
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+
+    await user.hover(badge!)
+    expect(screen.getByRole('tooltip')).toHaveTextContent('CB — Aguardando validação')
+    expect(badge?.querySelector('.pending-label__text')).toHaveTextContent(/^CB$/)
+    expect(pill).toHaveAttribute('aria-label', 'Aguardando validação')
+
+    await user.unhover(badge!)
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+
+    const approved = screen.getByText('WR')
+    await user.hover(approved)
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
   })
 
   it('filters roster by search, unit and status via GET /roster query params', async () => {
@@ -63,7 +110,7 @@ describe('Elenco', () => {
     })
 
     // Filtrar por unidade Defesa
-    await user.click(screen.getByLabelText(/unidade/i))
+    await user.click(screen.getByLabelText('Unidade'))
     await user.click(screen.getByRole('option', { name: 'Defesa' }))
 
     await waitFor(() => {
@@ -71,25 +118,45 @@ describe('Elenco', () => {
       expect(screen.queryByText('Rafael Costa')).not.toBeInTheDocument()
     })
 
-    // Limpar unidade e filtrar por status Indisponível
-    await user.click(screen.getByLabelText(/unidade/i))
+    // Limpar unidade e filtrar por status Indisponível (todos)
+    await user.click(screen.getByLabelText('Unidade'))
     await user.click(screen.getByRole('option', { name: 'Todas' }))
-    await user.click(screen.getByLabelText(/status do elenco/i))
-    await user.click(screen.getByRole('option', { name: 'Indisponível' }))
+    await user.click(screen.getByLabelText('Status do elenco'))
+    await user.click(screen.getByRole('option', { name: 'Indisponível (todos)' }))
 
     await waitFor(() => {
       expect(screen.getByText('Lucas Mendes')).toBeInTheDocument()
       expect(screen.queryByText('Diego Almeida')).not.toBeInTheDocument()
     })
 
-    // Limpar status e buscar por nome
-    await user.click(screen.getByLabelText(/status do elenco/i))
+    // Filtrar por posição QB e por subtipo Indisponível — Aguardando análise
+    await user.click(screen.getByLabelText('Status do elenco'))
+    await user.click(screen.getByRole('option', { name: /indisponível\s*aguardando análise/i }))
+
+    await waitFor(() => {
+      expect(screen.getByText('Thiago Martins')).toBeInTheDocument()
+      expect(screen.queryByText('Lucas Mendes')).not.toBeInTheDocument()
+    })
+
+    await user.click(screen.getByLabelText('Status do elenco'))
     await user.click(screen.getByRole('option', { name: 'Todos' }))
-    await user.type(screen.getByLabelText(/buscar jogador/i), 'Bruno')
+    await user.click(screen.getByLabelText('Posição'))
+    await user.click(screen.getByRole('option', { name: 'QB' }))
+
+    await waitFor(() => {
+      expect(screen.getByText('Lucas Mendes')).toBeInTheDocument()
+      expect(screen.queryByText('Rafael Costa')).not.toBeInTheDocument()
+    })
+
+    // Limpar posição e buscar por nome
+    await user.click(screen.getByLabelText('Posição'))
+    await user.click(screen.getByRole('option', { name: 'Todas' }))
+    await user.type(screen.getByLabelText('Pesquisar por nome ou posição'), 'Bruno')
 
     await waitFor(() => {
       expect(screen.getByText('Bruno Ferreira')).toBeInTheDocument()
       expect(screen.queryByText('Lucas Mendes')).not.toBeInTheDocument()
+      expect(screen.getByTestId('roster-total-mobile')).toHaveTextContent('1 jogador')
     })
   })
 
@@ -103,10 +170,11 @@ describe('Elenco', () => {
       expect(screen.getByText('Rafael Costa')).toBeInTheDocument()
     })
 
-    await user.type(screen.getByLabelText(/buscar jogador/i), 'Jogador Inexistente')
+    await user.type(screen.getByLabelText('Pesquisar por nome ou posição'), 'Jogador Inexistente')
 
     await waitFor(() => {
       expect(screen.getByText(/nenhum jogador encontrado/i)).toBeInTheDocument()
+      expect(screen.getByTestId('roster-total-mobile')).toHaveTextContent('0 jogadores')
     })
 
     const clearBtn = screen.getByRole('button', { name: /limpar filtros/i })
@@ -179,6 +247,7 @@ describe('Elenco', () => {
 
     expect(screen.getByText('A tela Elenco é exclusiva do staff.')).toBeInTheDocument()
     expect(screen.queryByText(/companheiros/i)).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /alterar status/i })).not.toBeInTheDocument()
   })
 
   it('shows blocked empty state for pending staff', async () => {
@@ -193,5 +262,189 @@ describe('Elenco', () => {
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: /acesso bloqueado/i })).toBeInTheDocument()
     })
+  })
+
+  it('links Alterar status to the player route and does not open a dialog', async () => {
+    mockStaffSession()
+
+    renderWithRouter(<Elenco />)
+
+    const link = await screen.findByRole('link', { name: /alterar status de rafael costa/i })
+    expect(link).toHaveAttribute('href', '/elenco/ajustar-status/roster-1')
+    expect(screen.getByRole('link', { name: /alterar status de diego almeida/i })).toHaveAttribute(
+      'href',
+      '/elenco/ajustar-status/roster-2',
+    )
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /alterar status/i })).not.toBeInTheDocument()
+  })
+
+  it('renders Figma D1/M4 row-cards with inline micro-labels and all context composition rules without avatar, email or table header', async () => {
+    mockStaffSession()
+
+    server.use(
+      http.get('/roster', () => {
+        return HttpResponse.json({
+          players: [
+            {
+              id: 'p-justificada-only',
+              userId: 'u-1',
+              name: 'Thiago Almeida',
+              email: 'thiago.almeida@navigators.fa',
+              rosterStatus: 'indisponivel',
+              note: null,
+              expectedReturnAt: null,
+              unavailabilityType: 'justificada',
+              unavailabilityReason: 'Viagem a trabalho até 20/12',
+              positions: [{ unit: 'defesa', position: 'DL', approvalState: 'aprovada' }],
+              units: ['defesa', 'special_teams'],
+            },
+            {
+              id: 'p-pendente',
+              userId: 'u-2',
+              name: 'Mateus Ferreira',
+              email: 'mateus.ferreira@navigators.fa',
+              rosterStatus: 'indisponivel',
+              note: null,
+              expectedReturnAt: null,
+              unavailabilityType: null,
+              unavailabilityReason: 'Compromisso familiar — em análise',
+              positions: [
+                { unit: 'ofensiva', position: 'WR', approvalState: 'aprovada' },
+                { unit: 'defesa', position: 'CB', approvalState: 'aprovada' },
+              ],
+              units: ['ofensiva', 'defesa'],
+            },
+            {
+              id: 'p-combinado',
+              userId: 'u-3',
+              name: 'Daniel Souza',
+              email: 'daniel@navigators.fa',
+              rosterStatus: 'indisponivel',
+              note: 'Aprovado pela comissão',
+              expectedReturnAt: null,
+              unavailabilityType: 'justificada',
+              unavailabilityReason: 'Seminário fora da cidade',
+              positions: [{ unit: 'ofensiva', position: 'QB', approvalState: 'aprovada' }],
+              units: ['ofensiva'],
+            },
+            {
+              id: 'p-lesionado',
+              userId: 'u-4',
+              name: 'Lucas Mendes',
+              email: 'lucas.mendes@navigators.fa',
+              rosterStatus: 'lesionado',
+              note: 'Entorse no tornozelo',
+              expectedReturnAt: '2026-12-05T00:00:00.000Z',
+              unavailabilityType: null,
+              unavailabilityReason: null,
+              positions: [{ unit: 'defesa', position: 'LB', approvalState: 'aprovada' }],
+              units: ['defesa', 'special_teams'],
+            },
+            {
+              id: 'p-vazio',
+              userId: 'u-5',
+              name: 'Pedro Oliveira',
+              email: 'pedro@navigators.fa',
+              rosterStatus: 'disponivel',
+              note: null,
+              expectedReturnAt: null,
+              unavailabilityType: null,
+              unavailabilityReason: null,
+              positions: [],
+              units: ['special_teams'],
+            },
+          ],
+        })
+      }),
+    )
+
+    renderWithRouter(<Elenco />)
+
+    await waitFor(() => {
+      expect(screen.getByText('Thiago Almeida')).toBeInTheDocument()
+    })
+
+    // Sem cabeçalho de tabela, sem avatar e sem e-mail na linha do elenco
+    expect(document.querySelector('.roster-table-header')).not.toBeInTheDocument()
+    expect(document.querySelector('[data-slot="avatar"]')).not.toBeInTheDocument()
+    expect(screen.queryByText('thiago.almeida@navigators.fa')).not.toBeInTheDocument()
+
+    const rows = document.querySelectorAll('article.roster-row')
+    expect(rows).toHaveLength(5)
+
+    // 1. Indisponível (Justificada) apenas com motivo -> "Motivo / Observação"
+    const rowJustificada = rows[0] as HTMLElement
+    expect(within(rowJustificada).getByText('Jogador')).toBeInTheDocument()
+    expect(within(rowJustificada).getByText('Unidade')).toBeInTheDocument()
+    expect(within(rowJustificada).getByText('Posições')).toBeInTheDocument()
+    expect(within(rowJustificada).getByText('Defesa, Special teams')).toBeInTheDocument()
+    expect(within(rowJustificada).getByText('Motivo / Observação')).toBeInTheDocument()
+    expect(within(rowJustificada).getByText('Viagem a trabalho até 20/12')).toBeInTheDocument()
+    expect(rowJustificada).toHaveAttribute('data-long-badge', 'true')
+    expect(rowJustificada).toHaveAttribute('data-pending-positions', 'false')
+    const justifiedMark = within(rowJustificada).getByRole('img', { name: 'Justificada' })
+    expect(justifiedMark).toHaveAttribute('data-icon', 'circle-check')
+    expect(justifiedMark.closest('[data-slot="badge"]')).toHaveTextContent(/^Indisponível$/)
+
+    // 2. Indisponível (Aguardando análise) -> "Motivo (enviado pelo jogador)"
+    const rowPendente = rows[1] as HTMLElement
+    expect(within(rowPendente).getByText('Motivo (enviado pelo jogador)')).toBeInTheDocument()
+    expect(within(rowPendente).getByText('Compromisso familiar — em análise')).toBeInTheDocument()
+    const approvedPositions = within(rowPendente).getByText('WR, CB')
+    expect(approvedPositions).toHaveClass('roster-row__positions-text')
+    expect(approvedPositions.closest('[data-slot="badge"]')).toBeNull()
+    expect(rowPendente.querySelector('.position-pill--approved')).toBeNull()
+    expect(rowPendente).toHaveAttribute('data-long-badge', 'true')
+    expect(rowPendente).toHaveAttribute('data-pending-positions', 'false')
+    const pendingClock = within(rowPendente).getByRole('img', { name: 'Aguardando análise' })
+    expect(pendingClock).toHaveAttribute('data-icon', 'clock')
+    expect(pendingClock.closest('[data-slot="badge"]')).toHaveTextContent(/^Indisponível$/)
+
+    // 3. Motivo + observação simultâneos -> exibe ambos sem ocultar o motivo do jogador
+    const rowCombinado = rows[2] as HTMLElement
+    expect(within(rowCombinado).getByText('Motivo (enviado pelo jogador)')).toBeInTheDocument()
+    expect(within(rowCombinado).getByText('Seminário fora da cidade')).toBeInTheDocument()
+    expect(within(rowCombinado).getByText('Observação do staff')).toBeInTheDocument()
+    expect(within(rowCombinado).getByText('Aprovado pela comissão')).toBeInTheDocument()
+
+    // 4. Lesionado -> "Observação / Retorno" + "Retorno: DD/MM/AAAA • <observação>"
+    const rowLesionado = rows[3] as HTMLElement
+    expect(within(rowLesionado).getByText('Observação / Retorno')).toBeInTheDocument()
+    expect(
+      within(rowLesionado).getByText('Retorno: 05/12/2026 • Entorse no tornozelo'),
+    ).toBeInTheDocument()
+    expect(rowLesionado).toHaveAttribute('data-long-badge', 'false')
+
+    // 5. Vazio + sem posições -> "Sem posição definida" e "—"
+    const rowVazio = rows[4] as HTMLElement
+    expect(screen.getByText('Sem posição definida')).toBeInTheDocument()
+    expect(within(rowVazio).getByText('Observação / Retorno')).toBeInTheDocument()
+    expect(within(rowVazio).getByText('—')).toBeInTheDocument()
+  })
+
+  it('renders post-save status announcement using Alert success variant', async () => {
+    mockStaffSession()
+    const message = 'Status do elenco de Thiago Martins atualizado para Indisponível (Justificada).'
+
+    renderWithAuth(
+      <MemoryRouter
+        initialEntries={[
+          {
+            pathname: '/elenco',
+            state: { [ROSTER_STATUS_ANNOUNCEMENT_KEY]: message },
+          },
+        ]}
+      >
+        <Elenco />
+      </MemoryRouter>,
+      { route: '/elenco' },
+    )
+
+    const status = await screen.findByRole('status')
+    expect(status).toHaveAttribute('data-slot', 'alert')
+    expect(status).toHaveAttribute('data-variant', 'success')
+    expect(status).toHaveAttribute('aria-live', 'polite')
+    expect(status).toHaveTextContent(message)
   })
 })

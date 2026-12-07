@@ -1,24 +1,22 @@
 import { useEffect, useState } from 'react'
-import { api, type RosterPlayer, type RosterStatus } from '../api/client'
+import { Link, useLocation } from 'react-router-dom'
+import { api, type RosterPlayer, type RosterStatus, type UnavailabilityTypeFilter } from '../api/client'
 import { useAuth } from '../hooks/useAuth'
 import { formatReturnDate } from '../lib/formatDate'
 import { LoadingState } from '../components/LoadingState'
 import { ErrorState } from '../components/ErrorState'
 import { EmptyState } from '../components/EmptyState'
+import { DescribedBadge } from '../components/DescribedBadge'
 import { RosterStatusBadge } from '../components/RosterStatusBadge'
-import { UnitBadge } from '../components/UnitBadge'
-import { SearchIcon } from '../components/NavIcons'
-import {
-  Avatar,
-  Badge,
-  Button,
-  Card,
-  Field,
-  FieldLabel,
-  Input,
-  SectionHeading,
-  Select,
-} from '../components/ui'
+import { PendingClockLabel, SearchIcon, UnavailabilityMarkLabel } from '../components/NavIcons'
+import { Alert, Input, Select } from '../components/ui'
+import { ROSTER_STATUS_ANNOUNCEMENT_KEY } from './rosterStatusEdit'
+
+const UNIT_LABELS: Record<RosterPlayer['units'][number], string> = {
+  ofensiva: 'Ofensiva',
+  defesa: 'Defesa',
+  special_teams: 'Special teams',
+}
 
 const UNIT_OPTIONS = [
   { value: '', label: 'Todas' },
@@ -27,10 +25,49 @@ const UNIT_OPTIONS = [
   { value: 'special_teams', label: 'Special teams' },
 ]
 
-const STATUS_OPTIONS = [
+const POSITION_OPTIONS = [
+  { value: '', label: 'Todas' },
+  { value: 'QB', label: 'QB' },
+  { value: 'RB', label: 'RB' },
+  { value: 'FB', label: 'FB' },
+  { value: 'WR', label: 'WR' },
+  { value: 'TE', label: 'TE' },
+  { value: 'OL', label: 'OL' },
+  { value: 'DL', label: 'DL' },
+  { value: 'LB', label: 'LB' },
+  { value: 'CB', label: 'CB' },
+  { value: 'S', label: 'S' },
+  { value: 'K', label: 'K' },
+  { value: 'P', label: 'P' },
+  { value: 'LS', label: 'LS' },
+  { value: 'KR/PR', label: 'KR/PR' },
+  { value: 'Gunner', label: 'Gunner' },
+]
+
+const STATUS_FILTER_OPTIONS = [
   { value: '', label: 'Todos' },
   { value: 'disponivel', label: 'Disponível' },
-  { value: 'indisponivel', label: 'Indisponível' },
+  { value: 'indisponivel', label: 'Indisponível (todos)' },
+  {
+    value: 'indisponivel:justificada',
+    label: (
+      <UnavailabilityMarkLabel kind="justificada">Indisponível</UnavailabilityMarkLabel>
+    ),
+  },
+  {
+    value: 'indisponivel:injustificada',
+    label: (
+      <UnavailabilityMarkLabel kind="injustificada">Indisponível</UnavailabilityMarkLabel>
+    ),
+  },
+  {
+    value: 'indisponivel:pendente',
+    label: (
+      <PendingClockLabel tone="status" label="Aguardando análise">
+        Indisponível
+      </PendingClockLabel>
+    ),
+  },
   { value: 'lesionado', label: 'Lesionado' },
   { value: 'reformado', label: 'Reformado' },
 ]
@@ -42,14 +79,123 @@ type RosterFetchState = {
   hasLoaded: boolean
 }
 
-function countByStatus(players: RosterPlayer[], status: RosterStatus): number {
-  return players.filter((player) => player.rosterStatus === status).length
+function parseStatusFilter(value: string): {
+  status?: RosterStatus
+  unavailabilityType?: UnavailabilityTypeFilter
+} {
+  if (!value) {
+    return {}
+  }
+  if (value.startsWith('indisponivel:')) {
+    const type = value.slice('indisponivel:'.length) as UnavailabilityTypeFilter
+    return { status: 'indisponivel', unavailabilityType: type }
+  }
+  return { status: value as RosterStatus }
+}
+
+type RosterContextBlock = {
+  label: string
+  value: string
+  tone?: 'default' | 'injured' | 'empty'
+}
+
+function buildRosterContextBlocks(
+  player: RosterPlayer,
+  returnDate: string | undefined,
+): RosterContextBlock[] {
+  const reason = player.unavailabilityReason?.trim() || null
+  const note = player.note?.trim() || null
+
+  if (player.rosterStatus === 'lesionado') {
+    if (returnDate && note) {
+      return [
+        {
+          label: 'Observação / Retorno',
+          value: `Retorno: ${returnDate} • ${note}`,
+          tone: 'injured',
+        },
+      ]
+    }
+    if (returnDate) {
+      return [
+        {
+          label: 'Observação / Retorno',
+          value: `Retorno: ${returnDate}`,
+          tone: 'injured',
+        },
+      ]
+    }
+    if (note) {
+      return [
+        {
+          label: 'Observação / Retorno',
+          value: note,
+          tone: 'injured',
+        },
+      ]
+    }
+    return [{ label: 'Observação / Retorno', value: '—', tone: 'empty' }]
+  }
+
+  if (player.rosterStatus === 'indisponivel') {
+    const isPending = player.unavailabilityType === null
+    if (reason && note) {
+      return [
+        {
+          label: 'Motivo (enviado pelo jogador)',
+          value: reason,
+          tone: 'default',
+        },
+        {
+          label: 'Observação do staff',
+          value: note,
+          tone: 'default',
+        },
+      ]
+    }
+    if (reason) {
+      return [
+        {
+          label: isPending ? 'Motivo (enviado pelo jogador)' : 'Motivo / Observação',
+          value: reason,
+          tone: 'default',
+        },
+      ]
+    }
+    if (note) {
+      return [
+        {
+          label: 'Motivo / Observação',
+          value: note,
+          tone: 'default',
+        },
+      ]
+    }
+    return [{ label: 'Observação / Retorno', value: '—', tone: 'empty' }]
+  }
+
+  if (note) {
+    return [{ label: 'Observação / Retorno', value: note, tone: 'default' }]
+  }
+
+  return [{ label: 'Observação / Retorno', value: '—', tone: 'empty' }]
+}
+
+function readRosterStatusAnnouncement(state: unknown): string | null {
+  if (!state || typeof state !== 'object' || !(ROSTER_STATUS_ANNOUNCEMENT_KEY in state)) {
+    return null
+  }
+  const value = (state as Record<string, unknown>)[ROSTER_STATUS_ANNOUNCEMENT_KEY]
+  return typeof value === 'string' && value.trim() ? value : null
 }
 
 export function Elenco() {
   const { state } = useAuth()
+  const location = useLocation()
+  const statusAnnouncement = readRosterStatusAnnouncement(location.state)
   const [search, setSearch] = useState('')
   const [unitFilter, setUnitFilter] = useState('')
+  const [positionFilter, setPositionFilter] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
   const [retryCount, setRetryCount] = useState(0)
   const [rosterState, setRosterState] = useState<RosterFetchState>({
@@ -73,10 +219,13 @@ export function Elenco() {
 
     async function fetchRoster() {
       try {
+        const parsedStatus = parseStatusFilter(statusFilter)
         const { players } = await api.roster.list({
           search: search || undefined,
           unit: unitFilter || undefined,
-          status: statusFilter || undefined,
+          position: positionFilter || undefined,
+          status: parsedStatus.status,
+          unavailabilityType: parsedStatus.unavailabilityType,
         })
         if (!cancelled) {
           setRosterState({
@@ -105,7 +254,7 @@ export function Elenco() {
     return () => {
       cancelled = true
     }
-  }, [canLoadRoster, search, unitFilter, statusFilter, retryCount])
+  }, [canLoadRoster, search, unitFilter, positionFilter, statusFilter, retryCount])
 
   if (state.status === 'authenticated' && state.user.role !== 'staff') {
     return (
@@ -143,6 +292,11 @@ export function Elenco() {
     setUnitFilter(value)
   }
 
+  const handlePositionChange = (value: string) => {
+    setRosterState((prev) => ({ ...prev, loading: true, error: null }))
+    setPositionFilter(value)
+  }
+
   const handleStatusChange = (value: string) => {
     setRosterState((prev) => ({ ...prev, loading: true, error: null }))
     setStatusFilter(value)
@@ -152,6 +306,7 @@ export function Elenco() {
     setRosterState((prev) => ({ ...prev, loading: true, error: null }))
     setSearch('')
     setUnitFilter('')
+    setPositionFilter('')
     setStatusFilter('')
   }
 
@@ -168,72 +323,90 @@ export function Elenco() {
     return <ErrorState message={rosterState.error} onRetry={handleRetry} />
   }
 
-  const hasActiveFilters = Boolean(search.trim() || unitFilter || statusFilter)
+  const hasActiveFilters = Boolean(
+    search.trim() || unitFilter || positionFilter || statusFilter,
+  )
   const { players } = rosterState
-
-  const summaryItems = [
-    { label: 'Disponíveis', count: countByStatus(players, 'disponivel') },
-    { label: 'Indisponíveis', count: countByStatus(players, 'indisponivel') },
-    { label: 'Lesionados', count: countByStatus(players, 'lesionado') },
-    { label: 'Reformados', count: countByStatus(players, 'reformado') },
-  ]
+  const totalPlayersLabel =
+    players.length === 1 ? '1 jogador' : `${players.length} jogadores`
 
   return (
-    <section aria-label="Elenco" className="stack-md">
-      <SectionHeading
-        title="Elenco"
-        body="Lista completa do time com posições, unidades e status do elenco."
-        justification="space-between"
-      >
-        <Button variant="default">Registrar jogador</Button>
-      </SectionHeading>
-
-      <div className="roster-summary-grid" aria-live="polite">
-        {summaryItems.map((item) => (
-          <div key={item.label} className="roster-summary-card">
-            <span className="roster-summary-card__count">{item.count}</span>
-            <span className="roster-summary-card__label">{item.label}</span>
-          </div>
-        ))}
+    <section aria-label="Elenco" className="roster-page">
+      <div className="roster-header-bar">
+        <h1 className="roster-page-title">Elenco</h1>
+        <span
+          className="roster-total-pill roster-total-pill--mobile"
+          aria-live="polite"
+          data-testid="roster-total-mobile"
+        >
+          {totalPlayersLabel}
+        </span>
       </div>
 
-      <Card className="roster-filters-card">
-        <div className="roster-filters">
-          <Field>
-            <FieldLabel htmlFor="elenco-search">Buscar jogador</FieldLabel>
-            <div className="search-input-wrap">
-              <SearchIcon size={18} className="search-input-wrap__icon" />
-              <Input
-                type="search"
-                id="elenco-search"
-                placeholder="Buscar jogador"
-                value={search}
-                onChange={(event) => handleSearchChange(event.target.value)}
-              />
-            </div>
-          </Field>
+      {statusAnnouncement && (
+        <Alert variant="success" role="status" aria-live="polite">
+          {statusAnnouncement}
+        </Alert>
+      )}
 
-          <Field>
-            <FieldLabel htmlFor="elenco-unit">Unidade</FieldLabel>
+      <div className="roster-controls-bar">
+        <div className="roster-search-wrap">
+          <Input
+            type="search"
+            id="elenco-search"
+            aria-label="Pesquisar por nome ou posição"
+            placeholder="Pesquisar por nome ou posição..."
+            className="roster-search-input"
+            value={search}
+            onChange={(event) => handleSearchChange(event.target.value)}
+          />
+          <SearchIcon size={16} strokeWidth={1.75} className="roster-search-wrap__icon" />
+        </div>
+
+        <div className="roster-inline-filters-group">
+          <div className="roster-inline-filters">
             <Select
               id="elenco-unit"
+              aria-label="Unidade"
+              prefix="Unidade:"
+              mobilePrefix="Unid.:"
               value={unitFilter}
               options={UNIT_OPTIONS}
+              className="roster-filter-trigger"
               onChange={(event) => handleUnitChange(event.target.value)}
             />
-          </Field>
 
-          <Field>
-            <FieldLabel htmlFor="elenco-status">Status do elenco</FieldLabel>
+            <Select
+              id="elenco-position"
+              aria-label="Posição"
+              prefix="Posição:"
+              mobilePrefix="Pos.:"
+              value={positionFilter}
+              options={POSITION_OPTIONS}
+              className="roster-filter-trigger"
+              onChange={(event) => handlePositionChange(event.target.value)}
+            />
+
             <Select
               id="elenco-status"
+              aria-label="Status do elenco"
+              prefix="Status:"
+              menuAlign="end"
               value={statusFilter}
-              options={STATUS_OPTIONS}
+              options={STATUS_FILTER_OPTIONS}
+              className="roster-filter-trigger"
               onChange={(event) => handleStatusChange(event.target.value)}
             />
-          </Field>
+          </div>
+
+          <div className="roster-total-desktop" aria-live="polite">
+            <span className="roster-total-label">Total</span>
+            <span className="roster-total-pill" data-testid="roster-total-desktop">
+              {totalPlayersLabel}
+            </span>
+          </div>
         </div>
-      </Card>
+      </div>
 
       {rosterState.loading ? (
         <LoadingState label="Carregando elenco" />
@@ -252,62 +425,120 @@ export function Elenco() {
         />
       ) : (
         <div className="roster-list-wrapper" aria-live="polite">
-          <div className="roster-table-header" aria-hidden="true">
-            <span>Jogador</span>
-            <span>Posições</span>
-            <span>Unidades</span>
-            <span>Status do elenco</span>
-            <span>Observação</span>
-          </div>
-
           {players.map((player) => {
             const returnDate = formatReturnDate(player.expectedReturnAt)
+            const displayName = player.name || player.email
+            const isLongBadge = player.rosterStatus === 'indisponivel'
+            const unitsText =
+              player.units.length > 0
+                ? player.units.map((unit) => UNIT_LABELS[unit] ?? unit).join(', ')
+                : '—'
+            const approvedPositions = player.positions.filter(
+              (pos) => pos.approvalState === 'aprovada',
+            )
+            const pendingPositions = player.positions.filter(
+              (pos) => pos.approvalState === 'pendente',
+            )
+            const approvedPositionsText = approvedPositions.map((pos) => pos.position).join(', ')
+            const contextBlocks = buildRosterContextBlocks(player, returnDate)
+
             return (
-              <article key={player.id} className="roster-row" data-slot="card">
-                <div className="roster-row__identity">
-                  <Avatar alt={player.name || player.email} size="default" />
-                  <div className="roster-row__identity-text">
-                    <div className="roster-row__name">{player.name || player.email}</div>
-                    {player.name && <div className="roster-row__email">{player.email}</div>}
+              <article
+                key={player.id}
+                className="roster-row"
+                data-slot="card"
+                data-long-badge={isLongBadge ? 'true' : 'false'}
+                data-pending-positions={pendingPositions.length > 0 ? 'true' : 'false'}
+              >
+                <div className="roster-row__status">
+                  <RosterStatusBadge
+                    status={player.rosterStatus}
+                    unavailabilityType={player.unavailabilityType}
+                  />
+                </div>
+
+                <div className="roster-row__cell roster-row__player">
+                  <span className="roster-row__label">Jogador</span>
+                  <span className="roster-row__name">{displayName}</span>
+                </div>
+
+                <div className="roster-row__cell roster-row__unit">
+                  <span className="roster-row__label">Unidade</span>
+                  <span className="roster-row__unit-value">{unitsText}</span>
+                </div>
+
+                <div className="roster-row__cell roster-row__positions">
+                  <span className="roster-row__label">Posições</span>
+                  <div className="roster-row__positions-value">
+                    {player.positions.length === 0 ? (
+                      <span className="roster-row__positions-text">Sem posição definida</span>
+                    ) : (
+                      <>
+                        {pendingPositions.map((pos) => (
+                          <DescribedBadge
+                            key={`${pos.unit}-${pos.position}`}
+                            variant="unavailable"
+                            className="position-pill--pending"
+                            description={`${pos.position} — Aguardando validação`}
+                          >
+                            <PendingClockLabel tone="position" label="Aguardando validação">
+                              {pos.position}
+                            </PendingClockLabel>
+                          </DescribedBadge>
+                        ))}
+                        {approvedPositionsText && (
+                          <span className="roster-row__positions-text">
+                            {approvedPositionsText}
+                          </span>
+                        )}
+                      </>
+                    )}
                   </div>
                 </div>
 
-                <div className="roster-row__meta-group">
-                  {player.positions.length > 0 ? (
-                    player.positions.map((pos) => (
-                      <Badge key={`${pos.unit}-${pos.position}`} variant="position">
-                        {pos.position}
-                      </Badge>
-                    ))
-                  ) : (
-                    <span className="roster-row__email">Sem posição</span>
-                  )}
+                <div className="roster-row__cell roster-row__context">
+                  {contextBlocks.map((block, index) => (
+                    <div
+                      key={`${block.label}-${index}`}
+                      className={
+                        index > 0
+                          ? 'roster-row__context-block roster-row__context-block--secondary'
+                          : 'roster-row__context-block'
+                      }
+                    >
+                      <span className="roster-row__label">{block.label}</span>
+                      <p
+                        className={
+                          block.tone === 'injured'
+                            ? 'roster-row__context-value roster-row__context-value--injured'
+                            : block.tone === 'empty'
+                              ? 'roster-row__context-value roster-row__context-value--empty'
+                              : 'roster-row__context-value'
+                        }
+                      >
+                        {block.value}
+                      </p>
+                    </div>
+                  ))}
                 </div>
 
-                <div className="roster-row__meta-group">
-                  {player.units.length > 0 ? (
-                    player.units.map((unit) => <UnitBadge key={unit} unit={unit} />)
-                  ) : (
-                    <span className="roster-row__email">Sem unidade</span>
-                  )}
+                <div className="roster-row__actions">
+                  <Link
+                    to={`/elenco/ajustar-status/${encodeURIComponent(player.id)}`}
+                    className="ui-btn roster-row__action-btn"
+                    data-variant="secondary"
+                    data-size="default"
+                    aria-label={`Alterar status de ${displayName}`}
+                  >
+                    Alterar status
+                  </Link>
                 </div>
-
-                <div>
-                  <RosterStatusBadge status={player.rosterStatus} returnDate={returnDate} />
-                </div>
-
-                <p
-                  className={
-                    player.note ? 'roster-row__note' : 'roster-row__note roster-row__note--empty'
-                  }
-                >
-                  {player.note || 'Sem observação'}
-                </p>
               </article>
             )
           })}
         </div>
       )}
+
     </section>
   )
 }

@@ -13,7 +13,8 @@ import { cn } from '../../../lib/utils'
 
 export interface SelectOption {
   value: string
-  label: string
+  label: ReactNode
+  triggerLabel?: ReactNode
   disabled?: boolean
 }
 
@@ -33,6 +34,12 @@ export interface SelectProps {
   disabled?: boolean
   /** Placeholder text shown when no option matches the current value. */
   placeholder?: string
+  /** Optional inline prefix rendered inside the trigger before the selected value (e.g. "Unidade:"). */
+  prefix?: string
+  /** Optional compact prefix shown on narrow viewports (< 1024px) instead of `prefix`. */
+  mobilePrefix?: string
+  /** Popover horizontal alignment relative to the trigger. */
+  menuAlign?: 'start' | 'end'
   options?: SelectOption[]
   children?: ReactNode
   className?: string
@@ -106,6 +113,9 @@ export function Select({
   error,
   disabled,
   placeholder,
+  prefix,
+  mobilePrefix,
+  menuAlign = 'start',
   options,
   children,
   className,
@@ -165,7 +175,9 @@ export function Select({
 
   const selectedIndex = resolvedOptions.findIndex((option) => option.value === currentValue)
   const selectedOption = selectedIndex >= 0 ? resolvedOptions[selectedIndex] : undefined
-  const displayLabel = selectedOption ? selectedOption.label : (placeholder ?? '')
+  const displayLabel = selectedOption
+    ? (selectedOption.triggerLabel ?? selectedOption.label)
+    : (placeholder ?? '')
   const isPlaceholder = !selectedOption && Boolean(placeholder)
 
   function getInitialHighlightIndex(): number {
@@ -338,17 +350,35 @@ export function Select({
         aria-labelledby={ariaLabelledBy}
         aria-describedby={ariaDescribedBy}
         disabled={disabled}
-        className={cn('ui-dropdown__trigger', className)}
+        className={cn(
+          'ui-dropdown__trigger',
+          prefix && 'ui-dropdown__trigger--with-prefix',
+          className,
+        )}
         onClick={handleToggle}
         onKeyDown={handleKeyDown}
       >
-        <span
-          className={cn(
-            'ui-dropdown__value',
-            isPlaceholder && 'ui-dropdown__value--placeholder',
+        <span className="ui-dropdown__value-group">
+          {prefix && (
+            <span className="ui-dropdown__prefix" aria-hidden="true">
+              {mobilePrefix ? (
+                <>
+                  <span className="ui-dropdown__prefix--desktop">{prefix}</span>
+                  <span className="ui-dropdown__prefix--mobile">{mobilePrefix}</span>
+                </>
+              ) : (
+                prefix
+              )}
+            </span>
           )}
-        >
-          {displayLabel}
+          <span
+            className={cn(
+              'ui-dropdown__value',
+              isPlaceholder && 'ui-dropdown__value--placeholder',
+            )}
+          >
+            {displayLabel}
+          </span>
         </span>
         <svg
           width={14}
@@ -370,7 +400,10 @@ export function Select({
         <div
           id={listboxId}
           role="listbox"
-          className="ui-dropdown__menu"
+          className={cn(
+            'ui-dropdown__menu',
+            menuAlign === 'end' && 'ui-dropdown__menu--end',
+          )}
           data-slot="select-menu"
         >
           {resolvedOptions.map((option, index) => {

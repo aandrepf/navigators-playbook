@@ -40,24 +40,46 @@ próximas fatias.
   banco (nada de JWT no cliente). A sessão (`PublicUser`) devolve papel,
   subpapéis, posições com estado de validação, unidades derivadas, permissão
   `admin` e, para `jogador`, o estado no elenco (`rosterStatus`, `rosterNote`,
-  `expectedReturnAt`; todos `null` para `staff`).
+  `expectedReturnAt`, `unavailabilityType`, `unavailabilityReason`; todos `null`
+  para `staff`).
 
-### Elenco e perfil do jogador (card 04)
+### Elenco e perfil do jogador (cards 04 e 05)
 
 - **`GET /roster`** (exige `staff` ativo ou `admin`): lista os jogadores do
   elenco (`RosterPlayer[]`) com `id`, `userId`, `name`, `email`,
-  `rosterStatus`, `note`, `expectedReturnAt`, `positions` ordenadas por
-  unidade/posição e `units` derivadas das posições aprovadas. Aceita filtros
-  combináveis por `?search=` (nome, e-mail ou código de posição,
-  case-insensitive), `?unit=` (`ofensiva`, `defesa`, `special_teams`) e
-  `?status=` (`disponivel`, `indisponivel`, `lesionado`, `reformado`). Nunca
+  `rosterStatus`, `note`, `expectedReturnAt`, `unavailabilityType`,
+  `unavailabilityReason`, `positions` ordenadas por unidade/posição e `units`
+  derivadas das posições aprovadas. Aceita filtros combináveis por `?search=`
+  (nome, e-mail ou código de posição, case-insensitive), `?unit=` (`ofensiva`,
+  `defesa`, `special_teams`), `?position=` (código válido de `POSITION_CATALOG`),
+  `?status=` (`disponivel`, `indisponivel`, `lesionado`, `reformado`) e
+  `?unavailabilityType=` (`justificada`, `injustificada`, `pendente`). Nunca
   expõe segredos ou justificativas de eventos.
+- **`PATCH /roster/{playerId}/status`** (exige `staff` ativo ou `admin`):
+  atualiza `rosterStatus`, `note`, `expectedReturnAt` (somente quando
+  `lesionado`, validando formato ISO e data não anterior ao dia atual em
+  `America/Sao_Paulo`), `unavailabilityType` (obrigatório quando `indisponivel`:
+  `justificada` ou `injustificada`) e `unavailabilityReason` (quando omitido em
+  `indisponivel`, preserva o motivo informado pelo jogador; limpo
+  automaticamente nos demais status). Aceita opcionalmente
+  `expectedUnavailabilityReason` para trava otimista sob transação (`FOR UPDATE`):
+  se o jogador tiver editado o motivo enquanto o staff revisava, responde `409`
+  sem alterar o registro. Devolve `{ player: RosterPlayer }`.
 - **`PUT /me/positions`** (exclusivo para `jogador` autenticado): atualiza as
   posições de `ofensiva`/`defesa` do jogador em transação. Exige ao menos uma
   posição válida sem duplicatas e rejeita `special_teams` (atribuído pelo
   staff). Preserva o `approvalState` de posições já existentes (`aprovada`
   permanece `aprovada`), insere novas como `pendente`, nunca remove posições de
   `special_teams` já atribuídas e devolve `{ user: PublicUser }` atualizado.
+- **`PUT /me/unavailability`** (exclusivo para `jogador` autenticado): permite
+  ao jogador (`disponivel` ou `indisponivel` ainda `Aguardando análise`, com
+  `unavailabilityType === null`) informar ou atualizar o motivo obrigatório
+  (máx. 500 chars) de indisponibilidade pelo perfil sob trava transacional
+  (`FOR UPDATE`), definindo `rosterStatus = indisponivel`,
+  `unavailabilityType = null` e `unavailabilityReason`. Retorna `409` se o
+  jogador estiver `lesionado`, `reformado` ou com indisponibilidade já
+  classificada pelo staff (`justificada`/`injustificada`). Devolve
+  `{ user: PublicUser }`.
 
 ### Autorização (sempre no servidor)
 
@@ -80,7 +102,7 @@ multi-time no futuro (fase 3).
 | --- | --- |
 | `team` | O time, com o `code` usado no cadastro e a coluna `enabled` (apenas o habilitado aceita cadastro). |
 | `user` | Identidade, e-mail verificado, telefone opcional, `google_id` (vínculo OAuth, único por time), papel (`jogador`/`staff`), permissão `is_admin` e estado de aprovação. |
-| `player` | Vínculo do jogador com o elenco (status do elenco, observação, retorno). |
+| `player` | Vínculo do jogador com o elenco (status do elenco, observação, retorno, tipo e motivo de indisponibilidade). |
 | `player_position` | Posições do jogador (mais de uma), cada uma ligada a uma unidade e a um estado de validação (`pendente`/`aprovada`). |
 | `staff_role` | Subpapéis do staff (head coach e coordenadores; special teams aditivo). |
 | `session` | Sessões por cookie (token com hash, expiração deslizante). |
@@ -137,10 +159,13 @@ Postgres real em WASM, criado por suíte):
   head coach vê a fila, admin (semeado) administra a fila e a derivação de
   unidades apenas de posições aprovadas.
 - `test/roster.test.ts` — elenco e perfil do jogador: autorização e filtros de
-  `GET /roster` (`search`, `unit`, `status`, valores inválidos), atualização de
-  posições em `PUT /me/positions` (validações, preservação de posições
-  aprovadas e de `special_teams`) e campos `rosterStatus`, `rosterNote` e
-  `expectedReturnAt` em `GET /auth/session`.
+  `GET /roster` (`search`, `unit`, `position`, `status`, `unavailabilityType`,
+  valores inválidos), edição de status em `PATCH /roster/:playerId/status`
+  (regras por status, data prevista de retorno em `America/Sao_Paulo`,
+  isolamento por time e limpeza de campos), fluxo de indisponibilidade em
+  `PUT /me/unavailability` (validação, `409` para lesionado/reformado, status
+  pendente até classificação do staff), atualização de posições em
+  `PUT /me/positions` e campos de elenco em `GET /auth/session`.
 - `test/seed.test.ts` — seed idempotente e não destrutivo: preserva times e
   head coaches legados, não renomeia times existentes, semeia o admin geral no
   arranque (head coach + admin juntos) e mantém `NAVS-2026` como único time

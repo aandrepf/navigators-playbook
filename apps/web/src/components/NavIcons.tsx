@@ -1,3 +1,8 @@
+import { useId, type ComponentType } from 'react'
+import { hasFlag } from 'country-flag-icons'
+import * as CountryFlags from 'country-flag-icons/react/3x2'
+import type { PhoneCountryCode } from '../domain/phoneCountries'
+
 export type NavIconName = 'home' | 'evento' | 'playbook' | 'jogo' | 'elenco' | 'perfil'
 
 interface IconProps {
@@ -8,17 +13,22 @@ interface IconProps {
 
 export function NavigatorsMark({
   size = 'default',
-  style,
-}: {
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLSpanElement> & {
   size?: 'default' | 'sm'
-  style?: React.CSSProperties
 }) {
   return (
     <span
-      className={size === 'sm' ? 'navigators-mark navigators-mark--sm' : 'navigators-mark'}
+      {...props}
+      className={[
+        size === 'sm' ? 'navigators-mark navigators-mark--sm' : 'navigators-mark',
+        className,
+      ]
+        .filter(Boolean)
+        .join(' ')}
       data-slot="brand-mark"
       aria-hidden="true"
-      style={style}
     >
       N
     </span>
@@ -98,10 +108,12 @@ export function NavIcon({
 
 export function ThemeModeIcon({
   mode,
-  size = 20,
+  size = 16,
+  strokeWidth = 1.75,
 }: {
   mode: 'light' | 'system' | 'dark'
   size?: number
+  strokeWidth?: number
 }) {
   const shared = {
     width: size,
@@ -109,7 +121,7 @@ export function ThemeModeIcon({
     viewBox: '0 0 24 24',
     fill: 'none',
     stroke: 'currentColor',
-    strokeWidth: 1.5,
+    strokeWidth,
     strokeLinecap: 'round' as const,
     strokeLinejoin: 'round' as const,
     'aria-hidden': true as const,
@@ -280,6 +292,130 @@ export function InfoIcon({ size = 18, strokeWidth = 1.75, className = 'nav-icon'
   )
 }
 
+export function ClockIcon({
+  size = 16,
+  strokeWidth = 1.5,
+  label,
+  tone,
+}: IconProps & { label: string; tone: 'status' | 'position' }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      role="img"
+      aria-label={label}
+      data-slot="icon"
+      data-icon="clock"
+      className={
+        tone === 'position'
+          ? 'pending-clock pending-clock--position'
+          : 'pending-clock pending-clock--status'
+      }
+    >
+      <circle cx="12" cy="12" r="10" />
+      <polyline points="12 6 12 12 16 14" />
+    </svg>
+  )
+}
+
+export function PendingClockLabel({
+  children,
+  tone,
+  label,
+}: {
+  children: React.ReactNode
+  tone: 'status' | 'position'
+  label: string
+}) {
+  return (
+    <span className="pending-label">
+      <span className="pending-label__text">{children}</span>
+      <ClockIcon tone={tone} label={label} />
+    </span>
+  )
+}
+
+export function CircleCheckIcon({
+  size = 16,
+  strokeWidth = 1.5,
+  label,
+}: IconProps & { label: string }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      role="img"
+      aria-label={label}
+      data-slot="icon"
+      data-icon="circle-check"
+      className="status-mark status-mark--justificada"
+    >
+      <circle cx="12" cy="12" r="10" />
+      <path d="m9 12 2 2 4-4" />
+    </svg>
+  )
+}
+
+export function CircleXIcon({
+  size = 16,
+  strokeWidth = 1.5,
+  label,
+}: IconProps & { label: string }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      role="img"
+      aria-label={label}
+      data-slot="icon"
+      data-icon="circle-x"
+      className="status-mark status-mark--injustificada"
+    >
+      <circle cx="12" cy="12" r="10" />
+      <path d="m15 9-6 6" />
+      <path d="m9 9 6 6" />
+    </svg>
+  )
+}
+
+export function UnavailabilityMarkLabel({
+  children,
+  kind,
+}: {
+  children: React.ReactNode
+  kind: 'justificada' | 'injustificada'
+}) {
+  const label = kind === 'justificada' ? 'Justificada' : 'Injustificada'
+  return (
+    <span className="pending-label">
+      <span className="pending-label__text">{children}</span>
+      {kind === 'justificada' ? (
+        <CircleCheckIcon label={label} />
+      ) : (
+        <CircleXIcon label={label} />
+      )}
+    </span>
+  )
+}
+
 export function AlertCircleIcon({
   size = 20,
   strokeWidth = 1.75,
@@ -302,6 +438,147 @@ export function AlertCircleIcon({
       <circle cx="12" cy="12" r="10" />
       <line x1="12" y1="8" x2="12" y2="12" />
       <line x1="12" y1="16" x2="12.01" y2="16" />
+    </svg>
+  )
+}
+
+export function BookOpenIcon({
+  size = 16,
+  strokeWidth = 1.75,
+  className = 'nav-icon',
+}: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      data-slot="icon"
+      data-icon="book-open"
+      className={className}
+    >
+      <path d="M12 7v14" />
+      <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" />
+    </svg>
+  )
+}
+
+export function MessageCircleIcon({
+  size = 16,
+  strokeWidth = 1.75,
+  className = 'nav-icon',
+}: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      data-slot="icon"
+      data-icon="message-circle"
+      className={className}
+    >
+      <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
+    </svg>
+  )
+}
+
+type VectorFlagComponent = ComponentType<{ className?: string }>
+
+const COUNTRY_FLAG_COMPONENTS: Partial<Record<string, VectorFlagComponent>> = CountryFlags
+
+export function CountryFlagIcon({ code }: { code: PhoneCountryCode }) {
+  const FlagSvg = hasFlag(code) ? COUNTRY_FLAG_COMPONENTS[code] : undefined
+
+  return (
+    <span
+      data-slot="flag-icon"
+      data-flag={code.toLowerCase()}
+      className="phone-flag-icon"
+      aria-hidden="true"
+    >
+      {FlagSvg ? (
+        <FlagSvg className="phone-flag-icon__svg" />
+      ) : (
+        <svg viewBox="0 0 18 13" className="phone-flag-icon__svg">
+          <rect width="18" height="13" fill="#CBD5E1" />
+          <path d="M0 6.5H18M9 0V13" stroke="#64748B" strokeWidth="1.2" />
+        </svg>
+      )}
+    </span>
+  )
+}
+
+function renderLanguageFlagArtwork(code: 'pt' | 'en' | 'es') {
+  switch (code) {
+    case 'pt':
+      return (
+        <>
+          <rect width="18" height="13" fill="#DA291C" />
+          <rect width="7.2" height="13" fill="#006600" />
+          <circle cx="7.2" cy="6.5" r="2.6" fill="#FFCC00" />
+          <rect
+            x="6.1"
+            y="5.1"
+            width="2.2"
+            height="2.8"
+            rx="0.6"
+            fill="#FFFFFF"
+            stroke="#DA291C"
+            strokeWidth="0.6"
+          />
+        </>
+      )
+    case 'en':
+      return (
+        <>
+          <rect width="18" height="13" fill="#012169" />
+          <path d="M0 0L18 13M18 0L0 13" stroke="#FFFFFF" strokeWidth="2.4" />
+          <path d="M0 0L18 13M18 0L0 13" stroke="#C8102E" strokeWidth="1.1" />
+          <path d="M9 0V13M0 6.5H18" stroke="#FFFFFF" strokeWidth="3.6" />
+          <path d="M9 0V13M0 6.5H18" stroke="#C8102E" strokeWidth="2" />
+        </>
+      )
+    case 'es':
+      return (
+        <>
+          <rect width="18" height="13" fill="#AA151B" />
+          <rect y="3.25" width="18" height="6.5" fill="#F1BF00" />
+          <rect x="4" y="4.7" width="2" height="3.6" rx="0.5" fill="#AA151B" />
+        </>
+      )
+  }
+}
+
+export function LanguageFlagIcon({ code }: { code: 'pt' | 'en' | 'es' }) {
+  const clipId = useId()
+
+  return (
+    <svg
+      width={18}
+      height={13}
+      viewBox="0 0 18 13"
+      aria-hidden="true"
+      data-slot="flag-icon"
+      data-flag={code}
+      className="appearance-flag-icon"
+    >
+      <defs>
+        <clipPath id={clipId}>
+          <rect width="18" height="13" rx="2" />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#${clipId})`}>{renderLanguageFlagArtwork(code)}</g>
     </svg>
   )
 }

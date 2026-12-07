@@ -13,5 +13,6 @@ describe('UnitBadge', () => {
     const badge = screen.getByText(label)
     expect(badge).toHaveAttribute('data-slot', 'badge')
     expect(badge).toHaveAttribute('data-variant', variant)
+    expect(badge).toHaveClass('unit-badge')
   })
 })

@@ -2,6 +2,7 @@
 export { Button, type ButtonProps } from './primitives/button'
 export { Badge, type BadgeProps } from './primitives/badge'
 export { Input, type InputProps } from './primitives/input'
+export { Textarea, type TextareaProps } from './primitives/textarea'
 export { Select, type SelectProps, type SelectOption } from './primitives/select'
 export {
   Dialog,
@@ -23,8 +24,15 @@ export {
   type SectionHeadingProps,
 } from './primitives/section-heading'
 export { Banner, type BannerProps } from './primitives/banner'
+export {
+  Alert,
+  type AlertProps,
+  type AlertRole,
+  type AlertVariant,
+} from './primitives/alert'
 export { Spinner, type SpinnerProps } from './primitives/spinner'
 export { Skeleton, type SkeletonProps } from './primitives/skeleton'
+export { Tooltip, type TooltipProps, type TooltipPlacement } from './primitives/tooltip'
 
 // Composed
 export {

@@ -164,6 +164,12 @@ describe('App shell', () => {
     const sidebar = screen.getByRole('navigation', { name: /navegação principal desktop/i })
     expect(sidebar).toHaveAttribute('data-collapsed', 'false')
     expect(sidebar).not.toHaveClass('app-sidebar--collapsed')
+    expect(sidebar.querySelector('.sidebar-profile-card__chevron')).toHaveTextContent('▸')
+
+    const topbar = document.querySelector('[data-slot="mobile-topbar"]')
+    expect(topbar).toHaveAttribute('data-route-mode', 'operational')
+    expect(topbar?.querySelector('.mobile-topbar__avatar')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /menu da conta/i })).not.toBeInTheDocument()
 
     await user.click(within(sidebar).getByRole('link', { name: 'Perfil' }))
 
@@ -173,11 +179,26 @@ describe('App shell', () => {
 
     expect(sidebar).toHaveAttribute('data-collapsed', 'true')
     expect(sidebar).toHaveClass('app-sidebar--collapsed')
+    expect(sidebar.querySelector('.sidebar-profile-card__chevron')).not.toBeInTheDocument()
+    expect(document.querySelector('[data-slot="mobile-topbar"]')).toHaveAttribute(
+      'data-route-mode',
+      'profile',
+    )
+    expect(screen.getByRole('button', { name: /abrir menu da conta/i })).toBeInTheDocument()
+    expect(document.querySelector('.mobile-topbar__avatar')).not.toBeInTheDocument()
+    expect(screen.getByRole('complementary', { name: /sub-navegação de conta/i })).toBeInTheDocument()
 
     for (const label of ['Home', 'Evento', 'Playbook', 'Jogo', 'Perfil']) {
       const link = within(sidebar).getByRole('link', { name: label })
       expect(link).toBeInTheDocument()
-      expect(link).toHaveAttribute('title', label)
+      expect(link).not.toHaveAttribute('title')
+
+      await user.hover(link)
+      const tooltip = screen.getByRole('tooltip')
+      expect(tooltip).toHaveTextContent(label)
+      expect(tooltip.querySelector('[data-slot="tooltip-arrow"]')).toBeInTheDocument()
+      await user.unhover(link)
+      expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
     }
 
     await user.click(within(sidebar).getByRole('link', { name: 'Home' }))
@@ -365,7 +386,13 @@ describe('Design system data-slot', () => {
 
     const badges = document.querySelectorAll('[data-slot="badge"]')
     expect(badges.length).toBeGreaterThan(0)
-    expect(Array.from(badges).some((b) => b.getAttribute('data-variant') === 'position')).toBe(true)
+    expect(Array.from(badges).some((b) => b.classList.contains('position-pill--pending'))).toBe(true)
+    const pendingPill = document.querySelector('.position-pill--pending')
+    expect(pendingPill).toHaveTextContent(/^CB$/)
+    expect(pendingPill?.querySelector('[data-icon="clock"]')).toHaveAttribute(
+      'aria-label',
+      'Aguardando validação',
+    )
     expect(Array.from(badges).some((b) => b.getAttribute('data-variant') === 'available')).toBe(true)
   })
 
@@ -410,11 +437,14 @@ describe('Design system data-slot', () => {
       expect(screen.getByRole('heading', { name: /elenco/i })).toBeInTheDocument()
     })
 
-    const iconGlyphs = /[\u2713\u2715\u0021\u2605\u23F3\u{1F4F2}\u2694\u{1F6E1}\u{1F9B6}\u002B\u2014]/u
+    const iconGlyphs = /[\u2713\u2715\u0021\u2605\u23F3\u{1F4F2}\u2694\u{1F6E1}\u{1F9B6}\u002B]/u
     const allBadges = document.querySelectorAll('[data-slot="badge"]')
     expect(allBadges.length).toBeGreaterThan(0)
     for (const badge of Array.from(allBadges)) {
       expect(badge.textContent).not.toMatch(iconGlyphs)
+      if (!badge.classList.contains('position-pill--pending') && !badge.classList.contains('position-pill--approved')) {
+        expect(badge.textContent).not.toMatch(/\u2014/u)
+      }
     }
   })
 
@@ -445,10 +475,13 @@ describe('Design system data-slot', () => {
     })
 
     const iconGlyphs = /[\u2713\u2715\u002B\u271A\u2795\u26A0\u21BB\u2191\u2193\u2190\u2192\u1F514]/u
-    const buttons = screen.getAllByRole('button')
-    expect(buttons.length).toBeGreaterThan(0)
-    for (const button of buttons) {
-      expect(button.textContent).not.toMatch(iconGlyphs)
+    const controls = [
+      ...screen.queryAllByRole('button'),
+      ...screen.getAllByRole('link', { name: /alterar status/i }),
+    ]
+    expect(controls.length).toBeGreaterThan(0)
+    for (const control of controls) {
+      expect(control.textContent).not.toMatch(iconGlyphs)
     }
   })
 

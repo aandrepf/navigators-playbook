@@ -21,6 +21,33 @@ test.describe('Jogador', () => {
     await expect(page.getByRole('heading', { name: 'Elenco', exact: true })).toHaveCount(0)
   })
 
+  test('acessar /elenco/ajustar-status/:id pela URL mostra acesso restrito, sem vazar dados do jogador', async ({
+    page,
+    jogador,
+    headCoach,
+  }) => {
+    const target = await createAccount({
+      role: 'jogador',
+      name: 'Jogador Protegido D6',
+      positions: ['QB'],
+    })
+    const coachApi = await apiAs(headCoach)
+    let playerId: string
+    try {
+      const { players } = (await (await coachApi.get('/roster')).json()) as {
+        players: Array<{ id: string; userId: string }>
+      }
+      playerId = players.find((item) => item.userId === target.user.id)!.id
+    } finally {
+      await coachApi.dispose()
+    }
+
+    await openAs(page, jogador, `/elenco/ajustar-status/${playerId}`)
+    await expect(page.getByRole('heading', { name: 'Acesso restrito' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Alterar status do elenco' })).toHaveCount(0)
+    await expect(page.getByText('Jogador Protegido D6')).toHaveCount(0)
+  })
+
   test('sessão da API é jogador ativo e não acessa a fila de staff', async ({ jogador }) => {
     const api = await apiAs(jogador)
     try {
@@ -52,13 +79,34 @@ test.describe('Staff pendente', () => {
     await expect(page.getByRole('heading', { name: 'Próximos Eventos' })).toHaveCount(0)
   })
 
-  test('Playbook, Elenco, Evento e Jogo ficam bloqueados', async ({ page, staffPendente }) => {
+  test('Playbook, Elenco, Ajustar Status, Evento e Jogo ficam bloqueados', async ({
+    page,
+    staffPendente,
+    headCoach,
+  }) => {
+    const target = await createAccount({
+      role: 'jogador',
+      name: 'Jogador Bloqueado Staff Pendente',
+      positions: ['WR'],
+    })
+    const coachApi = await apiAs(headCoach)
+    let playerId: string
+    try {
+      const { players } = (await (await coachApi.get('/roster')).json()) as {
+        players: Array<{ id: string; userId: string }>
+      }
+      playerId = players.find((item) => item.userId === target.user.id)!.id
+    } finally {
+      await coachApi.dispose()
+    }
+
     await openAs(page, staffPendente)
 
-    for (const path of ['/playbook', '/elenco', '/evento', '/jogo']) {
+    for (const path of ['/playbook', '/elenco', `/elenco/ajustar-status/${playerId}`, '/evento', '/jogo']) {
       await page.goto(path)
       await expect(page.getByRole('heading', { name: 'Acesso bloqueado' }), `bloqueio em ${path}`).toBeVisible()
     }
+    await expect(page.getByText('Jogador Bloqueado Staff Pendente')).toHaveCount(0)
   })
 
   test('não vê ação de edição nem lista de elenco', async ({ page, staffPendente }) => {
@@ -273,6 +321,244 @@ test.describe('Posições próprias (PUT /me/positions)', () => {
       })
     } finally {
       await api.dispose()
+    }
+  })
+})
+
+test.describe('Edição de status do elenco (PATCH /roster/:playerId/status)', () => {
+  test('sem sessão responde 401; jogador ativo e staff pendente respondem 403', async ({
+    headCoach,
+    jogador,
+    staffPendente,
+  }) => {
+    const targetPlayer = await createAccount({
+      role: 'jogador',
+      name: 'Jogador Auth Patch Status',
+      positions: ['WR'],
+    })
+    const coachApi = await apiAs(headCoach)
+    let playerId: string
+    try {
+      const rosterResp = await coachApi.get('/roster')
+      expect(rosterResp.status()).toBe(200)
+      const { players } = (await rosterResp.json()) as {
+        players: Array<{ id: string; userId: string }>
+      }
+      const match = players.find((item) => item.userId === targetPlayer.user.id)
+      expect(match).toBeDefined()
+      playerId = match!.id
+    } finally {
+      await coachApi.dispose()
+    }
+
+    const anonApi = await apiAs()
+    const playerApi = await apiAs(jogador)
+    const pendingApi = await apiAs(staffPendente)
+    try {
+      expect(
+        (
+          await anonApi.patch(`/roster/${playerId}/status`, {
+            data: { rosterStatus: 'reformado' },
+          })
+        ).status(),
+      ).toBe(401)
+      expect(
+        (
+          await playerApi.patch(`/roster/${playerId}/status`, {
+            data: { rosterStatus: 'reformado' },
+          })
+        ).status(),
+      ).toBe(403)
+      expect(
+        (
+          await pendingApi.patch(`/roster/${playerId}/status`, {
+            data: { rosterStatus: 'reformado' },
+          })
+        ).status(),
+      ).toBe(403)
+    } finally {
+      await anonApi.dispose()
+      await playerApi.dispose()
+      await pendingApi.dispose()
+    }
+  })
+})
+
+test.describe('Indisponibilidade própria (PUT /me/unavailability)', () => {
+  test('sem sessão responde 401; staff ativo e staff pendente respondem 403', async ({
+    headCoach,
+    staffPendente,
+  }) => {
+    const anonApi = await apiAs()
+    const coachApi = await apiAs(headCoach)
+    const pendingApi = await apiAs(staffPendente)
+    try {
+      expect(
+        (
+          await anonApi.put('/me/unavailability', {
+            data: { reason: 'Viagem a trabalho' },
+          })
+        ).status(),
+      ).toBe(401)
+      expect(
+        (
+          await coachApi.put('/me/unavailability', {
+            data: { reason: 'Viagem a trabalho' },
+          })
+        ).status(),
+      ).toBe(403)
+      expect(
+        (
+          await pendingApi.put('/me/unavailability', {
+            data: { reason: 'Viagem a trabalho' },
+          })
+        ).status(),
+      ).toBe(403)
+    } finally {
+      await anonApi.dispose()
+      await coachApi.dispose()
+      await pendingApi.dispose()
+    }
+  })
+
+  test('jogador lesionado ou reformado responde 409 ao informar indisponibilidade', async ({
+    headCoach,
+  }) => {
+    const player = await createAccount({
+      role: 'jogador',
+      name: 'Jogador Conflito Indisp',
+      positions: ['QB'],
+    })
+    const coachApi = await apiAs(headCoach)
+    const playerApi = await apiAs(player)
+    try {
+      const rosterResp = await coachApi.get('/roster')
+      expect(rosterResp.status()).toBe(200)
+      const { players } = (await rosterResp.json()) as {
+        players: Array<{ id: string; userId: string }>
+      }
+      const match = players.find((item) => item.userId === player.user.id)
+      expect(match).toBeDefined()
+      const playerId = match!.id
+
+      // Lesionado → 409
+      const injuredResp = await coachApi.patch(`/roster/${playerId}/status`, {
+        data: { rosterStatus: 'lesionado', note: 'Recuperação muscular' },
+      })
+      expect(injuredResp.status()).toBe(200)
+      expect(
+        (
+          await playerApi.put('/me/unavailability', {
+            data: { reason: 'Tentativa enquanto lesionado' },
+          })
+        ).status(),
+      ).toBe(409)
+
+      // Reformado → 409
+      const retiredResp = await coachApi.patch(`/roster/${playerId}/status`, {
+        data: { rosterStatus: 'reformado' },
+      })
+      expect(retiredResp.status()).toBe(200)
+      expect(
+        (
+          await playerApi.put('/me/unavailability', {
+            data: { reason: 'Tentativa enquanto reformado' },
+          })
+        ).status(),
+      ).toBe(409)
+    } finally {
+      await coachApi.dispose()
+      await playerApi.dispose()
+    }
+  })
+
+  test('jogador indisponível já classificado (justificada ou injustificada) responde 409 e preserva classificação', async ({
+    headCoach,
+  }) => {
+    const player = await createAccount({
+      role: 'jogador',
+      name: 'Jogador Bloqueio Pos Classificacao',
+      positions: ['WR'],
+    })
+    const coachApi = await apiAs(headCoach)
+    const playerApi = await apiAs(player)
+    try {
+      const initialReason = 'Viagem profissional confirmada'
+      expect(
+        (await playerApi.put('/me/unavailability', { data: { reason: initialReason } })).status(),
+      ).toBe(200)
+
+      const rosterResp = await coachApi.get('/roster')
+      expect(rosterResp.status()).toBe(200)
+      const { players } = (await rosterResp.json()) as {
+        players: Array<{ id: string; userId: string }>
+      }
+      const match = players.find((item) => item.userId === player.user.id)
+      expect(match).toBeDefined()
+      const playerId = match!.id
+
+      // Classifica como justificada -> PUT /me/unavailability retorna 409 e preserva classificação
+      expect(
+        (
+          await coachApi.patch(`/roster/${playerId}/status`, {
+            data: {
+              rosterStatus: 'indisponivel',
+              unavailabilityType: 'justificada',
+              expectedUnavailabilityReason: initialReason,
+              note: 'Aprovado pelo HC',
+            },
+          })
+        ).status(),
+      ).toBe(200)
+
+      expect(
+        (
+          await playerApi.put('/me/unavailability', {
+            data: { reason: 'Tentativa apos justificada' },
+          })
+        ).status(),
+      ).toBe(409)
+
+      const sessionAfterJustificada = await playerApi.get('/auth/session')
+      expect(sessionAfterJustificada.status()).toBe(200)
+      expect(((await sessionAfterJustificada.json()) as { user: unknown }).user).toMatchObject({
+        rosterStatus: 'indisponivel',
+        unavailabilityType: 'justificada',
+        unavailabilityReason: initialReason,
+      })
+
+      // Classifica como injustificada -> PUT /me/unavailability continua 409 e preserva classificação
+      expect(
+        (
+          await coachApi.patch(`/roster/${playerId}/status`, {
+            data: {
+              rosterStatus: 'indisponivel',
+              unavailabilityType: 'injustificada',
+              expectedUnavailabilityReason: initialReason,
+              note: 'Reclassificado',
+            },
+          })
+        ).status(),
+      ).toBe(200)
+
+      expect(
+        (
+          await playerApi.put('/me/unavailability', {
+            data: { reason: 'Tentativa apos injustificada' },
+          })
+        ).status(),
+      ).toBe(409)
+
+      const sessionAfterInjustificada = await playerApi.get('/auth/session')
+      expect(sessionAfterInjustificada.status()).toBe(200)
+      expect(((await sessionAfterInjustificada.json()) as { user: unknown }).user).toMatchObject({
+        rosterStatus: 'indisponivel',
+        unavailabilityType: 'injustificada',
+        unavailabilityReason: initialReason,
+      })
+    } finally {
+      await coachApi.dispose()
+      await playerApi.dispose()
     }
   })
 })

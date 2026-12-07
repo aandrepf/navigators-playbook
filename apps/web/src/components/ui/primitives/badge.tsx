@@ -1,3 +1,4 @@
+import type { Ref } from 'react'
 import { cn } from '../../../lib/utils'
 
 export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
@@ -30,10 +31,12 @@ export function Badge({
   variant = 'default',
   children,
   className,
+  ref,
   ...props
-}: BadgeProps) {
+}: BadgeProps & { ref?: Ref<HTMLSpanElement> }) {
   return (
     <span
+      ref={ref}
       data-slot="badge"
       data-variant={variant}
       className={cn('ui-badge', className)}
