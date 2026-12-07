@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Perfil } from './Perfil'
 import { renderWithAuth, server } from '../test/test-utils'
 import { http, HttpResponse } from 'msw'
-import { mockUser } from '../mocks/handlers'
+import { mockStaff, mockUser } from '../mocks/handlers'
 import { APPEARANCE_STORAGE_KEY } from '../hooks/useAppearance'
 
 function createMockPublicKeyCredential() {
@@ -740,5 +740,212 @@ describe('Perfil', () => {
     // Botão "Guardar" continua intacto em Meu Perfil
     await user.click(screen.getByRole('tab', { name: /meu perfil/i }))
     expect(screen.getByRole('button', { name: /^guardar$/i })).toBeInTheDocument()
+  })
+
+  it('renders Telefone with +351 PT flag, empty input and Salvar contacto telefónico for jogador', async () => {
+    renderWithAuth(<Perfil />, { route: '/perfil' })
+
+    const prefixSelect = await screen.findByRole('combobox', { name: /prefixo do país/i })
+    expect(prefixSelect).toHaveTextContent('+351')
+    expect(prefixSelect.querySelector('[data-flag="pt"]')).toBeInTheDocument()
+
+    const phoneInput = screen.getByLabelText(/^telefone$/i)
+    expect(phoneInput).toHaveValue('')
+    expect(phoneInput).toHaveAttribute('placeholder', '912 345 678')
+
+    expect(
+      screen.getByRole('button', { name: /salvar contacto telefónico/i }),
+    ).toBeInTheDocument()
+  })
+
+  it('renders Telefone with +351 PT flag and Salvar contacto telefónico for staff (Head Coach)', async () => {
+    server.use(
+      http.get('/auth/session', () => {
+        return HttpResponse.json({ user: mockStaff })
+      }),
+    )
+
+    renderWithAuth(<Perfil />, { route: '/perfil' })
+
+    const prefixSelect = await screen.findByRole('combobox', { name: /prefixo do país/i })
+    expect(prefixSelect).toHaveTextContent('+351')
+    expect(prefixSelect.querySelector('[data-flag="pt"]')).toBeInTheDocument()
+
+    const phoneInput = screen.getByLabelText(/^telefone$/i)
+    expect(phoneInput).toHaveValue('')
+    expect(
+      screen.getByRole('button', { name: /salvar contacto telefónico/i }),
+    ).toBeInTheDocument()
+  })
+
+  it('changes prefix to Brasil (+55), saves phone via PUT /me/phone and shows success Alert', async () => {
+    const user = userEvent.setup()
+    let capturedPhone: string | null | undefined
+
+    server.use(
+      http.put('/me/phone', async ({ request }) => {
+        const body = (await request.json()) as { phone: string | null }
+        capturedPhone = body.phone
+        return HttpResponse.json({
+          user: {
+            ...mockUser,
+            phone: body.phone,
+          },
+        })
+      }),
+    )
+
+    renderWithAuth(<Perfil />, { route: '/perfil' })
+
+    const prefixSelect = await screen.findByRole('combobox', { name: /prefixo do país/i })
+    await user.click(prefixSelect)
+    await user.click(screen.getByRole('option', { name: /brasil \(\+55\)/i }))
+
+    expect(prefixSelect).toHaveTextContent('+55')
+    expect(prefixSelect.querySelector('[data-flag="br"]')).toBeInTheDocument()
+
+    const phoneInput = screen.getByLabelText(/^telefone$/i)
+    expect(phoneInput).toHaveAttribute('placeholder', '11 98765-4321')
+    await user.type(phoneInput, '11 98765-4321')
+
+    await user.click(screen.getByRole('button', { name: /salvar contacto telefónico/i }))
+
+    await waitFor(() => {
+      const status = screen.getByRole('status')
+      expect(status).toHaveAttribute('data-slot', 'alert')
+      expect(status).toHaveAttribute('data-variant', 'success')
+      expect(status).toHaveTextContent(/contacto telefónico salvo com sucesso\./i)
+    })
+
+    expect(capturedPhone).toBe('+55 11 98765-4321')
+    expect(phoneInput).toHaveValue('11 98765-4321')
+  })
+
+  it('preloads matching country flag and national number when user already has stored phone', async () => {
+    server.use(
+      http.get('/auth/session', () => {
+        return HttpResponse.json({
+          user: {
+            ...mockUser,
+            phone: '+55 11 98765-4321',
+          },
+        })
+      }),
+    )
+
+    renderWithAuth(<Perfil />, { route: '/perfil' })
+
+    const prefixSelect = await screen.findByRole('combobox', { name: /prefixo do país/i })
+    expect(prefixSelect).toHaveTextContent('+55')
+    expect(prefixSelect.querySelector('[data-flag="br"]')).toBeInTheDocument()
+    expect(screen.getByLabelText(/^telefone$/i)).toHaveValue('11 98765-4321')
+  })
+
+  it('shows validation error Alert without calling API when saving empty without stored phone', async () => {
+    const user = userEvent.setup()
+    let apiCalled = false
+
+    server.use(
+      http.put('/me/phone', () => {
+        apiCalled = true
+        return HttpResponse.json({ user: mockUser })
+      }),
+    )
+
+    renderWithAuth(<Perfil />, { route: '/perfil' })
+
+    await screen.findByLabelText(/^telefone$/i)
+    await user.click(screen.getByRole('button', { name: /salvar contacto telefónico/i }))
+
+    const errorAlert = await screen.findByRole('alert')
+    expect(errorAlert).toHaveAttribute('data-slot', 'alert')
+    expect(errorAlert).toHaveAttribute('data-variant', 'error')
+    expect(errorAlert).toHaveTextContent(/informe um número de telefone válido antes de salvar\./i)
+    expect(screen.getByLabelText(/^telefone$/i)).toHaveAttribute('aria-invalid', 'true')
+    expect(apiCalled).toBe(false)
+  })
+
+  it('sends null and announces removal when clearing an existing saved phone', async () => {
+    const user = userEvent.setup()
+    let capturedPhone: string | null | undefined
+
+    server.use(
+      http.get('/auth/session', () => {
+        return HttpResponse.json({
+          user: {
+            ...mockUser,
+            phone: '+351 912 345 678',
+          },
+        })
+      }),
+      http.put('/me/phone', async ({ request }) => {
+        const body = (await request.json()) as { phone: string | null }
+        capturedPhone = body.phone
+        return HttpResponse.json({
+          user: {
+            ...mockUser,
+            phone: null,
+          },
+        })
+      }),
+    )
+
+    renderWithAuth(<Perfil />, { route: '/perfil' })
+
+    const phoneInput = await screen.findByLabelText(/^telefone$/i)
+    expect(phoneInput).toHaveValue('912 345 678')
+
+    await user.clear(phoneInput)
+    await user.click(screen.getByRole('button', { name: /salvar contacto telefónico/i }))
+
+    await waitFor(() => {
+      const status = screen.getByRole('status')
+      expect(status).toHaveAttribute('data-slot', 'alert')
+      expect(status).toHaveAttribute('data-variant', 'success')
+      expect(status).toHaveTextContent(/contacto telefónico removido\./i)
+    })
+
+    expect(capturedPhone).toBeNull()
+    expect(phoneInput).toHaveValue('')
+  })
+
+  it('shows validation error Alert without calling API when phone format is invalid', async () => {
+    const user = userEvent.setup()
+    let apiCalled = false
+
+    server.use(
+      http.put('/me/phone', () => {
+        apiCalled = true
+        return HttpResponse.json({ user: mockUser })
+      }),
+    )
+
+    renderWithAuth(<Perfil />, { route: '/perfil' })
+
+    const phoneInput = await screen.findByLabelText(/^telefone$/i)
+    await user.type(phoneInput, '123')
+    await user.click(screen.getByRole('button', { name: /salvar contacto telefónico/i }))
+
+    const errorAlert = await screen.findByRole('alert')
+    expect(errorAlert).toHaveAttribute('data-slot', 'alert')
+    expect(errorAlert).toHaveAttribute('data-variant', 'error')
+    expect(errorAlert).toHaveTextContent(/informe um número de telefone válido\./i)
+    expect(phoneInput).toHaveAttribute('aria-invalid', 'true')
+    expect(apiCalled).toBe(false)
+  })
+
+  it('auto-switches country prefix when pasting an international number', async () => {
+    const user = userEvent.setup()
+    renderWithAuth(<Perfil />, { route: '/perfil' })
+
+    const prefixSelect = await screen.findByRole('combobox', { name: /prefixo do país/i })
+    const phoneInput = screen.getByLabelText(/^telefone$/i)
+
+    await user.click(phoneInput)
+    await user.paste('+34 612 345 678')
+
+    expect(prefixSelect).toHaveTextContent('+34')
+    expect(prefixSelect.querySelector('[data-flag="es"]')).toBeInTheDocument()
+    expect(phoneInput).toHaveValue('612 345 678')
   })
 })

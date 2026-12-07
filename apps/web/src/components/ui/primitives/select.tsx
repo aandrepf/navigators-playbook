@@ -14,6 +14,7 @@ import { cn } from '../../../lib/utils'
 export interface SelectOption {
   value: string
   label: ReactNode
+  triggerLabel?: ReactNode
   disabled?: boolean
 }
 
@@ -174,7 +175,9 @@ export function Select({
 
   const selectedIndex = resolvedOptions.findIndex((option) => option.value === currentValue)
   const selectedOption = selectedIndex >= 0 ? resolvedOptions[selectedIndex] : undefined
-  const displayLabel = selectedOption ? selectedOption.label : (placeholder ?? '')
+  const displayLabel = selectedOption
+    ? (selectedOption.triggerLabel ?? selectedOption.label)
+    : (placeholder ?? '')
   const isPlaceholder = !selectedOption && Boolean(placeholder)
 
   function getInitialHighlightIndex(): number {

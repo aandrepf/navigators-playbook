@@ -1,4 +1,5 @@
 import { http, HttpResponse } from 'msw'
+import { isValidInternationalPhone } from '../domain/phoneCountries'
 import type {
   PlayerPosition,
   RosterPlayer,
@@ -478,6 +479,47 @@ export const handlers = [
       ...mockUser,
       positions: mappedPositions,
       units,
+    }
+
+    return HttpResponse.json({ user: updatedUser })
+  }),
+
+  http.put('/me/phone', async ({ request }) => {
+    const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return HttpResponse.json({ error: 'corpo da requisição inválido' }, { status: 400 })
+    }
+    if (!Object.hasOwn(body, 'phone')) {
+      return HttpResponse.json({ error: 'campo phone é obrigatório' }, { status: 400 })
+    }
+    if (Object.keys(body).some((key) => key !== 'phone')) {
+      return HttpResponse.json({ error: 'propriedades extras não são permitidas' }, { status: 400 })
+    }
+
+    const raw = body.phone
+    let normalizedPhone: string | null = null
+    if (raw !== null) {
+      if (typeof raw !== 'string') {
+        return HttpResponse.json(
+          { error: 'informe um número de telefone válido' },
+          { status: 400 },
+        )
+      }
+      const trimmed = raw.trim().replace(/\s+/g, ' ')
+      if (trimmed) {
+        if (!isValidInternationalPhone(trimmed)) {
+          return HttpResponse.json(
+            { error: 'informe um número de telefone válido com prefixo internacional' },
+            { status: 400 },
+          )
+        }
+        normalizedPhone = trimmed
+      }
+    }
+
+    const updatedUser: User = {
+      ...mockUser,
+      phone: normalizedPhone,
     }
 
     return HttpResponse.json({ user: updatedUser })

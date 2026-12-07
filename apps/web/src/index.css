@@ -4488,6 +4488,83 @@ a.ui-btn[aria-disabled='true'] {
   justify-content: flex-start;
 }
 
+.profile-phone-field {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+}
+
+.profile-phone-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px 8px;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+}
+
+.profile-phone-row > .ui-dropdown {
+  width: auto;
+  min-width: 0;
+}
+
+.profile-phone-prefix-select {
+  width: auto;
+  min-width: 104px;
+  padding: 10px 10px 10px 12px;
+}
+
+.profile-phone-prefix-select .ui-dropdown__value {
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.profile-phone-row .ui-dropdown__menu {
+  min-width: 240px;
+  max-width: min(320px, calc(100vw - 48px));
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.profile-phone-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.profile-phone-option--trigger {
+  gap: 6px;
+}
+
+.profile-phone-option__name {
+  white-space: nowrap;
+}
+
+.profile-phone-option__dial {
+  opacity: 0.78;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.profile-phone-row > .ui-input {
+  width: 100%;
+  min-width: 0;
+}
+
+.profile-phone-save-btn {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-height: var(--touch-min);
+  white-space: nowrap;
+}
+
+@media (max-width: 359px) {
+  .profile-phone-save-btn {
+    white-space: normal;
+  }
+}
+
 .profile-main-container .ui-field__label,
 .profile-main-container .badge-row,
 .profile-main-container .roster-row__positions-text,
@@ -4840,6 +4917,31 @@ a.ui-btn[aria-disabled='true'] {
 
   .profile-readonly-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .profile-phone-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .profile-phone-row > .ui-dropdown {
+    flex: 0 0 auto;
+    width: auto;
+  }
+
+  .profile-phone-row > .ui-input {
+    flex: 1 1 180px;
+    width: auto;
+    min-width: 140px;
+  }
+
+  .profile-phone-save-btn {
+    grid-column: auto;
+    flex: 0 0 auto;
+    width: auto;
+    max-width: 100%;
   }
 
   .color-picker-grid {

@@ -239,6 +239,9 @@ export const api = {
     updatePositions: (positions: string[]) =>
       request<{ user: User }>('PUT', '/me/positions', { positions }),
 
+    updatePhone: (phone: string | null) =>
+      request<{ user: User }>('PUT', '/me/phone', { phone }),
+
     reportUnavailability: (reason: string) =>
       request<{ user: User }>('PUT', '/me/unavailability', { reason }),
   },

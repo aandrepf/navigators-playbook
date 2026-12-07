@@ -35,6 +35,7 @@ export type AuthContextValue = {
   loginWithPasskey: (credential: unknown) => Promise<User>
   requestEmailCode: (email: string) => Promise<void>
   updatePositions: (positions: string[]) => Promise<User>
+  updatePhone: (phone: string | null) => Promise<User>
   reportUnavailability: (reason: string) => Promise<User>
   logout: () => Promise<void>
 }
@@ -102,6 +103,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return user
   }, [])
 
+  const updatePhone = useCallback(async (phone: string | null) => {
+    const { user } = await api.me.updatePhone(phone)
+    setState({ status: 'authenticated', user })
+    return user
+  }, [])
+
   const reportUnavailability = useCallback(async (reason: string) => {
     const { user } = await api.me.reportUnavailability(reason)
     setState({ status: 'authenticated', user })
@@ -122,6 +129,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       loginWithPasskey,
       requestEmailCode,
       updatePositions,
+      updatePhone,
       reportUnavailability,
       logout,
     }),
@@ -133,6 +141,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       loginWithPasskey,
       requestEmailCode,
       updatePositions,
+      updatePhone,
       reportUnavailability,
       logout,
     ],
