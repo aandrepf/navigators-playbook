@@ -71,7 +71,7 @@ Read before coding:
   pendente can read its own state and nothing else.
 - Special teams is visible to the whole team; every other play defaults to its
   owning unit.
-- Time handling is explicit: store UTC, render `America/Sao_Paulo`, and make
+- Time handling is explicit: store UTC, render `Europe/Lisbon`, and make
   deadlines testable with a controlled clock.
 - Tests call the API through `app.inject` against an ephemeral Postgres, and
   assert external behaviour: status codes, payload shape, authorization

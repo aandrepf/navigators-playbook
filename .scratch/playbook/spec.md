@@ -184,7 +184,7 @@ Toda autorização é decidida no servidor, por papel, subpapel e vínculo do us
 - **Status do elenco**: `disponivel`, `indisponivel`, `lesionado`, `reformado`. Suspensão é `indisponivel` com observação. Só staff edita.
 - **Prazos padrão**: treino 24h antes; jogo 48h antes; ajustáveis por evento.
 - **Notificações**: push na criação de evento, no lembrete antes do prazo, na atualização de jogada visível e na resposta recebida (para o staff da unidade). Um segundo lembrete é enviado a quem não respondeu. Sem push silencioso.
-- **Fuso**: `America/Sao_Paulo`; datas exibidas no fuso do time.
+- **Fuso**: `Europe/Lisbon`; datas exibidas no fuso do time.
 - **Idioma**: PT-BR, sem i18n.
 
 ### Telas do MVP
