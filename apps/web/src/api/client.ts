@@ -23,6 +23,21 @@ export type PlayerPosition = {
   approvalState: 'pendente' | 'aprovada'
 }
 
+export type StaffSubrole =
+  | 'head_coach'
+  | 'coordenador_ofensivo'
+  | 'coordenador_defensivo'
+  | 'coordenador_special_teams'
+
+export type StaffMember = {
+  id: string
+  email: string
+  name: string | null
+  isAdmin: boolean
+  subRoles: StaffSubrole[]
+  createdAt: string
+}
+
 export type User = {
   id: string
   email: string
@@ -31,9 +46,7 @@ export type User = {
   role: 'jogador' | 'staff'
   approvalState: 'ativo' | 'pendente' | 'recusado'
   isAdmin: boolean
-  subRoles: Array<
-    'head_coach' | 'coordenador_ofensivo' | 'coordenador_defensivo' | 'coordenador_special_teams'
-  >
+  subRoles: StaffSubrole[]
   positions: PlayerPosition[]
   units: Array<'ofensiva' | 'defesa' | 'special_teams'>
   rosterStatus: RosterStatus | null
@@ -195,8 +208,31 @@ export const api = {
   },
 
   staff: {
-    listPending: () =>
-      request<{ staff: PendingStaff[] }>('GET', '/staff/pending'),
+    list: () => request<{ staff: StaffMember[] }>('GET', '/staff'),
+
+    listPending: () => request<{ staff: PendingStaff[] }>('GET', '/staff/pending'),
+
+    approve: (userId: string) =>
+      request<{ member: StaffMember }>('POST', `/staff/${encodeURIComponent(userId)}/approve`),
+
+    reject: (userId: string) =>
+      request<{ user: User }>('POST', `/staff/${encodeURIComponent(userId)}/reject`),
+
+    updateSubRoles: (userId: string, subRoles: StaffSubrole[]) =>
+      request<{ member: StaffMember }>(
+        'PUT',
+        `/staff/${encodeURIComponent(userId)}/subroles`,
+        { subRoles },
+      ),
+
+    transferHeadCoach: (userId: string) =>
+      request<{ headCoach: StaffMember; previousHeadCoach: StaffMember | null }>(
+        'POST',
+        `/staff/${encodeURIComponent(userId)}/transfer-head-coach`,
+      ),
+
+    revoke: (userId: string) =>
+      request<{ user: User }>('POST', `/staff/${encodeURIComponent(userId)}/revoke`),
   },
 
   roster: {

@@ -3,6 +3,12 @@ import userEvent from '@testing-library/user-event'
 import App from './App'
 import { renderWithAuth, server } from './test/test-utils'
 import { http, HttpResponse } from 'msw'
+import {
+  mockActiveCoordinator,
+  mockAdmin,
+  mockPendingStaff,
+  mockRejectedStaff,
+} from './mocks/handlers'
 
 const googleErrorSearch = '?error=access_denied'
 
@@ -45,7 +51,7 @@ describe('App shell', () => {
     expect(sidebar).not.toHaveTextContent(/Navigators FA/)
   })
 
-  it('shows 6 navigation items for staff including Elenco', async () => {
+  it('shows 7 navigation items for active staff including Staff above Elenco', async () => {
     server.use(
       http.get('/auth/session', () => {
         return HttpResponse.json({
@@ -72,8 +78,9 @@ describe('App shell', () => {
     })
 
     const nav = screen.getByRole('navigation', { name: /navegação principal mobile/i })
-    expect(nav.children).toHaveLength(6)
-    expect(screen.getByRole('navigation', { name: /navegação principal mobile/i }).children).toHaveLength(6)
+    expect(nav.children).toHaveLength(7)
+    const labels = Array.from(nav.children).map((el) => el.getAttribute('aria-label'))
+    expect(labels).toEqual(['Home', 'Evento', 'Playbook', 'Jogo', 'Staff', 'Elenco', 'Perfil'])
   })
 
   it('renders icon-only mobile footer with aria-label/sr-only and icon+label desktop sidebar', async () => {
@@ -115,26 +122,10 @@ describe('App shell', () => {
     }
   })
 
-  it('renders TIME group with Elenco in desktop sidebar and mobile footer for staff', async () => {
+  it('renders TIME group with Staff above Elenco in desktop sidebar and mobile footer for active staff and admin', async () => {
     server.use(
       http.get('/auth/session', () => {
-        return HttpResponse.json({
-          user: {
-            id: 'usr-2',
-            email: 'coach@navigators.fa',
-            name: 'Carlos Eduardo',
-            phone: null,
-            role: 'staff',
-            approvalState: 'ativo',
-            isAdmin: false,
-            subRoles: ['head_coach'],
-            positions: [],
-            units: [],
-            rosterStatus: null,
-            rosterNote: null,
-            expectedReturnAt: null,
-          },
-        })
+        return HttpResponse.json({ user: mockAdmin })
       }),
     )
 
@@ -146,11 +137,69 @@ describe('App shell', () => {
 
     const sidebar = screen.getByRole('navigation', { name: /navegação principal desktop/i })
     expect(sidebar).toHaveTextContent('TIME')
-    expect(sidebar.querySelectorAll('a.nav-item-btn')).toHaveLength(6)
+    const sidebarLinks = Array.from(sidebar.querySelectorAll('a.nav-item-btn'))
+    expect(sidebarLinks).toHaveLength(7)
+    expect(sidebarLinks.map((el) => el.getAttribute('aria-label'))).toEqual([
+      'Home',
+      'Evento',
+      'Playbook',
+      'Jogo',
+      'Staff',
+      'Elenco',
+      'Perfil',
+    ])
+    expect(sidebar.querySelector('a[aria-label="Staff"] [data-icon="staff"]')).toBeInTheDocument()
 
     const mobileNav = screen.getByRole('navigation', { name: /navegação principal mobile/i })
-    expect(mobileNav.children).toHaveLength(6)
+    expect(mobileNav.children).toHaveLength(7)
+    expect(mobileNav.querySelector('a[aria-label="Staff"]')).toBeInTheDocument()
     expect(mobileNav.querySelector('a[aria-label="Elenco"]')).toBeInTheDocument()
+  })
+
+  it('shows 7 navigation items for active non-HC coordinator and 5 items without TIME for pending and rejected staff', async () => {
+    server.use(
+      http.get('/auth/session', () => HttpResponse.json({ user: mockActiveCoordinator })),
+    )
+    const { unmount } = renderWithAuth(<App />, { route: '/' })
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /próximos eventos/i })).toBeInTheDocument()
+    })
+    expect(
+      screen.getByRole('navigation', { name: /navegação principal mobile/i }).children,
+    ).toHaveLength(7)
+    unmount()
+
+    for (const restrictedUser of [mockPendingStaff, mockRejectedStaff]) {
+      server.use(
+        http.get('/auth/session', () => HttpResponse.json({ user: restrictedUser })),
+      )
+      const view = renderWithAuth(<App />, { route: '/' })
+
+      await waitFor(() => {
+        expect(screen.getByRole('navigation', { name: /navegação principal mobile/i })).toBeInTheDocument()
+      })
+
+      const sidebar = screen.getByRole('navigation', { name: /navegação principal desktop/i })
+      expect(sidebar).not.toHaveTextContent('TIME')
+      expect(sidebar.querySelectorAll('a.nav-item-btn')).toHaveLength(5)
+      expect(screen.queryByRole('link', { name: /^staff$/i })).not.toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: /^elenco$/i })).not.toBeInTheDocument()
+      expect(
+        screen.getByRole('navigation', { name: /navegação principal mobile/i }).children,
+      ).toHaveLength(5)
+
+      if (restrictedUser.approvalState === 'recusado') {
+        expect(sidebar).toHaveTextContent('Recusado')
+        expect(
+          await screen.findByRole('heading', { name: /solicitação de staff recusada/i }),
+        ).toBeInTheDocument()
+      } else {
+        expect(sidebar).toHaveTextContent('Pendente')
+      }
+
+      view.unmount()
+    }
   })
 
   it('collapses desktop sidebar to icon-only rail on /perfil while preserving accessible names and expands back on exit', async () => {

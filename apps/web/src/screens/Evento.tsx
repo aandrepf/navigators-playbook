@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
+import { isPendingStaff, isRejectedStaff } from '../lib/permissions'
 import { LoadingState } from '../components/LoadingState'
 import { EmptyState } from '../components/EmptyState'
 import { UnitBadge } from '../components/UnitBadge'
@@ -25,13 +26,23 @@ export function Evento() {
     return () => clearTimeout(timer)
   }, [])
 
-  if (state.status === 'authenticated' && state.user.approvalState === 'pendente') {
-    return (
-      <EmptyState
-        title="Acesso bloqueado"
-        subtitle="Seu cadastro como staff ainda está pendente de aprovação. Aguarde a liberação de um Head Coach."
-      />
-    )
+  if (state.status === 'authenticated' && !state.user.isAdmin) {
+    if (isPendingStaff(state.user)) {
+      return (
+        <EmptyState
+          title="Acesso bloqueado"
+          subtitle="Seu cadastro como staff ainda está pendente de aprovação. Aguarde a liberação de um Admin ou Head Coach."
+        />
+      )
+    }
+    if (isRejectedStaff(state.user)) {
+      return (
+        <EmptyState
+          title="Acesso bloqueado"
+          subtitle="Sua solicitação de acesso como staff foi recusada. Entre em contato com um Admin ou Head Coach."
+        />
+      )
+    }
   }
 
   if (loading) {
@@ -42,7 +53,7 @@ export function Evento() {
     <section aria-labelledby="evento-title" className="stack-md">
       <SectionHeading
         title="Treino Tático — Instalação Red Zone"
-        body="Sáb, 16/11/2026 • 14:00–17:00 (America/Sao_Paulo) • Campo Suplementar Sul"
+        body="Sáb, 16/11/2026 • 14:00–17:00 (Europe/Lisbon) • Campo Suplementar Sul"
       >
         <div className="badge-row">
           <UnitBadge unit="ofensiva" />

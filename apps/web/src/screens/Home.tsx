@@ -1,5 +1,7 @@
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
+import { canAdministerStaff, isPendingStaff, isRejectedStaff } from '../lib/permissions'
 import { LoadingState } from '../components/LoadingState'
 import { ErrorState } from '../components/ErrorState'
 import { UnitBadge } from '../components/UnitBadge'
@@ -15,11 +17,40 @@ import {
   CardTitle,
   SectionHeading,
 } from '../components/ui'
-import type { User } from '../api/client'
+import { api, type User } from '../api/client'
 
 export function Home() {
   const { state } = useAuth()
   const navigate = useNavigate()
+  const user = state.status === 'authenticated' ? state.user : null
+  const isStaffAdmin = canAdministerStaff(user)
+  const [pendingState, setPendingState] = useState<{ userId: string; count: number } | null>(null)
+
+  useEffect(() => {
+    if (!isStaffAdmin || !user) {
+      return
+    }
+    const currentUserId = user.id
+    let cancelled = false
+
+    async function loadPendingCount() {
+      try {
+        const { staff } = await api.staff.listPending()
+        if (!cancelled) {
+          setPendingState({ userId: currentUserId, count: staff.length })
+        }
+      } catch {
+        if (!cancelled) {
+          setPendingState({ userId: currentUserId, count: 0 })
+        }
+      }
+    }
+
+    void loadPendingCount()
+    return () => {
+      cancelled = true
+    }
+  }, [isStaffAdmin, user])
 
   if (state.status === 'loading') {
     return <LoadingState label="Carregando home" />
@@ -29,31 +60,40 @@ export function Home() {
     return <ErrorState message={state.error} onRetry={() => window.location.reload()} />
   }
 
-  const user = state.status === 'authenticated' ? state.user : null
-
-  if (user?.approvalState === 'pendente') {
-    return <PendingStaffHome user={user} />
+  if (isPendingStaff(user)) {
+    return <PendingStaffHome user={user!} />
   }
+
+  if (isRejectedStaff(user)) {
+    return <RejectedStaffHome />
+  }
+
+  const pendingCount =
+    isStaffAdmin && pendingState && user && pendingState.userId === user.id
+      ? pendingState.count
+      : 0
 
   return (
     <section aria-labelledby="home-title" className="stack-md">
       <PwaInstallBanner />
 
-      {user?.subRoles.includes('head_coach') && (
-        <Card variant="warning">
+      {isStaffAdmin && pendingCount > 0 && (
+        <Card variant="warning" className="home-pending-staff-alert">
           <CardHeader>
             <div>
               <Badge variant="unavailable">APROVAÇÃO DE STAFF PENDENTE</Badge>
-              <CardTitle style={{ marginTop: 'var(--space-1)' }}>
-                Cadastros de staff aguardam sua aprovação
+              <CardTitle style={{ marginTop: 'var(--space-1)' }} className="tabular">
+                {pendingCount === 1
+                  ? '1 cadastro de staff pendente de aprovação'
+                  : `${pendingCount} cadastros de staff pendentes de aprovação`}
               </CardTitle>
             </div>
-            <Button variant="default" size="sm" onClick={() => navigate('/elenco')}>
-              Revisar no Elenco →
+            <Button variant="default" size="sm" onClick={() => navigate('/staff')}>
+              Revisar em Staff
             </Button>
           </CardHeader>
           <CardContent style={{ margin: 0 }}>
-            Acesse a tela Elenco para aprovar ou recusar novos membros do staff.
+            Acesse a tela Staff para aprovar ou recusar novos membros da comissão técnica.
           </CardContent>
         </Card>
       )}
@@ -142,6 +182,37 @@ function PendingStaffHome({ user }: { user: User }) {
           playbook e proteção das justificativas e status de lesão do elenco, seu acesso de edição e
           leitura restrita será liberado assim que um <strong>Admin ou Head Coach</strong> aprovar
           sua conta.
+        </p>
+        <div className="btn-row" style={{ marginTop: 'var(--space-4)' }}>
+          <Button variant="secondary" onClick={() => navigate('/perfil')}>
+            Falar com o staff
+          </Button>
+          <Button variant="ghost" onClick={() => void logout()}>
+            Sair da conta
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
+
+function RejectedStaffHome() {
+  const navigate = useNavigate()
+  const { logout } = useAuth()
+
+  return (
+    <Card variant="danger" aria-labelledby="rejected-staff-heading">
+      <CardContent>
+        <div className="badge-row" style={{ marginBottom: 'var(--space-3)' }}>
+          <Badge variant="destructive">Solicitação recusada</Badge>
+        </div>
+        <h2 id="rejected-staff-heading" className="section-title" data-slot="section-heading-title">
+          Solicitação de staff recusada
+        </h2>
+        <p style={{ marginTop: 'var(--space-2)', fontSize: 'var(--text-base)' }}>
+          O seu pedido de acesso como <strong>Staff</strong> não foi aprovado por um{' '}
+          <strong>Admin ou Head Coach</strong>. Por segurança do playbook e dos dados do elenco,
+          sua conta permanece bloqueada e sem acesso às áreas restritas.
         </p>
         <div className="btn-row" style={{ marginTop: 'var(--space-4)' }}>
           <Button variant="secondary" onClick={() => navigate('/perfil')}>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
+import { isPendingStaff, isRejectedStaff } from '../lib/permissions'
 import { LoadingState } from '../components/LoadingState'
 import { EmptyState } from '../components/EmptyState'
 import { UnitBadge } from '../components/UnitBadge'
@@ -25,13 +26,23 @@ export function Jogo() {
     return () => clearTimeout(timer)
   }, [])
 
-  if (state.status === 'authenticated' && state.user.approvalState === 'pendente') {
-    return (
-      <EmptyState
-        title="Acesso bloqueado"
-        subtitle="Seu cadastro como staff ainda está pendente de aprovação. Aguarde a liberação de um Head Coach."
-      />
-    )
+  if (state.status === 'authenticated' && !state.user.isAdmin) {
+    if (isPendingStaff(state.user)) {
+      return (
+        <EmptyState
+          title="Acesso bloqueado"
+          subtitle="Seu cadastro como staff ainda está pendente de aprovação. Aguarde a liberação de um Admin ou Head Coach."
+        />
+      )
+    }
+    if (isRejectedStaff(state.user)) {
+      return (
+        <EmptyState
+          title="Acesso bloqueado"
+          subtitle="Sua solicitação de acesso como staff foi recusada. Entre em contato com um Admin ou Head Coach."
+        />
+      )
+    }
   }
 
   if (loading) {
@@ -42,7 +53,7 @@ export function Jogo() {
     <section aria-labelledby="jogo-title" className="stack-md">
       <SectionHeading
         title="Navigators FA vs. Tritões FA"
-        body="Dom, 24/11/2026 • Kickoff 10:00 (America/Sao_Paulo) • Estádio Municipal"
+        body="Dom, 24/11/2026 • Kickoff 10:00 (Europe/Lisbon) • Estádio Municipal"
       >
         <div className="badge-row">
           <UnitBadge unit="special_teams" />

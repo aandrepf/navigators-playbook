@@ -1,5 +1,6 @@
 import { useLocation } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
+import { isPendingStaff, isRejectedStaff } from '../lib/permissions'
 import { CloseIcon, MenuIcon, NavigatorsMark } from './NavIcons'
 import { useProfileMenu } from './ProfileMenuContext'
 import { Avatar, Badge, Tooltip } from './ui'
@@ -24,9 +25,8 @@ export function TopBar() {
       </div>
 
       <div className="mobile-topbar__actions">
-        {user?.approvalState === 'pendente' && (
-          <Badge variant="unavailable">Cadastro Pendente</Badge>
-        )}
+        {isPendingStaff(user) && <Badge variant="unavailable">Cadastro Pendente</Badge>}
+        {isRejectedStaff(user) && <Badge variant="destructive">Recusado</Badge>}
 
         {showProfileMenuToggle ? (
           <Tooltip
