@@ -11,6 +11,8 @@ type Fixtures = {
   staffPendente: Account
   /** Head coach ativo semeado pela API, autenticado no global setup. */
   headCoach: Account
+  /** Admin geral ativo semeado pela API, autenticado no global setup. */
+  admin: Account
 }
 
 // O Playwright exige um padrão de desestruturação no primeiro argumento do
@@ -27,6 +29,10 @@ export const test = base.extend<Fixtures>({
   // oxlint-disable-next-line no-empty-pattern
   headCoach: async ({}, provide) => {
     await provide((await readSharedAccounts()).headCoach)
+  },
+  // oxlint-disable-next-line no-empty-pattern
+  admin: async ({}, provide) => {
+    await provide((await readSharedAccounts()).admin)
   },
 })
 

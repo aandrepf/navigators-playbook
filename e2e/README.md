@@ -56,10 +56,14 @@ O `playwright.config.ts` sobe dois servidores antes dos testes:
   `e2e/.runtime/api.log`, e os helpers leem o código de lá. Nenhuma rota fora de
   `docs/api/openapi.yaml` é usada.
 - **Proxy /auth e /staff.** O `apps/web` chama a API por caminho relativo e não tem
-  proxy no Vite. O `e2e/vite.config.ts` reaproveita o projeto e só adiciona o proxy.
-- **Contas compartilhadas.** O `global-setup.ts` autentica o head coach e cria um
-  staff pendente, uma vez por execução (`e2e/.runtime/shared-accounts.json`). Os
-  testes que usam essas contas só leem.
+  proxy no Vite. O `e2e/vite.config.ts` reaproveita o projeto e adiciona o proxy
+  (com `bypass` em `/staff` para navegações HTML retornarem `index.html`).
+- **Contas compartilhadas.** O `global-setup.ts` autentica o head coach e o admin
+  geral, e cria um staff pendente, uma vez por execução (`e2e/.runtime/shared-accounts.json`).
+  Os testes que usam essas contas só leem.
+- **Isolamento de locks.** O helper `e2e/support/staff-lock.ts` serializa entre workers
+  apenas as mutações de subpapéis exclusivos (`coordenador_ofensivo`/`coordenador_defensivo`)
+  e transferência de `head_coach`.
 
 ### Rodar a API e o web à mão
 
@@ -81,25 +85,28 @@ Abra `http://localhost:5173/login` (o WebAuthn exige hostname, não IP). Para ve
 ```
 playwright.config.ts          projetos, retries, traces, webServer
 e2e/
-  global-setup.ts             head coach e staff pendente compartilhados
-  vite.config.ts              web de testes (proxy /auth e /staff)
-  scripts/start-api.mjs       API de testes (zera o banco, grava o log)
+  global-setup.ts             head coach, admin e staff pendente compartilhados
+  vite.config.ts              web de testes (proxy /auth e /staff com bypass HTML)
+  scripts/start-api.mjs       API de testes (zera o banco, semeia HC e admin, grava o log)
   specs/
+    administracao-staff.spec.ts  aprovação, recusa, subpapéis, transferência HC, revogação, fuso e a11y
     auth.spec.ts              login por e-mail, Google (incl. onboarding), passkey, sessão e logout
     cadastro.spec.ts          jogador com/sem posições, staff sem subpapel, contrato
     cadastro-revisao-02-1.spec.ts  revisão UX 02.1: alvos 44px, estados, papel, erros, staff
     times.spec.ts             Navigators habilitado, códigos indisponíveis e desconhecidos
-    autorizacao.spec.ts       jogador, staff pendente, head coach
+    autorizacao.spec.ts       jogador, staff pendente, head coach, admin e matriz 7 rotas /staff
     acessibilidade.spec.ts    teclado, skip link, landmarks, títulos
+    elenco-e-perfil.spec.ts   elenco, status, posições, navegação 7 destinos e Dark Mode
     playbook.spec.ts          consulta de jogada (smoke + bloqueados)
     presenca-e-jogo.spec.ts   evento, presença, jogo, game plan (bloqueados)
   support/
-    constants.mjs             URLs, portas, e-mails, caminhos
+    constants.mjs             URLs, portas, e-mails (incl. ADMIN_EMAIL), caminhos
     accounts.ts               contas via API (signIn, createAccount, verifyRaw, apiAs)
     mail.ts                   lê o código de acesso do log da API
-    fixtures.ts               fixtures jogador, staffPendente, headCoach
+    fixtures.ts               fixtures jogador, staffPendente, headCoach, admin
+    staff-lock.ts             locks entre workers para subpapéis exclusivos e transferência HC
     keyboard.ts               tabUntilFocused (foco só por Tab)
-    shell.ts                  navegação principal visível
+    shell.ts                  navegação principal visível e drill-down de perfil
     pages/auth-page.ts        page object do login e cadastro
 ```
 
@@ -108,9 +115,9 @@ necessário. Dados vêm da API (`docs/api`), nunca de clique para semear estado.
 
 ## Status atual
 
-Última execução completa (Card 03, `RELATORIO-QA-08.md`, Postgres 17 em Podman, banco
-`playbook_e2e` zerado, portas `E2E_API_PORT=3100`/`E2E_WEB_PORT=5273`): **156 verdes, 0 vermelhos,
-30 `fixme`** (78 casos ativos × 2 projetos; 15 `fixme` × 2). Anterior: `RELATORIO-QA-07.md`, seção 0.
+Última execução completa (Card 06, `RELATORIO-QA-09.md`, Postgres 17 em Podman `playbook-postgres`,
+banco `playbook_e2e` zerado, portas `E2E_API_PORT=3100`/`E2E_WEB_PORT=5273`): **276 verdes, 0
+vermelhos, 30 `fixme`** (138 casos ativos × 2 projetos; 15 `fixme` × 2). Anterior: `RELATORIO-QA-08.md`.
 
 Passkey e WebAuthn rodam ponta a ponta contra a API real, com autenticador virtual do Chromium (CDP).
 A suíte usa `localhost` como host do web: WebAuthn não aceita IP como RP ID. Por isso os cookies
@@ -127,7 +134,7 @@ e cooldown de 60s no botão `Reenviar código`.
 Os `fixme` não são falhas; cada um aponta a dependência que falta. Checagem de
 tipos: `npx tsc -p e2e/tsconfig.json`.
 
-Relatórios: `e2e/RELATORIO-QA-01.md` a `e2e/RELATORIO-QA-06.md`.
+Relatórios: `e2e/RELATORIO-QA-01.md` a `e2e/RELATORIO-QA-09.md`.
 
 O card 01 foi aprovado sem E2E específico para manifesto PWA, service worker
 ou deploy no Railway. Esses pontos ficam como melhorias não bloqueantes e
@@ -143,7 +150,7 @@ de fluxos de usuário.
 | Consulta de jogada e visibilidade | Sem listagem/detalhe de jogadas em `docs/api`. |
 | Evento, presença e justificativa | Sem rotas de evento e resposta em `docs/api`. |
 | Jogo, marcação e game plan | Sem rotas de jogo e game plan em `docs/api`. |
-| Coordenadores por unidade | Sem aprovação de staff nem atribuição de subpapel em `docs/api` (card 06). |
+| Coordenadores por unidade | Edição de jogadas do playbook ainda depende das rotas de jogadas em `docs/api` (aprovação e subpapéis de staff já cobertos no Card 06). |
 
 Cadastro com Google (caminho 2 da matriz de cadastro): o callback real troca o código com o
 Google, o que exige credenciais externas. A suíte cobre o botão, o 503 e o erro de retorno. O

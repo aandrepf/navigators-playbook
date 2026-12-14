@@ -49,6 +49,10 @@ export const DISABLED_TEAM_CODES = [
  * então um e-mail por execução quebraria o seed num banco reaproveitado.
  */
 export const HEAD_COACH_EMAIL = 'head.coach@e2e.playbook.test'
+/**
+ * Administrador geral semeado no início da API (`SEED_ADMIN_EMAIL`).
+ */
+export const ADMIN_EMAIL = 'admin@e2e.playbook.test'
 
 const here = fileURLToPath(new URL('.', import.meta.url))
 export const E2E_DIR = join(here, '..')
@@ -56,7 +60,7 @@ export const RUNTIME_DIR = join(E2E_DIR, '.runtime')
 /** Log da API. Os códigos de acesso saem aqui (mailer `console`). */
 export const API_LOG_PATH = join(RUNTIME_DIR, 'api.log')
 /**
- * Contas compartilhadas por toda a execução (head coach e um staff pendente),
+ * Contas compartilhadas por toda a execução (head coach, admin e um staff pendente),
  * geradas no global setup. Os testes que as usam só leem: nunca as mutam.
  */
 export const SHARED_ACCOUNTS_PATH = join(RUNTIME_DIR, 'shared-accounts.json')

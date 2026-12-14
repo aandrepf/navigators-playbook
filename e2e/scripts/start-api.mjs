@@ -17,6 +17,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import pg from 'pg'
 import {
+  ADMIN_EMAIL,
   API_LOG_PATH,
   API_PORT,
   HEAD_COACH_EMAIL,
@@ -61,6 +62,8 @@ const child = spawn('npx', ['tsx', 'src/server.ts'], {
     FRONTEND_URL: WEB_URL,
     SEED_HEAD_COACH_EMAIL: HEAD_COACH_EMAIL,
     SEED_HEAD_COACH_NAME: 'Head Coach E2E',
+    SEED_ADMIN_EMAIL: ADMIN_EMAIL,
+    SEED_ADMIN_NAME: 'Admin E2E',
     SESSION_COOKIE_SECURE: 'false',
     // Credenciais fictícias: habilitam GET /auth/google (redirect para o Google,
     // interceptado pelos testes) e o callback com `?error=...`, que redireciona
