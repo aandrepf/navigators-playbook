@@ -2,7 +2,7 @@
 
 ## 1. Objetivo
 
-Substituir definitivamente a enquete de WhatsApp para treinos: centralizar data, horário (no fuso `America/Sao_Paulo`), local e **prazo de resposta**; permitir que o **jogador** registre sua **presença** (`Vou` ou `Não vou` com **justificativa** obrigatória em lista rápida + complemento em texto livre) antes do prazo; permitir ao **staff** visualizar em uma única tela os confirmados, os ausentes com justificativa e os jogadores sem resposta, além de registrar a **presença real** pós-treino para medir a taxa de comparecimento ao longo do tempo.
+Substituir definitivamente a enquete de WhatsApp para treinos: centralizar data, horário (no fuso `Europe/Lisbon`), local e **prazo de resposta**; permitir que o **jogador** registre sua **presença** (`Vou` ou `Não vou` com **justificativa** obrigatória em lista rápida + complemento em texto livre) antes do prazo; permitir ao **staff** visualizar em uma única tela os confirmados, os ausentes com justificativa e os jogadores sem resposta, além de registrar a **presença real** pós-treino para medir a taxa de comparecimento ao longo do tempo.
 
 Histórias do spec atendidas: `41`, `43`, `44`, `46`, `47`, `48`, `49`, `50`, `51`, `52`, `53`, `54`, `55`, `56`, `57`, `78`.
 

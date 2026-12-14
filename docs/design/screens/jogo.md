@@ -12,7 +12,7 @@ Histórias do spec atendidas: `19`, `42`, `43`, `44`, `58`, `59`, `60`, `61`, `6
 
 ### Mobile (`320px–767px`) — Cabeçalho do Confronto + Abas Internas (`Disponibilidade` | `Game Plan`)
 1. **Cabeçalho do Confronto**:
-   - Emblema `JOGO OFICIAL`, adversário (`vs. Tritões FA`), data e kickoff no fuso `America/Sao_Paulo` (`Dom, 24/11 • Kickoff 10:00`), local (`Estádio Municipal`) e **prazo de marcação** (`Responder até Sex, 22/11 às 10:00 — 48h antes`).
+   - Emblema `JOGO OFICIAL`, adversário (`vs. Tritões FA`), data e kickoff no fuso `Europe/Lisbon` (`Dom, 24/11 • Kickoff 10:00`), local (`Estádio Municipal`) e **prazo de marcação** (`Responder até Sex, 22/11 às 10:00 — 48h antes`).
    - Indicador claro do próprio jogador: **Status do elenco** (`Disponível`) separado da **Disponibilidade para este jogo** (`Marcação confirmada: Disponível`).
 2. **Aba 1 — Minha Marcação & Disponibilidade**:
    - **Cartão de Marcação do Jogador**:

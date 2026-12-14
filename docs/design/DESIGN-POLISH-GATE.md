@@ -192,3 +192,19 @@ Para aplicar este gate em outro projeto ou trocar o template Figma sem alterar a
 
 - **Resumo da Auditoria**: `S0 = 0` | `S1 = 0` | `S2 = 0`
 - **Veredito Final**: **`Approve`**
+
+---
+
+## B.5. Auditoria Card 06 — Administração de Staff (`/staff`) + Migração `Europe/Lisbon` (Figma `Navs Playbook`)
+
+| Critério Avaliado | Evidência em `Navs Playbook` (`6Ix8cUX0Xaj2Q44w7A1YQC`) e `docs/design/**` | Desvios (`S0` / `S1` / `S2`) |
+| :--- | :--- | :---: |
+| **EV-01: Light/Dark & Contraste AA** | `Control/Switch` (`1094:5585`, Light/Dark), `Badge/StaffRole` (`1094:5706`), `Dialog/ConfirmStaffAction` (`1094:7530`, `Alert` `1053:900`), todos `>= 4.5:1` texto / `>= 3:1` UI e `100%` fonte `Oxygen` nos `2.018` nós de texto da página `0:1`. | `0` |
+| **EV-02: Desktop `1440px` & Mobile `390px`** | 20 frames na Section `Staff — Administração` (`1094:8090`, 10 Desktop + 10 Mobile) + `Nav/BottomNavStaff` (`1094:6563`: 7 abas `50×44px` em `390px`, `0` nós `TEXT`, `0` overflow horizontal). | `0` |
+| **EV-03: Variação por Papel & Proteções** | `Head Coach`/`Admin` (`D7-default`/`M7-default`), Staff ativo não-HC somente leitura (`D7-readonly`/`M7-readonly`), `Staff Recusado` Opção A (`D7-recusado`/`M7-recusado`, 5 destinos sem grupo `TIME`) e `Home` com card dinâmico `Card/PendingStaffHomeAlert` (`D7-home-pending`/`M7-home-pending`). | `0` |
+| **EV-04: 4 Estados de Tela + Modais** | `default` (`1094:8091`/`8351`), `empty` (`1094:8543`/`8723`), `loading` (`1094:8878`/`8960`), `error` conflito `409` (`1094:9017`/`9255`) e modais `Recusar`, `TransferirHC`, `RevogarStaff`. | `0` |
+| **EV-05: Rastreabilidade Component-First** | Todos os componentes criados primeiro na Section `Componentes` (`19:280`) e instanciados nos 20 frames de `Staff — Administração` (`1094:8090`), com Node IDs registrados em `FIGMA-COMPONENT-INVENTORY.md` e `screens/staff.md`. | `0` |
+| **Pilares 1–10 + Glossário & Fuso** | Hit areas `>= 44×44px` (`50×44` abas, `48×44` switch, `44px` botões/dropdowns), zero `transition: all`, ícones Lucide `currentColor`, independência de cor, `Europe/Lisbon` migrado em toda `docs/design/` (exceto `prototype/` legado). | `0` |
+
+- **Resumo da Auditoria (Card 06)**: `S0 = 0` | `S1 = 0` | `S2 = 0`
+- **Veredito Final (Card 06)**: **`Approve`**
