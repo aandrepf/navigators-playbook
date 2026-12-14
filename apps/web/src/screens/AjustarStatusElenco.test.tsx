@@ -6,7 +6,14 @@ import { describe, expect, it } from 'vitest'
 import { Elenco } from './Elenco'
 import { AjustarStatusElenco } from './AjustarStatusElenco'
 import { renderWithAuth, server } from '../test/test-utils'
-import { mockPendingStaff, mockRosterPlayers, mockStaff, mockUser } from '../mocks/handlers'
+import {
+  mockAdmin,
+  mockPendingStaff,
+  mockRejectedStaff,
+  mockRosterPlayers,
+  mockStaff,
+  mockUser,
+} from '../mocks/handlers'
 
 function renderRoster(route: string) {
   return renderWithAuth(
@@ -375,15 +382,31 @@ describe('AjustarStatusElenco', () => {
     expect(screen.queryByRole('heading', { name: 'Alterar status do elenco' })).not.toBeInTheDocument()
   })
 
-  it('hides the page from pending staff', async () => {
+  it('hides the page from pending and rejected staff and allows admin', async () => {
     server.use(
       http.get('/auth/session', () => HttpResponse.json({ user: mockPendingStaff })),
     )
 
-    renderRoster('/elenco/ajustar-status/roster-1')
+    const { unmount } = renderRoster('/elenco/ajustar-status/roster-1')
 
     expect(await screen.findByRole('heading', { name: /acesso bloqueado/i })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Alterar status do elenco' })).not.toBeInTheDocument()
+    unmount()
+
+    server.use(
+      http.get('/auth/session', () => HttpResponse.json({ user: mockRejectedStaff })),
+    )
+
+    const view = renderRoster('/elenco/ajustar-status/roster-1')
+    expect(await screen.findByRole('heading', { name: /acesso bloqueado/i })).toBeInTheDocument()
+    expect(screen.queryByLabelText(/carregando elenco/i)).not.toBeInTheDocument()
+    view.unmount()
+
+    server.use(
+      http.get('/auth/session', () => HttpResponse.json({ user: mockAdmin })),
+    )
+    renderRoster('/elenco/ajustar-status/roster-1')
+    expect(await screen.findByRole('heading', { name: 'Alterar status do elenco' })).toBeInTheDocument()
   })
 
   it('shows a not-found state for an unknown player id', async () => {

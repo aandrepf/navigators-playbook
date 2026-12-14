@@ -2,21 +2,21 @@
 
 ## 1. Objetivo
 
-Oferecer ao **staff** o controle completo e atualizado do **elenco** do time: filtrar jogadores por **unidade**, **posição** e **status do elenco** (`disponivel`, `indisponivel`, `lesionado`, `reformado`), alterar o status do elenco de qualquer jogador com **observação** e **data prevista de retorno** (quando `lesionado`), acompanhar a taxa de comparecimento em treinos, pré-cadastrar jogadores que ainda não criaram conta no app e — exclusivamente para o **head coach** — aprovar ou recusar cadastros de staff **pendentes**, conceder cumulativamente o subpapel de **coordenador de special teams** e remover o papel de staff.
+Oferecer ao **staff** o controle completo e atualizado do **elenco** do time: filtrar jogadores por **unidade**, **posição** e **status do elenco** (`disponivel`, `indisponivel`, `lesionado`, `reformado`), alterar o status do elenco de qualquer jogador com **observação** e **data prevista de retorno** (quando `lesionado`), acompanhar a taxa de comparecimento em treinos e pré-cadastrar jogadores que ainda não criaram conta no app. *(A administração de staff — fila de pendentes, subpapéis, transferência de head coach e revogação — fica na rota dedicada `/staff`, especificada em [`screens/staff.md`](./staff.md).)*
 
 > **Regra de navegação do spec**: A aba **Elenco** não aparece na barra de navegação para o papel **jogador** e é a **única** porta de entrada para a lista de companheiros — a consulta somente leitura que existia no **Perfil** (e no resumo da tela **Jogo**) foi **removida por completo** em 2026-12-01, sem link de substituição. Consequência registrada em `OPEN-QUESTIONS.md` (OQ-01): as histórias `13` e `14` deixam de ter superfície para o jogador.
 
-Histórias do spec atendidas: `8`, `9`, `10`, `13`, `14`, `15`, `16`, `17`, `18`, `19`, `56`, `71`, `75`, `76`, `77`.
+Histórias do spec atendidas: `13`, `14`, `15`, `16`, `17`, `18`, `19`, `56`, `77`.
 
 ---
 
 ## 2. Hierarquia Visual e Layout
 
-### Mobile (`320px–767px`) — Footer Somente Ícone (Staff • 6 abas)
+### Mobile (`320px–767px`) — Footer Somente Ícone (Staff • 7 abas)
 
 > **Decisão visual (`2026-12-03`, alinhada ao Figma `D1`/`M4`)**: a tela **Elenco** segue estritamente o layout enxuto do Figma **`Navs Playbook`**, **sem** cartões de contadores por status no topo, **sem** subtítulo abaixo do título e **sem** botão `"+ Registrar jogador no elenco"` no cabeçalho da tela. O cabeçalho exibe apenas `"Elenco"` e a pílula de contagem total (`45 jogadores`).
 >
-> O rodapé mobile (`M4`/`M5`) exibe **somente o ícone** (`24×24`, Lucide, `stroke-width: 1.8px`) de cada destino (Home, Evento, Playbook, Jogo, Elenco, Perfil), sem rótulo visível, mantendo alvo `>= 44×44px` (`58×44` no Figma), nome acessível via `aria-label`/`sr-only` e **Elenco** (`users`) destacado em pílula `#0F2D52` com ícone branco.
+> O rodapé mobile (`M4`/`M5`) exibe **somente o ícone** (`24×24`, Lucide, `stroke-width: 1.8px`) de cada destino (Home, Evento, Playbook, Jogo, **Staff**, Elenco, Perfil), sem rótulo visível, mantendo alvo `>= 44×44px` (`50×44` no Figma), nome acessível via `aria-label`/`sr-only` e **Elenco** (`users`) destacado em pílula `#0F2D52` com ícone branco.
 1. **TopBar Mobile (`MobileTopbar` `2:1978`, `390×56px`)**:
    - Fundo `#F5F7F9`, marca `Navigators` (`NavigatorsMark` `28×28` `#0F2D52` + `"Navigators"` `16px Bold`) à esquerda e `Avatar` circular do usuário (`32×32`, `#E0ECFF` / `#0F2D52`) à direita.
 2. **Cabeçalho da Tela (`TitleRow` `2:1986`)**:
@@ -28,8 +28,8 @@ Histórias do spec atendidas: `8`, `9`, `10`, `13`, `14`, `15`, `16`, `17`, `18`
      - **Unidade** (`FilterUnidade` `71:284` em `M4`, rótulo interno `"Unid.:"`): `Todas`, `Ofensiva`, `Defesa`, `Special teams`.
      - **Posição** (`FilterPosicao` `71:289` em `M4`, rótulo interno `"Pos.:"`): `Todas`, `QB`, `RB`, `FB`, `WR`, `TE`, `OL`, `DL`, `LB`, `CB`, `S`, `K`, `P`, `LS`, `KR/PR`, `Gunner`.
      - **Status do elenco** (`FilterStatus` `71:294` em `M4`, rótulo interno `"Status:"`): `Todos`, `Disponível`, `Indisponível (Todos)`, `Indisponível (Justificada)`, `Indisponível (Injustificada)`, `Indisponível` com o Lucide `clock` (`16×16`, traço `1.5`, `#1E40AF`), `Lesionado`, `Reformado`. As outras opções não mudam. O trigger fechado continua `Status: Todos`. O popover é o `Input/Dropdown` genérico; a lista acima é o rótulo de cada opção.
-4. **Bloco Condicional — Cadastros de Staff Pendentes e Gestão de Subpapéis (Exclusivo Head Coach, histórias 9, 10, 75, 76)**:
-   - Fora do cabeçalho estático de `M4`/`D1`; renderizado apenas para o **head coach** quando houver solicitações de staff com estado `pendente` (ADR-0005) ou via seção dedicada expansível `"Membros do Staff Ativos"` (aprovar/recusar com botões `44px`, conceder `Coordenador de Special Teams` aditivo e remover papel de staff com confirmação).
+4. **Administração de Staff (movida para `/staff`)**:
+   - A fila de cadastros pendentes e a gestão de subpapéis/transferência/revogação de staff residem na rota dedicada **`/staff`** (grupo `TIME`, acima de `Elenco` — ver [`screens/staff.md`](./staff.md)).
 5. **Lista de Cartões de Jogador do Elenco (`StaffRowCards` `2:1996`)**:
    - Cada cartão (`RowCard`, `r=13px`, `#FFFFFF`, `box-shadow: 0 2px 4px rgba(15, 23, 42, 0.06)`, `pad: 14px 16px`, `gap: 10px`) exibe:
      - `TopRow`: micro-rótulo `"Jogador"` + nome do jogador (e selo `"Pré-cadastrado"` se aplicável — história 77) + badge curto à direita (`Disponível`, `Lesionado`, `Reformado`); para badges longos de indisponibilidade, linha dedicada `StatusBadgeRow` logo abaixo do nome.
@@ -47,7 +47,7 @@ Histórias do spec atendidas: `8`, `9`, `10`, `13`, `14`, `15`, `16`, `17`, `18`
 6. **Subpágina Alterar status** — spec completa na seção [Subpágina Alterar status do elenco](#subpágina-alterar-status-do-elenco). `Dialog/EditRosterStatus` (`71:198`) permanece na biblioteca e **não** é o destino do botão.
 
 ### Desktop (`>= 1024px`) — Sidebar com Ícone + Rótulo (`D1`)
-- Navegação lateral esquerda fixa (`Sidebar (Staff)` `2:1225`, `220×960`, `#F5F7F9`, sombra direita `2px 0 8px rgba(15, 23, 42, 0.07)`) com grupos `CAMPO` (`Home`, `Evento`, `Playbook`, `Jogo`), `TIME` (`Elenco` ativo em pílula `#0F2D52`), `CONTA` (`Perfil`) — cada item `184×44px` com ícone Lucide `20×20` (`stroke-width: 1.5px`) + rótulo `Oxygen 14px` — e `UserFooter` no rodapé.
+- Navegação lateral esquerda fixa (`Sidebar (Staff)` `2:1225`, `220×960`, `#F5F7F9`, sombra direita `2px 0 8px rgba(15, 23, 42, 0.07)`) com grupos `CAMPO` (`Home`, `Evento`, `Playbook`, `Jogo`), `TIME` (**`Staff`** acima de **`Elenco`**, com `Elenco` ativo em pílula `#0F2D52`), `CONTA` (`Perfil`) — cada item `184×44px` com ícone Lucide `20×20` (`stroke-width: 1.5px`) + rótulo `Oxygen 14px` — e `UserFooter` no rodapé.
 - Área de conteúdo (`ContentArea` `2:1263`, fundo canvas `#EEF1F4`, `padding: 40px 48px`, `gap: 24px`, largura útil `1124px`):
   1. `TitleBar` (`2:1264`): apenas o título `"Elenco"` (`Oxygen Bold 32px`, `ls: -2%`, `#111827`) — **sem** subtítulo, **sem** cartões de resumo por status e **sem** botão de ação no cabeçalho.
   2. `SearchAndFilterBar` (`2:1266`, linha única `1124×44px`, `justify-content: space-between`): `SearchInput` (`310×44px`, placeholder `"Pesquisar por nome ou posição..."`, lupa `"⌕"` à direita) à esquerda + grupo `InlineFilters` (`608×44px`, `gap: 10px`) à direita com os 3 dropdowns `Input/FilterSelect` (`Unidade: Todas`, `Posição: Todas`, `Status: Todos`) seguidos por `TotalCount` (`"Total"` + pílula `"45 jogadores"`).
@@ -60,7 +60,7 @@ Histórias do spec atendidas: `8`, `9`, `10`, `13`, `14`, `15`, `16`, `17`, `18`
 | Estado | Comportamento visual e acessível |
 | :--- | :--- |
 | **Carregando (`loading`)** | Skeleton para a pílula de contagem total (`Total · N jogadores`), barra de busca/filtros e 6 Row-Cards da lista de jogadores (`aria-busy="true"`). |
-| **Vazio (`empty`)** | 1) Nenhum jogador corresponde à combinação de filtros (`Unidade + Posição + Status`): `"Nenhum jogador encontrado para os filtros aplicados"` + botão `"Limpar filtros"` (e pílula exibe `0 jogadores`).<br>2) Fila de aprovação de staff vazia (para head coach): `"Nenhum cadastro de staff pendente no momento."` |
+| **Vazio (`empty`)** | Nenhum jogador corresponde à combinação de filtros (`Unidade + Posição + Status`): `"Nenhum jogador encontrado para os filtros aplicados"` + botão `"Limpar filtros"` (e pílula exibe `0 jogadores`). |
 | **Erro (`error`)** | Falha ao salvar o status na subpágina `/elenco/ajustar-status/:jogadorId`: a página permanece aberta, mostra o alerta `role="alert"` `"Não foi possível salvar a alteração de status do elenco."` e o botão primário passa a `"Tentar novamente"`. Falha ao aprovar staff continua na superfície dessa fila. |
 | **Sucesso (`default`)** | Salvar com sucesso **sai** da subpágina e volta para `/elenco`. O Row-Card do jogador e a pílula de contagem total atualizam na hora. O aviso (`"Status do elenco de Lucas Mendes atualizado para Lesionado (retorno previsto: 05/12)"`) é anunciado em `aria-live="polite"` na lista. Não há modal de sucesso. |
 
@@ -68,12 +68,9 @@ Histórias do spec atendidas: `8`, `9`, `10`, `13`, `14`, `15`, `16`, `17`, `18`
 
 ## 4. Variação por Papel e Subpapel
 
-- **Staff — Head Coach**:
-  - Acesso completo à gestão do elenco (filtros, edição de status do elenco, observação, data prevista de retorno, pré-cadastro de jogador).
-  - Acesso exclusivo à fila de **aprovação ou recusa de cadastros de staff pendentes** (histórias 9, 76), concessão do subpapel aditivo de **coordenador de special teams** (história 10) e **remoção do papel de staff** (história 75).
-- **Staff — Coordenadores (`Ofensivo`, `Defensivo`, `Special teams`) e Staff Ativo**:
+- **Staff (Head Coach, Admin, Coordenadores e Staff Ativo)**:
   - Acesso completo aos filtros do elenco, alteração de status do elenco, registro de observação, data prevista de retorno, taxa de comparecimento e registro de jogador ainda não cadastrado.
-  - Visualizam a lista de membros do staff em modo leitura (os botões de aprovar/recusar staff e alterar subpapéis são exclusivos do head coach).
+  - A administração de staff (aprovar/recusar pendentes, subpapéis, transferir Head Coach e revogar staff) ocorre na tela **`Staff`** (`/staff`, [`screens/staff.md`](./staff.md)).
 - **Jogador**:
   - **Não vê a aba Elenco na navegação principal.**
   - **Não vê** o botão `"Alterar status"` nem a rota `/elenco/ajustar-status/:jogadorId`.
@@ -108,7 +105,7 @@ Os frames copiam o chrome aprovado de `D1` / `M4`. A aba **Elenco** permanece at
 | Viewport | Frame | Shell |
 | :--- | :--- | :--- |
 | Desktop `1440×960` | `D6-*` | `Sidebar (Staff)` `220×960`, clone de `D1` `2:1225`. Conteúdo `1220×960`, fundo `#EEF1F4`, `padding: 40px 48px`, `gap: 24px`, largura útil `1124px`. |
-| Mobile | `M6-*` | `MobileTopbar` `390×56` (clone de `M4` `2:1978`: marca + avatar) e `BottomNav (Staff • 6 abas)` `390×64` (clone de `M4` `2:2071`). Conteúdo entre os dois, `padding: 14px 18px`, `gap: 14px`, largura útil `354px`. |
+| Mobile | `M6-*` | `MobileTopbar` `390×56` (clone de `M4` `2:1978`: marca + avatar) e `BottomNav (Staff • 7 abas)` `390×64` (clone de `M4` `2:2071`, `50×44px` por aba). Conteúdo entre os dois, `padding: 14px 18px`, `gap: 14px`, largura útil `354px`. |
 
 No app, top bar e bottom nav ficam fixos e o miolo rola. No Figma o frame cresce quando o formulário passa de `844px`, com a bottom nav **abaixo** do formulário (sem sobrepor os botões). Alturas estáticas:
 
@@ -156,7 +153,7 @@ Rótulos de campo: `Oxygen Bold 13px`, `#111827`, `gap: 6px` até o controle. Co
 | `ReasonBlock` | Status do dropdown = `Indisponível` **e** existe motivo informado pelo jogador | Somente leitura. `padding: 12px 14px`, `gap: 4px`, `radius: 10px`, fill `#F6F8FA`, stroke `1px #E3E7EC`. Rótulo **"Motivo informado pelo jogador"** `Oxygen Bold 12px` `#374151`. Valor `Oxygen Regular 13px` `#374151`. Some nos outros status. |
 | `FieldTipo` | Status do dropdown = `Indisponível` | Rótulo **"Tipo de indisponibilidade *"** (asterisco faz parte do rótulo). `Input/Dropdown`. Opções: `Justificada`, `Injustificada`. Vazio: prompt **"Selecione"**. Obrigatório antes de salvar. |
 | `TipoError` | `Indisponível` e o tipo ainda está vazio no submit | `Oxygen Regular 12px` `#DC2626`, abaixo do dropdown: **"Escolha se a indisponibilidade é justificada ou injustificada."** O dropdown usa `Input/Dropdown / State=Error` (`54:663`): borda `1px #DC2626` e halo `0 0 8px rgba(220, 38, 38, 0.25)`. A página não navega. |
-| `FieldData` | Status do dropdown = `Lesionado` | Rótulo **"Data prevista de retorno"** sem asterisco. `Input/TextField / State=Default` (`19:455`), `type="date"`. Opcional. Rejeita data passada no fuso `America/Sao_Paulo` com o texto já usado no formulário: **"A data prevista de retorno não pode estar no passado."** Limpa o valor ao trocar para outro status. Não há frame separado de erro de data. |
+| `FieldData` | Status do dropdown = `Lesionado` | Rótulo **"Data prevista de retorno"** sem asterisco. `Input/TextField / State=Default` (`19:455`), `type="date"`. Opcional. Rejeita data passada no fuso `Europe/Lisbon` com o texto já usado no formulário: **"A data prevista de retorno não pode estar no passado."** Limpa o valor ao trocar para outro status. Não há frame separado de erro de data. |
 | `FieldObservacao` | Sempre | Rótulo **"Observação"**. `Input/Textarea` (`71:194`), `min-height: 96px`, opcional, máximo **500** caracteres. Sem contador na interface. Placeholder quando vazio: **"Observação interna do staff, suspensão ou retorno..."**. |
 | `InfoNote` | Sempre | `padding: 10px 12px`, `radius: 10px`, fill `#EFF6FF`, stroke `1px #BFDBFE`. Texto `Oxygen Regular 12px` `#1E3A8A`: **"Alterar o status do elenco atualiza o cadastro geral do jogador e não altera a disponibilidade de um jogo específico."** Desktop `37px` (1 linha na largura nova). Mobile `67px` (3 linhas). |
 | `SaveAlert` | Só depois de falha ao salvar | Dentro do cartão, depois da nota. O rodapé de botões não entra no cartão. `padding: 12px 14px`, `radius: 10px`, fill `#FEF2F2`, stroke `1px #FECACA`. Texto `Oxygen Regular 13px` `#991B1B`, `role="alert"`: **"Não foi possível salvar a alteração de status do elenco."** Desktop `42px`. Mobile `58px` (quebra em 2 linhas). |
@@ -365,8 +362,8 @@ Inspecionada em `D1` (`2:1225`), `D2` (`2:1404`) e `D3` (`26:370`):
   | **`M4` (Elenco)** | `2:1978` (`FRAME`) | `390×56px`, `pad: 12px 20px` | Sem borda, sem sombra | `Brand` (`28×28` mark + `"Navigators"` `16px Bold`) | **`Avatar`** (`32×32`, `#E0ECFF` / `#0F2D52`) |
   | **`M1` / `M2` (Meu Perfil)** | `2:2671` / `2:2730` (`FRAME`) | `390×64px`, `pad: 14px 20px` | Sem borda, sombra `0 2px 6px rgba(15,23,42,0.08)` | `Brand` (`30×30` mark + `"Navigators"`) | **`MenuToggleBtn (☰)`** (`44×44`) — abre `M2-Menu` |
   | **`M3` (Aparência)** | `26:522` (`INSTANCE` de `Nav/MobileTopbar` `19:580`) | `390×64px`, `pad: 10px 12px 10px 16px` | Borda `1px solid #E5E7EB`, sem sombra | `NavigatorsMark` `30×30` + título contextual `"Aparência"` | **`MenuToggleBtn`** (`44×44`) — abre `M2-Menu` |
-  - **Qual prevalece no `AppShell`**: manter uma única superfície `#F5F7F9` consistente (`56px` em `M4` ou `64px` unificado com sombra leve `0 2px 6px rgba(15,23,42,0.08)` / `1px #E5E7EB`), alternando apenas o **slot direito por contexto de rota**: nas telas operacionais (`Home`, `Evento`, `Playbook`, `Jogo`, `Elenco` — `M4`), exibir **`Brand` (`Navigators`) + `Avatar` (`32×32`)**; nas sub-rotas de **`/perfil/*` (`M1`/`M2`/`M3`)**, exibir o **`MenuToggleBtn (☰)` (`44×44`)** para abrir o menu lateral/drawer de conta (`M2-Menu`).
+  - **Qual prevalece no `AppShell`**: manter uma única superfície `#F5F7F9` consistente (`56px` em `M4` ou `64px` unificado com sombra leve `0 2px 6px rgba(15,23,42,0.08)` / `1px #E5E7EB`), alternando apenas o **slot direito por contexto de rota**: nas telas operacionais (`Home`, `Evento`, `Playbook`, `Jogo`, `Staff`, `Elenco` — `M4`), exibir **`Brand` (`Navigators`) + `Avatar` (`32×32`)**; nas sub-rotas de **`/perfil/*` (`M1`/`M2`/`M3`)**, exibir o **`MenuToggleBtn (☰)` (`44×44`)** para abrir o menu lateral/drawer de conta (`M2-Menu`).
 - **`BottomNav` Mobile (`M1` `19:111`, `M2` `19:137`, `M3` `26:593`, `M4` `2:2071`) — 100% consistente nos 4 frames**:
-  - Container: `390×64px` (`+ env(safe-area-inset-bottom)` no web), fundo `#F5F7F9`, sem borda (`strokes: []`), sombra superior `box-shadow: 0 -2px 8px rgba(15, 23, 42, 0.07)`, `pad: 8px 10px 12px 10px`, `gap: 4px`, `HORIZONTAL`, `align: CENTER`.
-  - Abas (`NavTab`): **somente ícone (`0` nós de texto)**, Lucide `24×24` (`stroke-width: 1.8px`), `h: 44px`, `r: 13px`, `pad: 8px 6px`, largura `71px` (Jogador, 5 abas) ou `58px` (Staff, 6 abas).
+  - Container: `390×64px` (`+ env(safe-area-inset-bottom)` no web), fundo `#F5F7F9`, sem borda (`strokes: []`), sombra superior `box-shadow: 0 -2px 8px rgba(15, 23, 42, 0.07)`, `pad: 8px 10px 12px 10px` (5 abas) ou `8px 8px 12px 8px` (7 abas), `gap: 4px`, `HORIZONTAL`, `align: CENTER`.
+  - Abas (`NavTab`): **somente ícone (`0` nós de texto)**, Lucide `24×24` (`stroke-width: 1.8px`), `h: 44px`, `r: 13px`, `pad: 8px 6px`, largura `71px` (Jogador/Pendente/Recusado, 5 abas) ou `50px` (Staff ativo/Admin, 7 abas com `Staff` antes de `Elenco`, `0` overflow em `390px`).
   - Estados: **Ativa** (`NavTab: Elenco` `2:2080`): fundo `#0F2D52`, ícone `#FFFFFF`; **Inativa**: fundo transparente, ícone `#374151`. Nome acessível obrigatório via `aria-label` / `sr-only`.

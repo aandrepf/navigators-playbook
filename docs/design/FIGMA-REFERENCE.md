@@ -161,9 +161,9 @@ Extraído ao vivo da sessão do Figma **`Navs Playbook`** (`6Ix8cUX0Xaj2Q44w7A1Y
   - `M1`/`M2` (Meu Perfil, `2:2671`/`2:2730`): `390×64px`, `#F5F7F9`, `pad: 14px 20px`, sem borda, sombra `0 2px 6px rgba(15, 23, 42, 0.08)`; esquerda `Brand` (`30×30` + `"Navigators"`); direita **`MenuToggleBtn (☰)` (`44×44`)** para abrir `M2-Menu`.
   - `M3` (Aparência, `26:522`, instância de `Nav/MobileTopbar` `19:580`): `390×64px`, `#F5F7F9`, `pad: 10px 12px 10px 16px`, borda `1px #E5E7EB`, sem sombra; esquerda `NavigatorsMark` `30×30` + título contextual `"Aparência"`; direita **`MenuToggleBtn` (`44×44`)**.
   - **Regra de precedência (`AppShell`)**: superfície `#F5F7F9` única (`56px` em `M4` ou `64px` unificado), mantendo **`Brand` + `Avatar` (`32×32`)** nas telas operacionais (`Home`, `Evento`, `Playbook`, `Jogo`, `Elenco` — padrão `M4`) e trocando o slot direito pelo **`MenuToggleBtn (☰)` (`44×44`)** exclusivamente nas sub-rotas de **`/perfil/*`** (`M1`/`M2`/`M3`) para acionar o drawer de conta `M2-Menu`.
-- **BottomNav Mobile (`M1` `19:111`, `M2` `19:137`, `M3` `26:593`, `M4` `2:2071`) — 100% consistente nos 4 frames**:
-  - Container: `390×64px` (`+ env(safe-area-inset-bottom)` no web), fundo `#F5F7F9`, sem borda, sombra superior `0 -2px 8px rgba(15, 23, 42, 0.07)`, `pad: 8px 10px 12px 10px`, `gap: 4px`.
-  - Abas (`NavTab`): **somente ícone (`0` textos visíveis)**, Lucide `24×24` (`stroke-width: 1.8px`), `h: 44px`, `r: 13px`, `pad: 8px 6px`, largura `71px` (Jogador, 5 abas) / `58px` (Staff, 6 abas). Ativa: `#0F2D52` fill + `#FFFFFF`; inativa: transparente + `#374151`. Nome acessível obrigatório via `aria-label` / `sr-only`.
+- **BottomNav Mobile (`M1` `19:111`, `M2` `19:137`, `M3` `26:593`, `M4` `2:2071`, `Nav/BottomNavStaff` `1094:6563`) — Consistente entre os frames**:
+  - Container: `390×64px` (`+ env(safe-area-inset-bottom)` no web), fundo `#F5F7F9`, sem borda, sombra superior `0 -2px 8px rgba(15, 23, 42, 0.07)`, `pad: 8px 10px 12px 10px` (5 abas) ou `8px 8px 12px 8px` (7 abas), `gap: 4px`.
+  - Abas (`NavTab`): **somente ícone (`0` textos visíveis)**, Lucide `24×24` (`stroke-width: 1.8px`), `h: 44px`, `r: 13px`, `pad: 8px 6px`, largura `71px` (Jogador/Pendente/Recusado, 5 abas) / `50px` (Staff ativo/Admin, **7 abas** com `Staff` antes de `Elenco`, `0` overflow em `390px`). Ativa: `#0F2D52` fill + `#FFFFFF`; inativa: transparente + `#374151`. Nome acessível obrigatório via `aria-label` / `sr-only`.
 
 ### 5.7. Componente `Alert` — Estilo InvoiceXpress (`COMPONENT_SET` `1053:900`)
 

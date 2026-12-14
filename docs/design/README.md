@@ -8,7 +8,7 @@ Especificação visual, tokens, arquitetura de componentes, acessibilidade e han
 
 1. **Mobile-first de beira de campo**: desenhado primeiro para operação com uma mão no celular (`360px–430px`), sob luz solar direta ou vestiário, com barra de navegação inferior fixa respeitando as áreas seguras do iOS (`env(safe-area-inset-bottom)`). No desktop (`>= 1024px`), expande-se com navegação lateral fixa para o trabalho tático do staff (montagem de game plan, gestão do elenco e revisão do playbook).
 2. **Clareza tática imediata**: hierarquia tipográfica forte, números tabulares para down/distância, prazos e contagens consolidadas, e distinção inequívoca entre **status do elenco** (`disponivel`, `indisponivel`, `lesionado`, `reformado`), **presença** (treino) e **marcação / disponibilidade** (jogo).
-3. **Autorização e privacidade refletidas na interface**: o jogador nunca vê a aba **Elenco** na navegação principal, nunca vê a **justificativa** de ausência de outros jogadores (vê apenas "Ausente"), e nunca vê controles de edição de jogadas, eventos, game plan ou status do elenco. Membros do staff com cadastro **pendente** veem um estado dedicado de bloqueio informativo até aprovação por um head coach.
+3. **Autorização e privacidade refletidas na interface**: o jogador nunca vê o grupo **TIME** (**Staff** e **Elenco**) na navegação principal, nunca vê a **justificativa** de ausência de outros jogadores (vê apenas "Ausente"), e nunca vê controles de edição de jogadas, eventos, game plan, administração de staff ou status do elenco. Membros do staff com cadastro **pendente** ou **recusado** veem estados dedicados de bloqueio informativo até aprovação por um admin ou head coach.
 4. **Acessibilidade inegociável (WCAG 2.1 AA)**: contraste mínimo de `4.5:1` para texto normal e `3:1` para elementos gráficos e texto grande; alvos de toque mínimos de `44×44px`; foco visível de alto contraste em todos os elementos interativos; nenhum estado transmitido apenas por cor (sempre cor + variante + rótulo textual).
 5. **Vocabulário estrito do domínio**: toda a interface utiliza exclusivamente os termos definidos em `GLOSSARY.md` (**jogada**, **playbook**, **unidade**, **posição**, **atribuição**, **formação**, **situação**, **game plan**, **time**, **elenco**, **jogador**, **staff**, **papel**, **subpapel**, **coordenador de special teams**, **pendente**, **status do elenco**, **lesionado**, **reformado**, **evento**, **presença**, **marcação**, **disponibilidade**, **justificativa**).
 
@@ -139,20 +139,21 @@ No modo instalado na tela inicial (`display: standalone`), o layout aplica:
 
 ### 3.3. Itens de Navegação por Papel
 
-- **Visão de Jogador (5 destinos)**:
-  1. **Home** (próximos eventos, pendências de resposta, novidades do playbook)
+- **Visão de Jogador / Staff Pendente / Staff Recusado (5 destinos)**:
+  1. **Home** (próximos eventos, pendências de resposta, novidades do playbook; ou bloqueio pendente/recusado)
   2. **Evento** (detalhe do treino, resposta de presença com justificativa)
   3. **Playbook** (jogadas visíveis por unidade, busca, filtros, selo de novidade)
   4. **Jogo** (marcação de disponibilidade e leitura do game plan)
   5. **Perfil** (posições, unidades, status do elenco em leitura, notificações, sair)
-  *(A aba **Elenco** não existe no DOM para o jogador).*
-- **Visão de Staff Ativo (6 destinos)**:
-  1. **Home** (resumo operacional, aprovações de staff pendentes para head coach, eventos próximos)
+  *(O grupo **TIME** — abas **Staff** e **Elenco** — não existe no DOM para o jogador, staff pendente ou staff recusado).*
+- **Visão de Staff Ativo e Admin (7 destinos)**:
+  1. **Home** (resumo operacional, card dinâmico de aprovações de staff pendentes para head coach/admin levando para `/staff`, eventos próximos)
   2. **Evento** (consolidado de confirmados, ausentes com justificativa, sem resposta e registro de presença real pós-treino)
   3. **Playbook** (criação/edição de jogadas conforme subpapel, controle de visibilidade por unidade, histórico de versões, arquivamento)
   4. **Jogo** (disponibilidade consolidada cruzada com status do elenco + montagem e ordenação do game plan com notas)
-  5. **Elenco** *(exclusivo staff)* (lista completa do elenco, filtros por unidade/posição/status, edição de status do elenco, observação, data prevista de retorno para lesionado, pré-cadastro de jogador e fila de aprovação de staff para head coach)
-  6. **Perfil** (subpapéis atribuídos, notificações, contato e sessão)
+  5. **Staff** *(grupo `TIME`, acima de `Elenco` — `/staff`)* (fila de aprovações pendentes, atribuição de subpapéis exclusivos, toggle acumulável de coordenador de special teams, transferência de head coach e revogação de staff para head coach/admin; leitura para staff não-HC)
+  6. **Elenco** *(grupo `TIME`, abaixo de `Staff` — `/elenco`)* (lista completa do elenco, filtros por unidade/posição/status, edição de status do elenco, observação, data prevista de retorno para lesionado e pré-cadastro de jogador)
+  7. **Perfil** (subpapéis atribuídos, notificações, contato, aparência e sessão)
 
 ### 3.4. Ícones de Navegação (Sidebar Desktop e Footer Mobile)
 
@@ -166,11 +167,12 @@ Regra aplicada no **Figma `Navs Playbook`** (`6Ix8cUX0Xaj2Q44w7A1YQC`, página `
 | Evento | `calendar` | `rect 3 4 18 18 rx2` + linhas `16 2→6`, `8 2→6`, `3 10→21` |
 | Playbook | `book-open` | dois arcos de livro abertos (Lucide `book-open`) |
 | Jogo | `compass` | `circle cx12 cy12 r10` + `polygon 16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88` |
+| Staff | `shield-check` | `M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z` + `m9 12 2 2 4-4` |
 | Elenco | `users` | `M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2` + `circle 9 7 r4` + `M23 21…` + `M16 3.13…` |
 | Perfil | `user` | `M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2` + `circle 12 7 r4` |
 
-- **Sidebar desktop (`D1`/`D2` e `Nav/SidebarItem` `19:558`)**: item = ícone `20×20` + rótulo `Oxygen 14px`, gap `8px`, alinhados ao centro vertical (`184×44`); tom inativo `#374151`, ativo `#FFFFFF` sobre a pílula `#0F2D52` (`radius: 13`). Todos os itens de primeiro nível têm ícone (`D1` Staff: 6 itens; `D2` Jogador: 5 itens sem `Elenco`; o submenu de conta em `D2` permanece textual).
-- **Footer mobile (`M1`/`M2`/`M4`/`M5` e `Nav/BottomNavTab` `19:569`)**: **somente ícone** `24×24`, sem rótulo visível (`0` nós `TEXT` no Figma); o nome acessível no app vem de `aria-label`/texto `sr-only`. Cada aba mantém `>= 44×44px` (`71×44` nas 5 abas de jogador em `M1`/`M2`; `58×44` nas 6 abas de staff em `M4`/`M5`, gap `4px`) e o item ativo usa pílula preenchida `#0F2D52` com ícone branco `#FFFFFF`. `M2-Menu` (drill-down de configurações em tela cheia) não exibe `BottomNav`.
+- **Sidebar desktop (`D1`/`D2`/`D7` e `Nav/SidebarItem` `19:558`, `Nav/SidebarStaff` `1094:6463`)**: item = ícone `20×20` + rótulo `Oxygen 14px`, gap `8px`, alinhados ao centro vertical (`184×44`); tom inativo `#374151`, ativo `#FFFFFF` sobre a pílula `#0F2D52` (`radius: 13`). Todos os itens de primeiro nível têm ícone (Staff aprovado/admin: 7 itens com `Staff` acima de `Elenco` no grupo `TIME`; Jogador/Pendente/Recusado: 5 itens sem `Staff` e sem `Elenco`; o submenu de conta em `D2` permanece textual).
+- **Footer mobile (`M1`/`M2`/`M4`/`M5`/`M7` e `Nav/BottomNavTab` `19:569`, `Nav/BottomNavStaff` `1094:6563`)**: **somente ícone** `24×24`, sem rótulo visível (`0` nós `TEXT` no Figma); o nome acessível no app vem de `aria-label`/texto `sr-only`. Cada aba mantém `>= 44×44px` (`71×44` nas 5 abas de jogador em `M1`/`M2`; **`50×44`** nas **7 abas** de staff em `M4`/`M5`/`M6`/`M7`, `pad: 8px 8px 12px 8px`, `gap: 4px`, largura total `390px` sem overflow horizontal) e o item ativo usa pílula preenchida `#0F2D52` com ícone branco `#FFFFFF`. `M2-Menu` (drill-down de configurações em tela cheia) não exibe `BottomNav`.
 - **Constantes**: espessura de traço proporcional (`1,5px` no `20×20` desktop / `1,8px` no `24×24` mobile), `stroke-linecap`/`stroke-linejoin: round` e tamanho fixo por contexto (`20×20` desktop / `24×24` mobile).
 
 ### 3.5. Fluxo Obrigatório Component-First no Figma (`Navs Playbook`)
@@ -210,7 +212,8 @@ A partir do **Card 04**, o arquivo Figma **`Navs Playbook`** (`6Ix8cUX0Xaj2Q44w7
 - [`screens/evento.md`](./screens/evento.md) — Evento (treino: resposta Vou/Não vou com justificativa, prazo de resposta, consolidado do staff e registro de presença real pós-treino).
 - [`screens/playbook.md`](./screens/playbook.md) — Playbook (lista por unidade, busca, filtros de formação e situação, selo de novidade, atribuição por posição, imagem opcional, histórico de versões e visibilidade por unidade).
 - [`screens/jogo.md`](./screens/jogo.md) — Jogo (marcação de disponibilidade com justificativa, consolidado cruzado com status do elenco e game plan ordenado por referência com notas do confronto).
-- [`screens/elenco.md`](./screens/elenco.md) — Elenco (exclusivo staff: filtros por unidade, posição e status do elenco, edição de status/observação/data prevista de retorno, registro de jogador ainda não cadastrado e gestão de staff pendente/subpapéis pelo head coach).
+- [`screens/elenco.md`](./screens/elenco.md) — Elenco (exclusivo staff: filtros por unidade, posição e status do elenco, edição de status/observação/data prevista de retorno e registro de jogador ainda não cadastrado).
+- [`screens/staff.md`](./screens/staff.md) — Staff (exclusivo staff ativo e admin: fila de cadastros pendentes com aprovação/recusa, atribuição de subpapéis exclusivos, toggle acumulável de coordenador de special teams, transferência direta de head coach, revogação de staff, modo somente leitura para não-HC e estado bloqueante de Staff Recusado).
 - [`screens/perfil.md`](./screens/perfil.md) — Perfil (unidades e posições do jogador, status do elenco em leitura, subpapéis do staff, preferências de notificação Web Push/e-mail, contato com o staff, sair e apagar conta).
 
 ### Fluxos (`docs/design/flows/`)
@@ -272,7 +275,7 @@ Todos os componentes seguem a convenção `data-slot="<component>"`, `data-varia
 
 | Componente | `data-slot` | Telas onde aparece | Props / Variantes principais | Estados obrigatórios |
 | :--- | :--- | :--- | :--- | :--- |
-| `<AppShell>` | `app-shell`, `sidebar`, `bottom-nav` | Todas as 6 telas | `role: 'jogador' \| 'staff'`, `approvalStatus: 'ativo' \| 'pendente'`. Esconde a aba **Elenco** quando `role === 'jogador'`. | Responsivo: bottom bar (`< 1024px`) com safe-area iOS e sidebar (`>= 1024px`). |
+| `<AppShell>` | `app-shell`, `sidebar`, `bottom-nav` | Todas as 7 telas | `role: 'jogador' \| 'staff'`, `isAdmin?: boolean`, `approvalStatus: 'ativo' \| 'pendente' \| 'recusado'`. Exibe grupo `TIME` (`Staff` acima de `Elenco`) apenas para staff `ativo` ou `admin` (7 destinos); esconde `TIME` para jogador/pendente/recusado (5 destinos). | Responsivo: bottom bar (`< 1024px`, `50×44` para 7 abas) com safe-area iOS e sidebar (`>= 1024px`). |
 | `<SectionHeading>` | `section-heading`, `tagline`, `section-heading-title`, `section-heading-body` | Todas as 6 telas | Adaptado de `@shadcncraft/section-heading` com suporte a ações laterais (`section-heading-actions`). | Hierarquia semântica `<h2>`/`<h3>` e contraste AA. |
 | `<UnitBadge>` | `badge` (`data-variant="offense \| defense \| st"`) | Home, Playbook, Jogo, Elenco, Perfil | `unit: 'ofensiva' \| 'defesa' \| 'special_teams'` | Cor semântica + texto em caixa alta (`OFENSIVA`, `DEFESA`, `SPECIAL TEAMS`). |
 | `<RosterStatusBadge>` | `badge` (`data-variant="available \| unavailable \| injured \| retired"`) | Jogo, Elenco, Perfil | `status: 'disponivel' \| 'indisponivel' \| 'lesionado' \| 'reformado'`, `returnDate?: string` | Texto + variante + borda distinta (nunca apenas cor). |
@@ -290,11 +293,11 @@ Todos os componentes seguem a convenção `data-slot="<component>"`, `data-varia
   - [ ] Renderizar `<PwaInstallBanner>` apenas uma vez se não instalado na tela inicial (história 74).
   - [ ] Listar próximos eventos com destaque para os que exigem resposta dentro do prazo (história 45).
   - [ ] Listar jogadas com selo de novidade (`play_read` desatualizado) visíveis para as unidades do jogador (histórias 36, 67).
-  - [ ] Para `head_coach`: exibir card de alerta com contagem de cadastros de staff **pendentes** (histórias 9, 76).
+  - [ ] Para `head_coach` e `admin`: exibir card dinâmico de alerta quando `pendingCount > 0` levando para `/staff` (`Card/PendingStaffHomeAlert`); exibir tela bloqueante `Staff Recusado` (Opção A) quando `approvalStatus === 'recusado'` (histórias 9, 76).
   - [ ] Implementar estados `loading` (skeleton dos cards), `empty` (sem eventos agendados e playbook em dia) e `error` (botão "Tentar novamente").
 
 - [ ] **2. Evento (`screens/evento.md`)**
-  - [ ] Exibir cabeçalho do treino (data no fuso `America/Sao_Paulo`, local, prazo de resposta e estado `ativo` | `cancelado`).
+  - [ ] Exibir cabeçalho do treino (data no fuso `Europe/Lisbon`, local, prazo de resposta e estado `ativo` | `cancelado`).
   - [ ] Permitir resposta **Vou** / **Não vou** enquanto o prazo não venceu; exigir **justificativa** (lista rápida + texto livre) ao selecionar **Não vou** (histórias 46–50).
   - [ ] Bloquear alteração pelo jogador após o prazo vencido com mensagem clara e atalho de contato com o staff (história 78).
   - [ ] **Exclusivo Staff**: painel consolidado com `Confirmados`, `Ausentes com justificativa` e `Sem resposta`, exibindo a justificativa completa e a taxa de comparecimento (histórias 52, 53, 56).
@@ -318,8 +321,11 @@ Todos os componentes seguem a convenção `data-slot="<component>"`, `data-varia
   - [ ] Na rota `/elenco` para Staff: filtros por **unidade**, **posição** e **status do elenco** + busca por nome (história 18), além da taxa de comparecimento acumulada por jogador (história 56).
   - [ ] Modal/gaveta de edição de jogador pelo Staff: alterar **status do elenco** (`disponivel`, `indisponivel`, `lesionado`, `reformado`), registrar **observação** (ex.: suspensão ou motivo pontual) e informar **data prevista de retorno** quando `lesionado` (histórias 15–17, 19).
   - [ ] Ação `"Registrar jogador no elenco"` para pré-cadastrar quem ainda não criou conta no app (história 77).
-  - [ ] **Exclusivo Head Coach**: fila de cadastros de staff **pendentes** com botões `Aprovar` e `Recusar`, concessão cumulativa do subpapel de **coordenador de special teams** e remoção do papel de staff (histórias 9, 10, 75, 76).
   - [ ] Nota: por decisão de produto (2026-12-01), a antiga consulta somente leitura do elenco no Perfil/Jogo (botão `"Ver companheiros de unidade"`, histórias 13 e 14) foi **removida por completo**, sem link de substituição; a lista de companheiros existe apenas na tela **Elenco**, cuja aba permanece exclusiva do staff conforme o spec ("A aba Elenco não aparece para jogador"). O impacto nas histórias 13/14 está em `OPEN-QUESTIONS.md` (OQ-01).
+
+- [ ] **7. Staff (`screens/staff.md`) — Grupo `TIME` acima de `Elenco` (oculto para Jogador/Pendente/Recusado)**
+  - [ ] Para `head_coach` e `admin`: listar cadastros pendentes com data em `Europe/Lisbon`, botões `Aprovar` e `Recusar` (com confirmação explícita); listar membros ativos editáveis com dropdown de subpapel exclusivo (tratamento de conflito `409`), `<Switch>` acumulável de `Coordenador de Special Teams` (`48×44px`), `Transferir Head Coach` e `Revogar staff` (ocultos/desabilitados para si mesmo, `Admin` e único `Head Coach`).
+  - [ ] Para staff ativo não-HC: exibir apenas **Membros do Staff Ativos** em modo somente leitura, sem fila de pendentes e sem controles de edição.
 
 - [ ] **6. Perfil (`screens/perfil.md`)**
   - [ ] Exibir dados da conta (nome, e-mail verificado, papel e subpapéis quando staff).

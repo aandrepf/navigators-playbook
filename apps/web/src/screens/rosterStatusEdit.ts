@@ -1,5 +1,5 @@
 import type { RosterPlayer, RosterStatus, UnavailabilityType, UpdateRosterStatusPayload } from '../api/client'
-import { formatReturnDate } from '../lib/formatDate'
+import { formatReturnDate, todayInTeamTimezone } from '../lib/formatDate'
 
 export const ROSTER_STATUS_ANNOUNCEMENT_KEY = 'rosterStatusAnnouncement'
 
@@ -14,19 +14,6 @@ export const NOTE_TOO_LONG_ERROR = 'A observação pode ter no máximo 500 carac
 
 export const CONFLICT_ROSTER_STATUS_ERROR =
   'O jogador atualizou o motivo enquanto você revisava. Revise o novo texto antes de classificar.'
-
-export function todayInSaoPaulo(now = new Date()): string {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Sao_Paulo',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(now)
-  const year = parts.find((part) => part.type === 'year')?.value ?? '1970'
-  const month = parts.find((part) => part.type === 'month')?.value ?? '01'
-  const day = parts.find((part) => part.type === 'day')?.value ?? '01'
-  return `${year}-${month}-${day}`
-}
 
 export function formatStatusAnnouncement(player: RosterPlayer): string {
   const playerName = player.name || player.email
@@ -63,7 +50,7 @@ export function validateRosterStatusDraft(input: {
   if (input.draftStatus === 'indisponivel' && !input.draftUnavailabilityType) {
     return 'unavailabilityType'
   }
-  const today = input.today ?? todayInSaoPaulo()
+  const today = input.today ?? todayInTeamTimezone()
   if (input.draftStatus === 'lesionado' && input.draftReturnDate && input.draftReturnDate < today) {
     return 'expectedReturnAt'
   }

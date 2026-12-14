@@ -1,4 +1,5 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { TEAM_TIMEZONE } from '../src/domain.js';
 import {
   createTestContext,
   injectWithSession,
@@ -6,10 +7,10 @@ import {
   type TestContext,
 } from './helpers.js';
 
-function saoPauloDateWithOffset(daysOffset: number): string {
+function lisbonDateWithOffset(daysOffset: number): string {
   const date = new Date(Date.now() + daysOffset * 24 * 60 * 60 * 1000);
   const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Sao_Paulo',
+    timeZone: TEAM_TIMEZONE,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -575,9 +576,9 @@ describe('elenco e perfil (GET /roster, PATCH /roster/:id/status, PUT /me/* e se
           role: 'staff',
         });
 
-        const yesterday = saoPauloDateWithOffset(-1);
-        const today = saoPauloDateWithOffset(0);
-        const nextWeek = saoPauloDateWithOffset(7);
+        const yesterday = lisbonDateWithOffset(-1);
+        const today = lisbonDateWithOffset(0);
+        const nextWeek = lisbonDateWithOffset(7);
 
         // Status inválido -> 400
         const badStatus = await injectWithSession(localCtx, head, {
@@ -629,7 +630,7 @@ describe('elenco e perfil (GET /roster, PATCH /roster/:id/status, PUT /me/* e se
         });
         expect(injuredWithUnav.statusCode).toBe(400);
 
-        // Lesionado com data de hoje (America/Sao_Paulo) -> 200
+        // Lesionado com data de hoje (Europe/Lisbon) -> 200
         const injuredToday = await injectWithSession(localCtx, head, {
           method: 'PATCH',
           url: `/roster/${playerId}/status`,
@@ -775,6 +776,126 @@ describe('elenco e perfil (GET /roster, PATCH /roster/:id/status, PUT /me/* e se
           unavailabilityReason: null,
         });
       } finally {
+        await localCtx.db.close();
+      }
+    });
+
+    it('valida fronteira de data civil em Europe/Lisbon (WEST UTC+1 vs WET UTC+0)', async () => {
+      const localCtx = await createTestContext();
+      try {
+        const playerRes = await registerViaEmail(localCtx, {
+          email: 'lisbon-tz-player@example.com',
+          name: 'Jogador Lisboa',
+          role: 'jogador',
+        });
+        const playerId = (
+          await localCtx.db.query<{ id: string }>(
+            'SELECT id FROM player WHERE user_id = $1',
+            [playerRes.json().user.id],
+          )
+        ).rows[0].id;
+
+        const head = await registerViaEmail(localCtx, {
+          email: 'head@example.com',
+          role: 'staff',
+        });
+
+        // Evita expiração ou touchSession durante o relógio controlado nos testes de fronteira.
+        await localCtx.db.query(
+          `UPDATE session
+           SET expires_at = '2099-01-01T00:00:00.000Z',
+               last_seen_at = '2099-01-01T00:00:00.000Z'`,
+        );
+
+        vi.useFakeTimers({ toFake: ['Date'] });
+
+        // Verão (WEST, UTC+1): 2026-07-15T23:30:00Z já é 2026-07-16 00:30 em Lisboa.
+        vi.setSystemTime(new Date('2026-07-15T23:30:00.000Z'));
+
+        const westPastDate = await injectWithSession(localCtx, head, {
+          method: 'PATCH',
+          url: `/roster/${playerId}/status`,
+          payload: { rosterStatus: 'lesionado', expectedReturnAt: '2026-07-15' },
+        });
+        expect(westPastDate.statusCode).toBe(400);
+
+        const westPastIso = await injectWithSession(localCtx, head, {
+          method: 'PATCH',
+          url: `/roster/${playerId}/status`,
+          payload: {
+            rosterStatus: 'lesionado',
+            expectedReturnAt: '2026-07-15T22:59:59.000Z',
+          },
+        });
+        expect(westPastIso.statusCode).toBe(400);
+
+        const westTodayDate = await injectWithSession(localCtx, head, {
+          method: 'PATCH',
+          url: `/roster/${playerId}/status`,
+          payload: { rosterStatus: 'lesionado', expectedReturnAt: '2026-07-16' },
+        });
+        expect(westTodayDate.statusCode).toBe(200);
+        expect(westTodayDate.json().player.expectedReturnAt).toBe(
+          '2026-07-16T12:00:00.000Z',
+        );
+
+        const westBoundaryIso = await injectWithSession(localCtx, head, {
+          method: 'PATCH',
+          url: `/roster/${playerId}/status`,
+          payload: {
+            rosterStatus: 'lesionado',
+            expectedReturnAt: '2026-07-15T23:00:00.000Z',
+          },
+        });
+        expect(westBoundaryIso.statusCode).toBe(200);
+        expect(westBoundaryIso.json().player.expectedReturnAt).toBe(
+          '2026-07-15T23:00:00.000Z',
+        );
+
+        // Inverno (WET, UTC+0): 2026-01-15T23:30:00Z ainda é 2026-01-15 23:30 em Lisboa.
+        vi.setSystemTime(new Date('2026-01-15T23:30:00.000Z'));
+
+        const wetPastDate = await injectWithSession(localCtx, head, {
+          method: 'PATCH',
+          url: `/roster/${playerId}/status`,
+          payload: { rosterStatus: 'lesionado', expectedReturnAt: '2026-01-14' },
+        });
+        expect(wetPastDate.statusCode).toBe(400);
+
+        const wetPastIso = await injectWithSession(localCtx, head, {
+          method: 'PATCH',
+          url: `/roster/${playerId}/status`,
+          payload: {
+            rosterStatus: 'lesionado',
+            expectedReturnAt: '2026-01-14T23:59:59.000Z',
+          },
+        });
+        expect(wetPastIso.statusCode).toBe(400);
+
+        const wetTodayDate = await injectWithSession(localCtx, head, {
+          method: 'PATCH',
+          url: `/roster/${playerId}/status`,
+          payload: { rosterStatus: 'lesionado', expectedReturnAt: '2026-01-15' },
+        });
+        expect(wetTodayDate.statusCode).toBe(200);
+        expect(wetTodayDate.json().player.expectedReturnAt).toBe(
+          '2026-01-15T12:00:00.000Z',
+        );
+
+        const wetBoundaryIso = await injectWithSession(localCtx, head, {
+          method: 'PATCH',
+          url: `/roster/${playerId}/status`,
+          payload: {
+            rosterStatus: 'lesionado',
+            expectedReturnAt: '2026-01-15T00:00:00.000Z',
+          },
+        });
+        expect(wetBoundaryIso.statusCode).toBe(200);
+        expect(wetBoundaryIso.json().player.expectedReturnAt).toBe(
+          '2026-01-15T00:00:00.000Z',
+        );
+      } finally {
+        vi.useRealTimers();
         await localCtx.db.close();
       }
     });
@@ -1037,7 +1158,7 @@ describe('elenco e perfil (GET /roster, PATCH /roster/:id/status, PUT /me/* e se
           url: `/roster/${playerId}/status`,
           payload: {
             rosterStatus: 'lesionado',
-            expectedReturnAt: saoPauloDateWithOffset(14),
+            expectedReturnAt: lisbonDateWithOffset(14),
             note: 'Lesão muscular',
           },
         });

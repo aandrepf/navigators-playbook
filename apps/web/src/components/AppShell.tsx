@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
+import { canAccessStaffArea, isPendingStaff, isRejectedStaff } from '../lib/permissions'
 import { TopBar } from './TopBar'
 import { NavIcon, NavigatorsMark, type NavIconName } from './NavIcons'
 import { ProfileMenuContext, type ProfileMenuState } from './ProfileMenuContext'
@@ -26,7 +27,10 @@ const CAMPO_NAV: readonly NavItem[] = [
   { to: '/jogo', label: 'Jogo', icon: 'jogo' },
 ]
 
-const TIME_NAV: readonly NavItem[] = [{ to: '/elenco', label: 'Elenco', icon: 'elenco' }]
+const TIME_NAV: readonly NavItem[] = [
+  { to: '/staff', label: 'Staff', icon: 'staff' },
+  { to: '/elenco', label: 'Elenco', icon: 'elenco' },
+]
 
 const CONTA_NAV: readonly NavItem[] = [{ to: '/perfil', label: 'Perfil', icon: 'perfil' }]
 
@@ -58,6 +62,7 @@ export function AppShell() {
 
   const isProfileRoute = location.pathname.startsWith('/perfil')
   const isElencoRoute = location.pathname.startsWith('/elenco')
+  const isStaffRoute = location.pathname.startsWith('/staff')
   const isMenuMounted = isProfileRoute && menuOpenedOnPath === location.pathname
   const menuState: ProfileMenuState = !isMenuMounted
     ? 'closed'
@@ -124,19 +129,24 @@ export function AppShell() {
   )
 
   const user = state.status === 'authenticated' ? state.user : null
-  const isStaff = user?.role === 'staff'
-  const isPending = user?.approvalState === 'pendente'
-  const navItems = isStaff ? STAFF_NAV : PLAYER_NAV
+  const hasStaffAccess = canAccessStaffArea(user)
+  const isPending = isPendingStaff(user)
+  const isRejected = isRejectedStaff(user)
+  const navItems = hasStaffAccess ? STAFF_NAV : PLAYER_NAV
 
-  const roleSummary = user
-    ? user.role === 'staff'
-      ? user.subRoles.length > 0
-        ? user.subRoles.map((role) => SUBROLE_LABELS[role] ?? role).join(', ')
-        : 'Staff'
-      : 'Jogador'
-    : 'Carregando...'
+  const roleSummary = (() => {
+    if (!user) return 'Carregando...'
+    if (user.role === 'staff') {
+      const roles = user.subRoles.map((role) => SUBROLE_LABELS[role] ?? role)
+      if (user.isAdmin) {
+        roles.push('Admin')
+      }
+      return roles.length > 0 ? roles.join(', ') : 'Staff'
+    }
+    return user.isAdmin ? 'Admin' : 'Jogador'
+  })()
 
-  const sidebarGroups: Array<{ label: string; items: readonly NavItem[] }> = isStaff
+  const sidebarGroups: Array<{ label: string; items: readonly NavItem[] }> = hasStaffAccess
     ? [
         { label: 'CAMPO', items: CAMPO_NAV },
         { label: 'TIME', items: TIME_NAV },
@@ -218,6 +228,10 @@ export function AppShell() {
                   <span className="sidebar-profile-card__badge">
                     <Badge variant="unavailable">Pendente</Badge>
                   </span>
+                ) : isRejected ? (
+                  <span className="sidebar-profile-card__badge">
+                    <Badge variant="destructive">Recusado</Badge>
+                  </span>
                 ) : (
                   !isProfileRoute && (
                     <span className="sidebar-profile-card__chevron" aria-hidden="true">
@@ -239,7 +253,9 @@ export function AppShell() {
                 ? 'app-main app-main--flush'
                 : isElencoRoute
                   ? 'app-main app-main--elenco'
-                  : 'app-main'
+                  : isStaffRoute
+                    ? 'app-main app-main--staff'
+                    : 'app-main'
             }
             tabIndex={-1}
           >

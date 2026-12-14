@@ -76,7 +76,13 @@ export async function findUserById(
 
 export async function toPublicUser(db: Queryable, user: UserRow): Promise<PublicUser> {
   const roles = await db.query<{ role: StaffSubrole }>(
-    'SELECT role FROM staff_role WHERE user_id = $1',
+    `SELECT role FROM staff_role WHERE user_id = $1
+     ORDER BY CASE role
+       WHEN 'head_coach' THEN 1
+       WHEN 'coordenador_ofensivo' THEN 2
+       WHEN 'coordenador_defensivo' THEN 3
+       ELSE 4
+     END ASC`,
     [user.id],
   );
   const positions = await db.query<{

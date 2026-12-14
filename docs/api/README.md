@@ -57,8 +57,8 @@ próximas fatias.
   expõe segredos ou justificativas de eventos.
 - **`PATCH /roster/{playerId}/status`** (exige `staff` ativo ou `admin`):
   atualiza `rosterStatus`, `note`, `expectedReturnAt` (somente quando
-  `lesionado`, validando formato ISO e data não anterior ao dia atual em
-  `America/Sao_Paulo`), `unavailabilityType` (obrigatório quando `indisponivel`:
+  `lesionado`, validando formato ISO em UTC e data não anterior ao dia atual em
+  `Europe/Lisbon`; timestamps são armazenados e retornados em UTC ISO 8601), `unavailabilityType` (obrigatório quando `indisponivel`:
   `justificada` ou `injustificada`) e `unavailabilityReason` (quando omitido em
   `indisponivel`, preserva o motivo informado pelo jogador; limpo
   automaticamente nos demais status). Aceita opcionalmente
@@ -81,16 +81,53 @@ próximas fatias.
   classificada pelo staff (`justificada`/`injustificada`). Devolve
   `{ user: PublicUser }`.
 
+### Administração de staff (card 06)
+
+- **`GET /staff`** (exige `staff` ativo ou `admin`): lista os membros ativos do
+  staff (`StaffMember[]` com `id`, `email`, `name`, `isAdmin`, `subRoles` e
+  `createdAt`) do time ativo, ordenados com `head_coach` primeiro e depois por
+  `LOWER(COALESCE(NULLIF(TRIM(name), ''), email)) ASC, email ASC`.
+- **`GET /staff/pending`** (exige `admin` ou `head_coach` ativo): lista os
+  cadastros de staff em `approval_state = 'pendente'`.
+- **`POST /staff/{userId}/approve`** (exige `admin` ou `head_coach` ativo):
+  aprova um cadastro de staff pendente em transação (`FOR UPDATE`) e devolve
+  `{ member: StaffMember }`. Bloqueia autoaprovação (`403`, inclusive para
+  `isAdmin`).
+- **`POST /staff/{userId}/reject`** (exige `admin` ou `head_coach` ativo):
+  recusa um cadastro de staff pendente (`approval_state = 'recusado'`), limpa
+  eventual `staff_role` e devolve `{ user: PublicUser }`. Bloqueia autorecusa e
+  recusa de `isAdmin` (`403`).
+- **`PUT /staff/{userId}/subroles`** (exige `admin` ou `head_coach` ativo):
+  substitui atomicamente os subpapéis de um membro ativo do staff e devolve
+  `{ member: StaffMember }`. Aceita no máximo 1 subpapel exclusivo (`head_coach`,
+  `coordenador_ofensivo`, `coordenador_defensivo`) por membro (`400`) e garante
+  unicidade desses subpapéis no time (`409`, reforçado pelo índice parcial
+  `staff_role_single_primary_per_user`). `coordenador_special_teams` é aditivo
+  e pode ser acumulado livremente por qualquer membro do staff.
+- **`POST /staff/{userId}/transfer-head-coach`** (exige `admin` ou
+  `head_coach` ativo): transfere atomicamente o cargo de `head_coach` para
+  outro membro ativo do staff, preservando eventual `coordenador_special_teams`
+  em ambos e liberando eventual subpapel exclusivo anterior do novo titular.
+  Devolve `{ headCoach: StaffMember, previousHeadCoach: StaffMember | null }`.
+- **`POST /staff/{userId}/revoke`** (exige `admin` ou `head_coach` ativo):
+  remove os subpapéis em `staff_role`, devolve o membro a `jogador` `ativo` e
+  garante o vínculo `disponivel` em `player`, preservando conta, sessões,
+  e-mail, telefone, `google_id` e passkeys. Bloqueia auto-revogação (`403`),
+  revogação de `isAdmin` (`403`) e revogação do único `head_coach` ativo
+  (`409`). Devolve `{ user: PublicUser }`.
+
 ### Autorização (sempre no servidor)
 
 - `jogador` entra direto como `ativo`; sem posição `aprovada`, vê apenas o
   próprio estado e não tem unidade liberada.
 - Quem se declara `staff` entra `pendente` até um admin ou `head_coach` aprovar
-  (ADR-0005/0007); enquanto pendente, lê `GET /auth/session` e **nada mais**.
+  (ADR-0005/0007); enquanto pendente, lê `GET /auth/session` e **nada mais**;
+  quando recusado (`recusado`), mantém o bloqueio de acesso de staff mesmo em
+  novos logins.
 - `admin` é uma permissão geral configurada pelo seed/ambiente, nunca
   auto-cadastrada; pode coexistir com o vínculo de staff.
-- `GET /staff/pending` é restrito a admin ou `head_coach` ativo — a fila de
-  aprovação. Aprovar/recusar e atribuir/remover subpapéis é o próximo item.
+- `GET /staff` exige `admin` ou `staff` ativo; `GET /staff/pending` e todas as
+  mutações de administração de staff exigem `admin` ou `head_coach` ativo.
 
 ## Modelo de dados (migrações versionadas)
 
@@ -104,7 +141,7 @@ multi-time no futuro (fase 3).
 | `user` | Identidade, e-mail verificado, telefone opcional, `google_id` (vínculo OAuth, único por time), papel (`jogador`/`staff`), permissão `is_admin` e estado de aprovação. |
 | `player` | Vínculo do jogador com o elenco (status do elenco, observação, retorno, tipo e motivo de indisponibilidade). |
 | `player_position` | Posições do jogador (mais de uma), cada uma ligada a uma unidade e a um estado de validação (`pendente`/`aprovada`). |
-| `staff_role` | Subpapéis do staff (head coach e coordenadores; special teams aditivo). |
+| `staff_role` | Subpapéis do staff (no máximo um subpapel exclusivo por membro e por time via `staff_role_single_primary_per_user`; `coordenador_special_teams` aditivo). |
 | `session` | Sessões por cookie (token com hash, expiração deslizante). |
 | `email_code` | Códigos de acesso por e-mail (hash, TTL, uso único). |
 | `google_onboarding` | Primeiro acesso via Google antes de escolher papel/posições (hash do token, TTL 15 min). |
@@ -154,18 +191,23 @@ Postgres real em WASM, criado por suíte):
   complete, vínculo de conta existente por e-mail e head coach semeado,
   cancelamento/falhas sem sessão) e Passkey (registro, listagem, login,
   remoção e passkey desconhecida).
-- `test/authorization.test.ts` — matriz por papel: jogador 403 na fila, staff
-  pendente lê o próprio estado e 403 na fila, staff ativo sem subpapel 403,
-  head coach vê a fila, admin (semeado) administra a fila e a derivação de
-  unidades apenas de posições aprovadas.
+- `test/authorization.test.ts` — matriz por papel e matriz completa nas 7 rotas
+  de administração de staff (anônimo, jogador, staff pendente/recusado/ativo,
+  coordenadores, head coach e admin), além da derivação de unidades apenas de
+  posições aprovadas.
+- `test/staff.test.ts` — administração completa de staff: listagem `GET /staff`,
+  aprovação (bloqueio de autoaprovação inclusive para `isAdmin` e liberação
+  imediata na mesma sessão), recusa (bloqueio e persistência em novo login),
+  atribuição/exclusividade de subpapéis e acúmulo de `coordenador_special_teams`,
+  transferência atômica de `head_coach` e revogação devolvendo a `jogador` ativo.
 - `test/roster.test.ts` — elenco e perfil do jogador: autorização e filtros de
   `GET /roster` (`search`, `unit`, `position`, `status`, `unavailabilityType`,
   valores inválidos), edição de status em `PATCH /roster/:playerId/status`
-  (regras por status, data prevista de retorno em `America/Sao_Paulo`,
-  isolamento por time e limpeza de campos), fluxo de indisponibilidade em
-  `PUT /me/unavailability` (validação, `409` para lesionado/reformado, status
-  pendente até classificação do staff), atualização de posições em
-  `PUT /me/positions` e campos de elenco em `GET /auth/session`.
+  (regras por status, data prevista de retorno em `Europe/Lisbon` incluindo
+  fronteira WET/WEST, isolamento por time e limpeza de campos), fluxo de
+  indisponibilidade em `PUT /me/unavailability` (validação, `409` para
+  lesionado/reformado, status pendente até classificação do staff), atualização
+  de posições em `PUT /me/positions` e campos de elenco em `GET /auth/session`.
 - `test/seed.test.ts` — seed idempotente e não destrutivo: preserva times e
   head coaches legados, não renomeia times existentes, semeia o admin geral no
   arranque (head coach + admin juntos) e mantém `NAVS-2026` como único time

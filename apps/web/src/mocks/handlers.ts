@@ -1,9 +1,13 @@
 import { http, HttpResponse } from 'msw'
 import { isValidInternationalPhone } from '../domain/phoneCountries'
+import { todayInTeamTimezone } from '../lib/formatDate'
 import type {
+  PendingStaff,
   PlayerPosition,
   RosterPlayer,
   RosterStatus,
+  StaffMember,
+  StaffSubrole,
   UnavailabilityType,
   UpdateRosterStatusPayload,
   User,
@@ -11,19 +15,6 @@ import type {
 
 const OFFENSE_POSITIONS = ['QB', 'RB', 'FB', 'WR', 'TE', 'OL'] as const
 const DEFENSE_POSITIONS = ['DL', 'LB', 'CB', 'S'] as const
-
-function todayInSaoPaulo(): string {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Sao_Paulo',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(new Date())
-  const year = parts.find((p) => p.type === 'year')?.value ?? '1970'
-  const month = parts.find((p) => p.type === 'month')?.value ?? '01'
-  const day = parts.find((p) => p.type === 'day')?.value ?? '01'
-  return `${year}-${month}-${day}`
-}
 
 function mapPositionToUnit(position: string): 'ofensiva' | 'defesa' | null {
   if ((OFFENSE_POSITIONS as readonly string[]).includes(position)) {
@@ -88,6 +79,118 @@ export const mockPendingStaff: User = {
   unavailabilityType: null,
   unavailabilityReason: null,
 }
+
+export const mockRejectedStaff: User = {
+  id: 'usr-12',
+  email: 'recusado@navigators.fa',
+  name: 'Pedro Nogueira',
+  phone: null,
+  role: 'staff',
+  approvalState: 'recusado',
+  isAdmin: false,
+  subRoles: [],
+  positions: [],
+  units: [],
+  rosterStatus: null,
+  rosterNote: null,
+  expectedReturnAt: null,
+  unavailabilityType: null,
+  unavailabilityReason: null,
+}
+
+export const mockActiveCoordinator: User = {
+  id: 'usr-8',
+  email: 'ricardo@navigators.fa',
+  name: 'Ricardo Silva',
+  phone: null,
+  role: 'staff',
+  approvalState: 'ativo',
+  isAdmin: false,
+  subRoles: ['coordenador_ofensivo', 'coordenador_special_teams'],
+  positions: [],
+  units: [],
+  rosterStatus: null,
+  rosterNote: null,
+  expectedReturnAt: null,
+  unavailabilityType: null,
+  unavailabilityReason: null,
+}
+
+export const mockAdmin: User = {
+  id: 'usr-10',
+  email: 'admin@navigators.fa',
+  name: 'Admin Geral',
+  phone: null,
+  role: 'staff',
+  approvalState: 'ativo',
+  isAdmin: true,
+  subRoles: [],
+  positions: [],
+  units: [],
+  rosterStatus: null,
+  rosterNote: null,
+  expectedReturnAt: null,
+  unavailabilityType: null,
+  unavailabilityReason: null,
+}
+
+export const mockPendingStaffList: PendingStaff[] = [
+  {
+    id: 'pend-1',
+    email: 'pendente@navigators.fa',
+    name: 'Marcos Viana',
+    createdAt: '2026-12-14T11:30:00Z',
+  },
+  {
+    id: 'pend-2',
+    email: 'ana@navigators.fa',
+    name: 'Ana Beatriz',
+    createdAt: '2026-07-15T23:30:00Z',
+  },
+]
+
+export const mockStaffMembers: StaffMember[] = [
+  {
+    id: 'usr-2',
+    email: 'coach@navigators.fa',
+    name: 'Carlos Eduardo',
+    isAdmin: false,
+    subRoles: ['head_coach'],
+    createdAt: '2026-01-10T10:00:00Z',
+  },
+  {
+    id: 'usr-10',
+    email: 'admin@navigators.fa',
+    name: 'Admin Geral',
+    isAdmin: true,
+    subRoles: [],
+    createdAt: '2026-01-05T09:00:00Z',
+  },
+  {
+    id: 'usr-9',
+    email: 'fernanda@navigators.fa',
+    name: 'Fernanda Lima',
+    isAdmin: false,
+    subRoles: ['coordenador_defensivo'],
+    createdAt: '2026-02-15T14:00:00Z',
+  },
+  {
+    id: 'usr-11',
+    email: 'joao@navigators.fa',
+    name: 'João Pereira',
+    isAdmin: false,
+    subRoles: [],
+    createdAt: '2026-03-01T16:30:00Z',
+  },
+  {
+    id: 'usr-8',
+    email: 'ricardo@navigators.fa',
+    name: 'Ricardo Silva',
+    isAdmin: false,
+    subRoles: ['coordenador_ofensivo', 'coordenador_special_teams'],
+    createdAt: '2026-02-01T11:00:00Z',
+  },
+]
 
 export const mockRosterPlayers: RosterPlayer[] = [
   {
@@ -214,17 +317,165 @@ export const handlers = [
     return HttpResponse.json(null, { status: 302, headers: { Location: '/auth/google/callback?code=abc' } })
   }),
 
+  http.get('/staff', () => {
+    return HttpResponse.json({ staff: mockStaffMembers })
+  }),
+
   http.get('/staff/pending', () => {
+    return HttpResponse.json({ staff: mockPendingStaffList })
+  }),
+
+  http.post('/staff/:userId/approve', ({ params }) => {
+    const userId = String(params.userId ?? '')
+    const pending = mockPendingStaffList.find((item) => item.id === userId)
+    if (!pending) {
+      return HttpResponse.json(
+        { error: 'usuário não encontrado' },
+        { status: 404 },
+      )
+    }
+    const member: StaffMember = {
+      id: pending.id,
+      email: pending.email,
+      name: pending.name,
+      isAdmin: false,
+      subRoles: [],
+      createdAt: pending.createdAt,
+    }
+    return HttpResponse.json({ member })
+  }),
+
+  http.post('/staff/:userId/reject', ({ params }) => {
+    const userId = String(params.userId ?? '')
+    const pending = mockPendingStaffList.find((item) => item.id === userId)
+    if (!pending) {
+      return HttpResponse.json(
+        { error: 'usuário não encontrado' },
+        { status: 404 },
+      )
+    }
+    const user: User = {
+      id: pending.id,
+      email: pending.email,
+      name: pending.name,
+      phone: null,
+      role: 'staff',
+      approvalState: 'recusado',
+      isAdmin: false,
+      subRoles: [],
+      positions: [],
+      units: [],
+      rosterStatus: null,
+      rosterNote: null,
+      expectedReturnAt: null,
+      unavailabilityType: null,
+      unavailabilityReason: null,
+    }
+    return HttpResponse.json({ user })
+  }),
+
+  http.put('/staff/:userId/subroles', async ({ params, request }) => {
+    const userId = String(params.userId ?? '')
+    const target = mockStaffMembers.find((item) => item.id === userId)
+    if (!target) {
+      return HttpResponse.json(
+        { error: 'usuário não encontrado' },
+        { status: 404 },
+      )
+    }
+    const body = (await request.json()) as { subRoles?: StaffSubrole[] }
+    const nextSubRoles = Array.isArray(body.subRoles) ? body.subRoles : []
+
+    for (const role of ['coordenador_ofensivo', 'coordenador_defensivo'] as const) {
+      if (
+        nextSubRoles.includes(role) &&
+        mockStaffMembers.some((other) => other.id !== userId && other.subRoles.includes(role))
+      ) {
+        return HttpResponse.json(
+          {
+            error:
+              role === 'coordenador_ofensivo'
+                ? 'já existe um coordenador ofensivo neste time'
+                : 'já existe um coordenador defensivo neste time',
+          },
+          { status: 409 },
+        )
+      }
+    }
+
     return HttpResponse.json({
-      staff: [
-        {
-          id: 'pend-1',
-          email: 'pendente@navigators.fa',
-          name: 'Marcos Viana',
-          createdAt: new Date().toISOString(),
-        },
-      ],
+      member: {
+        ...target,
+        subRoles: nextSubRoles,
+      },
     })
+  }),
+
+  http.post('/staff/:userId/transfer-head-coach', ({ params }) => {
+    const userId = String(params.userId ?? '')
+    const target = mockStaffMembers.find((item) => item.id === userId)
+    if (!target) {
+      return HttpResponse.json(
+        { error: 'usuário não encontrado' },
+        { status: 404 },
+      )
+    }
+    const previous = mockStaffMembers.find((item) => item.subRoles.includes('head_coach')) ?? null
+    const nextTargetRoles: StaffSubrole[] = target.subRoles.includes('coordenador_special_teams')
+      ? ['head_coach', 'coordenador_special_teams']
+      : ['head_coach']
+    const headCoach: StaffMember = {
+      ...target,
+      subRoles: nextTargetRoles,
+    }
+    const previousHeadCoach: StaffMember | null = previous
+      ? {
+          ...previous,
+          subRoles: previous.subRoles.filter((role) => role !== 'head_coach'),
+        }
+      : null
+    return HttpResponse.json({ headCoach, previousHeadCoach })
+  }),
+
+  http.post('/staff/:userId/revoke', ({ params }) => {
+    const userId = String(params.userId ?? '')
+    const target = mockStaffMembers.find((item) => item.id === userId)
+    if (!target) {
+      return HttpResponse.json(
+        { error: 'usuário não encontrado' },
+        { status: 404 },
+      )
+    }
+    if (target.isAdmin) {
+      return HttpResponse.json(
+        { error: 'não é possível revogar o papel de staff de um administrador geral' },
+        { status: 403 },
+      )
+    }
+    if (target.subRoles.includes('head_coach')) {
+      return HttpResponse.json(
+        { error: 'não é possível revogar o único head coach do time; transfira o cargo antes' },
+        { status: 409 },
+      )
+    }
+    const user: User = {
+      id: target.id,
+      email: target.email,
+      name: target.name,
+      phone: null,
+      role: 'jogador',
+      approvalState: 'ativo',
+      isAdmin: false,
+      subRoles: [],
+      positions: [],
+      units: [],
+      rosterStatus: 'disponivel',
+      rosterNote: null,
+      expectedReturnAt: null,
+      unavailabilityType: null,
+      unavailabilityReason: null,
+    }
+    return HttpResponse.json({ user })
   }),
 
   http.get('/roster', ({ request }) => {
@@ -361,7 +612,7 @@ export const handlers = [
             { status: 400 },
           )
         }
-        if (match[1] < todayInSaoPaulo()) {
+        if (match[1] < todayInTeamTimezone()) {
           return HttpResponse.json(
             { error: 'A data prevista de retorno não pode estar no passado.' },
             { status: 400 },

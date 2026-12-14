@@ -6,7 +6,14 @@ import { Elenco } from './Elenco'
 import { ROSTER_STATUS_ANNOUNCEMENT_KEY } from './rosterStatusEdit'
 import { renderWithAuth, server } from '../test/test-utils'
 import { delay, http, HttpResponse } from 'msw'
-import { mockPendingStaff, mockRosterPlayers, mockStaff, mockUser } from '../mocks/handlers'
+import {
+  mockAdmin,
+  mockPendingStaff,
+  mockRejectedStaff,
+  mockRosterPlayers,
+  mockStaff,
+  mockUser,
+} from '../mocks/handlers'
 
 function renderWithRouter(ui: React.ReactElement, route = '/elenco') {
   return renderWithAuth(<MemoryRouter initialEntries={[route]}>{ui}</MemoryRouter>, { route })
@@ -250,10 +257,23 @@ describe('Elenco', () => {
     expect(screen.queryByRole('link', { name: /alterar status/i })).not.toBeInTheDocument()
   })
 
-  it('shows blocked empty state for pending staff', async () => {
+  it('shows blocked empty state for pending and rejected staff without infinite loading', async () => {
     server.use(
       http.get('/auth/session', () => {
         return HttpResponse.json({ user: mockPendingStaff })
+      }),
+    )
+
+    const { unmount } = renderWithRouter(<Elenco />)
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /acesso bloqueado/i })).toBeInTheDocument()
+    })
+    unmount()
+
+    server.use(
+      http.get('/auth/session', () => {
+        return HttpResponse.json({ user: mockRejectedStaff })
       }),
     )
 
@@ -262,6 +282,23 @@ describe('Elenco', () => {
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: /acesso bloqueado/i })).toBeInTheDocument()
     })
+    expect(screen.getByText(/solicitação de acesso como staff foi recusada/i)).toBeInTheDocument()
+    expect(screen.queryByLabelText(/carregando elenco/i)).not.toBeInTheDocument()
+  })
+
+  it('allows admin to load roster', async () => {
+    server.use(
+      http.get('/auth/session', () => {
+        return HttpResponse.json({ user: mockAdmin })
+      }),
+    )
+
+    renderWithRouter(<Elenco />)
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /elenco/i })).toBeInTheDocument()
+    })
+    expect(screen.getByText('Rafael Costa')).toBeInTheDocument()
   })
 
   it('links Alterar status to the player route and does not open a dialog', async () => {

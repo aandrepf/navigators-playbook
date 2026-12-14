@@ -8,6 +8,7 @@ import {
   type UnavailabilityType,
 } from '../api/client'
 import { useAuth } from '../hooks/useAuth'
+import { canAccessStaffArea, isPendingStaff, isRejectedStaff } from '../lib/permissions'
 import { LoadingState } from '../components/LoadingState'
 import { ErrorState } from '../components/ErrorState'
 import { EmptyState } from '../components/EmptyState'
@@ -22,6 +23,7 @@ import {
   Select,
   Textarea,
 } from '../components/ui'
+import { todayInTeamTimezone } from '../lib/formatDate'
 import {
   buildRosterStatusPayload,
   CONFLICT_ROSTER_STATUS_ERROR,
@@ -30,7 +32,6 @@ import {
   PAST_RETURN_DATE_ERROR,
   ROSTER_STATUS_ANNOUNCEMENT_KEY,
   SAVE_ROSTER_STATUS_ERROR,
-  todayInSaoPaulo,
   UNAVAILABILITY_TYPE_ERROR,
   validateRosterStatusDraft,
 } from './rosterStatusEdit'
@@ -88,9 +89,7 @@ export function AjustarStatusElenco() {
   const [saving, setSaving] = useState(false)
 
   const canLoadRoster =
-    state.status === 'authenticated' &&
-    state.user.role === 'staff' &&
-    state.user.approvalState === 'ativo'
+    state.status === 'authenticated' && canAccessStaffArea(state.user)
 
   useEffect(() => {
     mountedRef.current = true
@@ -139,18 +138,25 @@ export function AjustarStatusElenco() {
     }
   }, [canLoadRoster, jogadorId, retryCount])
 
-  if (state.status === 'authenticated' && state.user.role !== 'staff') {
+  if (state.status === 'authenticated' && !canLoadRoster) {
+    if (isPendingStaff(state.user)) {
+      return (
+        <EmptyState
+          title="Acesso bloqueado"
+          subtitle="Seu cadastro como staff ainda está pendente de aprovação. Aguarde a liberação de um Admin ou Head Coach."
+        />
+      )
+    }
+    if (isRejectedStaff(state.user)) {
+      return (
+        <EmptyState
+          title="Acesso bloqueado"
+          subtitle="Sua solicitação de acesso como staff foi recusada. Entre em contato com um Admin ou Head Coach."
+        />
+      )
+    }
     return (
       <EmptyState title="Acesso restrito" subtitle="A tela Elenco é exclusiva do staff." />
-    )
-  }
-
-  if (state.status === 'authenticated' && state.user.approvalState === 'pendente') {
-    return (
-      <EmptyState
-        title="Acesso bloqueado"
-        subtitle="Seu cadastro como staff ainda está pendente de aprovação. Aguarde a liberação de um Head Coach."
-      />
     )
   }
 
@@ -271,7 +277,7 @@ export function AjustarStatusElenco() {
   }
 
   const reason = player.unavailabilityReason?.trim() || ''
-  const minReturnDate = todayInSaoPaulo()
+  const minReturnDate = todayInTeamTimezone()
   const primaryLabel = saving
     ? 'Salvando…'
     : saveFailure === 'network'

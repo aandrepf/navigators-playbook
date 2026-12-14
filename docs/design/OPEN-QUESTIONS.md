@@ -24,12 +24,12 @@ Registro das decisões de produto e de interface em que o spec (`.scratch/playbo
 
 ---
 
-## OQ-03 — Comportamento quando um cadastro de staff é "Recusado" pelo Head Coach (História 9)
+## OQ-03 — Comportamento quando um cadastro de staff é "Recusado" pelo Head Coach (História 9) — **RESOLVIDA (Opção A)**
 
 - **Contexto no spec**:
   - O modelo de dados define `estado de aprovação (ativo | pendente | recusado)` na entidade `user` (linha 141) e a história `9` define *"Como head coach, quero aprovar ou recusar cadastros de staff"*.
-- **Questão**: Quando um head coach recusa uma solicitação de staff (`recusado`), a conta do usuário deve poder continuar no app convertida automaticamente para o papel `jogador`, ou permanece bloqueada com opção de solicitar reavaliação / apagar a conta?
-- **Adotado no protótipo**: Exibe estado informativo de solicitação recusada com botão para `"Continuar como Jogador"` (escolhendo unidades e posições) ou `"Falar com o staff"`.
+- **Questão**: Quando um head coach ou admin recusa uma solicitação de staff (`recusado`), a conta do usuário deve poder continuar no app convertida automaticamente para o papel `jogador`, ou permanece bloqueada com opção de falar com o staff / sair da conta?
+- **Decisão fechada (Card 06 — Opção A)**: A conta recusada **permanece bloqueada** no estado `recusado` (sem auto-conversão para jogador e sem abas `Staff` ou `Elenco` na navegação), exibindo a tela dedicada **"Solicitação de staff recusada"** explicando que o acesso de staff não foi aprovado, com os botões **"Falar com o staff"** e **"Sair da conta"** (frames Figma `D7-recusado` `1094:11071` e `M7-recusado` `1094:11137`).
 
 ---
 
