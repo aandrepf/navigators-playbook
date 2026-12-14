@@ -5,6 +5,7 @@ import {
   isRosterStatus,
   isUnavailabilityType,
   isUnit,
+  TEAM_TIMEZONE,
   unitForPosition,
   type PlayerPosition,
   type PositionApprovalState,
@@ -54,7 +55,6 @@ const DATE_ONLY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const ISO_TIMESTAMP_RE =
   /^(\d{4})-(\d{2})-(\d{2})T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:\d{2})$/i;
 const MAX_TEXT_LENGTH = 500;
-const SAO_PAULO_TZ = 'America/Sao_Paulo';
 
 type UnavailabilityTypeFilter = UnavailabilityType | 'pendente';
 
@@ -68,9 +68,9 @@ function isValidCalendarDate(year: number, month: number, day: number): boolean 
   );
 }
 
-function dateInSaoPaulo(date: Date = new Date()): string {
+function dateInTeamTimezone(date: Date = new Date()): string {
   const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: SAO_PAULO_TZ,
+    timeZone: TEAM_TIMEZONE,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -84,7 +84,7 @@ function dateInSaoPaulo(date: Date = new Date()): string {
 /**
  * Valida e normaliza `expectedReturnAt` (`YYYY-MM-DD` ou timestamp ISO 8601).
  * Rejeita formatos inválidos, datas inexistentes ou anteriores ao dia atual
- * no fuso `America/Sao_Paulo`.
+ * no fuso `Europe/Lisbon`.
  */
 function parseExpectedReturnAt(raw: unknown): string {
   if (typeof raw !== 'string') {
@@ -95,7 +95,7 @@ function parseExpectedReturnAt(raw: unknown): string {
     throw new HttpError(400, 'data prevista de retorno inválida');
   }
 
-  const today = dateInSaoPaulo();
+  const today = dateInTeamTimezone();
 
   const dateOnlyMatch = DATE_ONLY_RE.exec(value);
   if (dateOnlyMatch) {
@@ -111,7 +111,7 @@ function parseExpectedReturnAt(raw: unknown): string {
         'data prevista de retorno não pode ser anterior à data atual',
       );
     }
-    // Meio-dia UTC mantém o mesmo dia civil em America/Sao_Paulo e em UTC.
+    // Meio-dia UTC mantém o mesmo dia civil em Europe/Lisbon e em UTC.
     return `${value}T12:00:00.000Z`;
   }
 
@@ -127,7 +127,7 @@ function parseExpectedReturnAt(raw: unknown): string {
     if (!Number.isFinite(parsed.getTime())) {
       throw new HttpError(400, 'data prevista de retorno inválida');
     }
-    if (dateInSaoPaulo(parsed) < today) {
+    if (dateInTeamTimezone(parsed) < today) {
       throw new HttpError(
         400,
         'data prevista de retorno não pode ser anterior à data atual',
