@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { api, type RosterPlayer, type RosterStatus, type UnavailabilityTypeFilter } from '../api/client'
 import { useAuth } from '../hooks/useAuth'
 import { formatReturnDate } from '../lib/formatDate'
+import { canAccessStaffArea, isPendingStaff, isRejectedStaff } from '../lib/permissions'
 import { LoadingState } from '../components/LoadingState'
 import { ErrorState } from '../components/ErrorState'
 import { EmptyState } from '../components/EmptyState'
@@ -206,9 +207,7 @@ export function Elenco() {
   })
 
   const canLoadRoster =
-    state.status === 'authenticated' &&
-    state.user.role === 'staff' &&
-    state.user.approvalState === 'ativo'
+    state.status === 'authenticated' && canAccessStaffArea(state.user)
 
   useEffect(() => {
     if (!canLoadRoster) {
@@ -256,20 +255,27 @@ export function Elenco() {
     }
   }, [canLoadRoster, search, unitFilter, positionFilter, statusFilter, retryCount])
 
-  if (state.status === 'authenticated' && state.user.role !== 'staff') {
+  if (state.status === 'authenticated' && !canLoadRoster) {
+    if (isPendingStaff(state.user)) {
+      return (
+        <EmptyState
+          title="Acesso bloqueado"
+          subtitle="Seu cadastro como staff ainda está pendente de aprovação. Aguarde a liberação de um Admin ou Head Coach."
+        />
+      )
+    }
+    if (isRejectedStaff(state.user)) {
+      return (
+        <EmptyState
+          title="Acesso bloqueado"
+          subtitle="Sua solicitação de acesso como staff foi recusada. Entre em contato com um Admin ou Head Coach."
+        />
+      )
+    }
     return (
       <EmptyState
         title="Acesso restrito"
         subtitle="A tela Elenco é exclusiva do staff."
-      />
-    )
-  }
-
-  if (state.status === 'authenticated' && state.user.approvalState === 'pendente') {
-    return (
-      <EmptyState
-        title="Acesso bloqueado"
-        subtitle="Seu cadastro como staff ainda está pendente de aprovação. Aguarde a liberação de um Head Coach."
       />
     )
   }

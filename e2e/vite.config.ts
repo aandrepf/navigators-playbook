@@ -19,7 +19,15 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       '/auth': { target: API_URL, changeOrigin: false },
-      '/staff': { target: API_URL, changeOrigin: false },
+      '/staff': {
+        target: API_URL,
+        changeOrigin: false,
+        bypass(req) {
+          if (req.method === 'GET' && req.headers.accept?.includes('text/html')) {
+            return '/index.html'
+          }
+        },
+      },
       '/roster': { target: API_URL, changeOrigin: false },
       '/me': { target: API_URL, changeOrigin: false },
       '/health': { target: API_URL, changeOrigin: false },

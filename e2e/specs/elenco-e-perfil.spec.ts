@@ -13,7 +13,7 @@ function uniqueTag(): string {
 function futureDateInfo(daysAhead = 30): { iso: string; br: string } {
   const target = new Date(Date.now() + daysAhead * 24 * 60 * 60 * 1000)
   const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Sao_Paulo',
+    timeZone: 'Europe/Lisbon',
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -1360,6 +1360,7 @@ test.describe('Visibilidade por papel (Desktop 1440×960 e Mobile 390×844)', ()
     const mobileFooter = page.getByRole('navigation', { name: 'Navegação principal mobile' })
     await expect(desktopSidebar).toBeVisible()
     await expect(mobileFooter).toBeHidden()
+    await expect(desktopSidebar.getByRole('link', { name: 'Staff', exact: true })).toHaveCount(0)
     await expect(desktopSidebar.getByRole('link', { name: 'Elenco', exact: true })).toHaveCount(0)
     await expect(desktopSidebar.getByText('TIME', { exact: true })).toHaveCount(0)
     await expect(desktopSidebar.getByRole('link', { name: 'Playbook', exact: true })).toBeVisible()
@@ -1369,6 +1370,7 @@ test.describe('Visibilidade por papel (Desktop 1440×960 e Mobile 390×844)', ()
     await page.setViewportSize({ width: 390, height: 844 })
     await expect(mobileFooter).toBeVisible()
     await expect(desktopSidebar).toBeHidden()
+    await expect(mobileFooter.getByRole('link', { name: 'Staff', exact: true })).toHaveCount(0)
     await expect(mobileFooter.getByRole('link', { name: 'Elenco', exact: true })).toHaveCount(0)
 
     const mobileLinks = mobileFooter.getByRole('link')
@@ -1382,7 +1384,7 @@ test.describe('Visibilidade por papel (Desktop 1440×960 e Mobile 390×844)', ()
     }
   })
 
-  test('staff vê Elenco na sidebar desktop (1440×960) e no footer mobile (390×844)', async ({
+  test('staff aprovado vê 7 destinos com Staff acima de Elenco no grupo TIME (1440×960) e no footer mobile (390×844)', async ({
     page,
     headCoach,
   }) => {
@@ -1394,14 +1396,104 @@ test.describe('Visibilidade por papel (Desktop 1440×960 e Mobile 390×844)', ()
     const mobileFooter = page.getByRole('navigation', { name: 'Navegação principal mobile' })
     await expect(desktopSidebar).toBeVisible()
     await expect(desktopSidebar.getByText('TIME', { exact: true })).toBeVisible()
-    await expect(desktopSidebar.getByRole('link', { name: 'Elenco', exact: true })).toBeVisible()
+
+    const desktopLinks = desktopSidebar.getByRole('link')
+    await expect(desktopLinks).toHaveCount(7)
+    const expectedOrder = ['Home', 'Evento', 'Playbook', 'Jogo', 'Staff', 'Elenco', 'Perfil']
+    const desktopLabels = await desktopLinks.evaluateAll((els) =>
+      els.map((el) => el.getAttribute('aria-label') ?? ''),
+    )
+    expect(desktopLabels).toEqual(expectedOrder)
+
+    const timeGroup = desktopSidebar.locator('.sidebar-nav-group', {
+      has: page.getByText('TIME', { exact: true }),
+    })
+    const timeLabels = await timeGroup
+      .getByRole('link')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label') ?? ''))
+    expect(timeLabels).toEqual(['Staff', 'Elenco'])
+
+    const staffDesktopBox = await desktopSidebar
+      .getByRole('link', { name: 'Staff', exact: true })
+      .boundingBox()
+    const elencoDesktopBox = await desktopSidebar
+      .getByRole('link', { name: 'Elenco', exact: true })
+      .boundingBox()
+    expect(staffDesktopBox).not.toBeNull()
+    expect(elencoDesktopBox).not.toBeNull()
+    expect(staffDesktopBox!.y).toBeLessThan(elencoDesktopBox!.y)
 
     await page.setViewportSize({ width: 390, height: 844 })
     await expect(mobileFooter).toBeVisible()
+    const mobileLinks = mobileFooter.getByRole('link')
+    await expect(mobileLinks).toHaveCount(7)
+    const mobileLabels = await mobileLinks.evaluateAll((els) =>
+      els.map((el) => el.getAttribute('aria-label') ?? ''),
+    )
+    expect(mobileLabels).toEqual(expectedOrder)
+
+    const staffMobileLink = mobileFooter.getByRole('link', { name: 'Staff', exact: true })
     const elencoMobileLink = mobileFooter.getByRole('link', { name: 'Elenco', exact: true })
+    await expect(staffMobileLink).toBeVisible()
     await expect(elencoMobileLink).toBeVisible()
+    await expect(staffMobileLink).toHaveAttribute('aria-label', 'Staff')
     await expect(elencoMobileLink).toHaveAttribute('aria-label', 'Elenco')
-    await expect(mobileFooter.getByRole('link')).toHaveCount(6)
+    const staffMobileBox = await staffMobileLink.boundingBox()
+    const elencoMobileBox = await elencoMobileLink.boundingBox()
+    expect(staffMobileBox).not.toBeNull()
+    expect(elencoMobileBox).not.toBeNull()
+    expect(staffMobileBox!.x).toBeLessThan(elencoMobileBox!.x)
+  })
+
+  test('staff pendente e staff recusado veem apenas 5 destinos (sem TIME, sem Staff, sem Elenco)', async ({
+    page,
+    staffPendente,
+    admin,
+  }) => {
+    const rejectedCandidate = await createAccount({
+      role: 'staff',
+      name: `Staff Recusado Nav ${uniqueTag()}`,
+    })
+    const adminApi = await apiAs(admin)
+    try {
+      const rejectRes = await adminApi.post(`/staff/${rejectedCandidate.user.id}/reject`)
+      expect(rejectRes.status()).toBe(200)
+    } finally {
+      await adminApi.dispose()
+    }
+
+    const expectedPlayerLabels = ['Home', 'Evento', 'Playbook', 'Jogo', 'Perfil']
+
+    for (const [label, account, expectedHomeHeading] of [
+      ['pendente', staffPendente, 'Seu cadastro como Staff está pendente'],
+      ['recusado', rejectedCandidate, 'Solicitação de staff recusada'],
+    ] as const) {
+      await page.context().clearCookies()
+      await page.setViewportSize({ width: 1440, height: 960 })
+      await openAs(page, account, '/')
+      await expect(
+        page.getByRole('heading', { name: expectedHomeHeading }),
+        `Home para staff ${label}`,
+      ).toBeVisible()
+
+      const desktopSidebar = page.getByRole('navigation', { name: 'Navegação principal desktop' })
+      const mobileFooter = page.getByRole('navigation', { name: 'Navegação principal mobile' })
+      await expect(desktopSidebar.getByText('TIME', { exact: true })).toHaveCount(0)
+      await expect(desktopSidebar.getByRole('link', { name: 'Staff', exact: true })).toHaveCount(0)
+      await expect(desktopSidebar.getByRole('link', { name: 'Elenco', exact: true })).toHaveCount(0)
+      const desktopLabels = await desktopSidebar
+        .getByRole('link')
+        .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label') ?? ''))
+      expect(desktopLabels).toEqual(expectedPlayerLabels)
+
+      await page.setViewportSize({ width: 390, height: 844 })
+      await expect(mobileFooter.getByRole('link', { name: 'Staff', exact: true })).toHaveCount(0)
+      await expect(mobileFooter.getByRole('link', { name: 'Elenco', exact: true })).toHaveCount(0)
+      const mobileLabels = await mobileFooter
+        .getByRole('link')
+        .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label') ?? ''))
+      expect(mobileLabels).toEqual(expectedPlayerLabels)
+    }
   })
 
   test('acessar /elenco diretamente como jogador exibe Acesso restrito sem expor jogadores', async ({
@@ -1449,7 +1541,7 @@ test.describe('Visibilidade por papel (Desktop 1440×960 e Mobile 390×844)', ()
       .poll(async () => Math.abs(((await desktopSidebar.boundingBox())?.width ?? 0) - 75))
       .toBeLessThanOrEqual(5)
 
-    for (const label of ['Home', 'Evento', 'Playbook', 'Jogo', 'Elenco', 'Perfil']) {
+    for (const label of ['Home', 'Evento', 'Playbook', 'Jogo', 'Staff', 'Elenco', 'Perfil']) {
       await expect(desktopSidebar.getByRole('link', { name: label, exact: true })).toBeVisible()
     }
 

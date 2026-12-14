@@ -5,6 +5,9 @@
  * snake_case para subpapéis, unidades e status. As *chaves* do JSON são camelCase.
  */
 
+/** Fuso horário oficial do time para dia civil e renderização. */
+export const TEAM_TIMEZONE = 'Europe/Lisbon';
+
 export const ROLES = ['jogador', 'staff'] as const;
 export type Role = (typeof ROLES)[number];
 
@@ -59,6 +62,20 @@ export const STAFF_SUBROLES = [
   'coordenador_special_teams',
 ] as const;
 export type StaffSubrole = (typeof STAFF_SUBROLES)[number];
+
+export const EXCLUSIVE_STAFF_SUBROLES = [
+  'head_coach',
+  'coordenador_ofensivo',
+  'coordenador_defensivo',
+] as const;
+export type ExclusiveStaffSubrole = (typeof EXCLUSIVE_STAFF_SUBROLES)[number];
+
+export function isStaffSubrole(value: unknown): value is StaffSubrole {
+  return (
+    typeof value === 'string' &&
+    (STAFF_SUBROLES as readonly string[]).includes(value)
+  );
+}
 
 export function isRole(value: unknown): value is Role {
   return typeof value === 'string' && (ROLES as readonly string[]).includes(value);
@@ -123,5 +140,15 @@ export interface PendingStaff {
   id: string;
   email: string;
   name: string | null;
+  createdAt: string;
+}
+
+/** Membro ativo do staff retornado pelas rotas de administração de staff. */
+export interface StaffMember {
+  id: string;
+  email: string;
+  name: string | null;
+  isAdmin: boolean;
+  subRoles: StaffSubrole[];
   createdAt: string;
 }

@@ -133,12 +133,15 @@ export async function verifyRaw(
   }
 }
 
+export type SharedAccounts = {
+  headCoach: Account
+  admin: Account
+  staffPendente: Account
+}
+
 /** Contas compartilhadas geradas no global setup (somente leitura nos testes). */
-export async function readSharedAccounts(): Promise<{ headCoach: Account; staffPendente: Account }> {
-  return JSON.parse(await readFile(SHARED_ACCOUNTS_PATH, 'utf8')) as {
-    headCoach: Account
-    staffPendente: Account
-  }
+export async function readSharedAccounts(): Promise<SharedAccounts> {
+  return JSON.parse(await readFile(SHARED_ACCOUNTS_PATH, 'utf8')) as SharedAccounts
 }
 
 /**

@@ -19,6 +19,7 @@ import {
   type PhoneCountryCode,
 } from '../domain/phoneCountries'
 import { formatReturnDate } from '../lib/formatDate'
+import { isPendingStaff, isRejectedStaff } from '../lib/permissions'
 import { LoadingState } from '../components/LoadingState'
 import { ErrorState } from '../components/ErrorState'
 import { DescribedBadge } from '../components/DescribedBadge'
@@ -763,6 +764,9 @@ export function Perfil() {
                     <div className="profile-readonly-value profile-readonly-value--field">
                       <span>{user?.role === 'staff' ? 'Staff' : 'Jogador'}</span>
                       {subRolesLabel && <span>• {subRolesLabel}</span>}
+                      {user?.isAdmin && <Badge variant="warning">Admin</Badge>}
+                      {isPendingStaff(user) && <Badge variant="unavailable">Pendente</Badge>}
+                      {isRejectedStaff(user) && <Badge variant="destructive">Recusado</Badge>}
                     </div>
                   </div>
 

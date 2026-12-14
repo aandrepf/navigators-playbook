@@ -12,6 +12,7 @@ import { Playbook } from './screens/Playbook'
 import { Jogo } from './screens/Jogo'
 import { Elenco } from './screens/Elenco'
 import { AjustarStatusElenco } from './screens/AjustarStatusElenco'
+import { Staff } from './screens/Staff'
 import { Perfil } from './screens/Perfil'
 import { LoadingState } from './components/LoadingState'
 import { ErrorState } from './components/ErrorState'
@@ -63,6 +64,7 @@ function Router() {
         <Route path="/evento" element={<Evento />} />
         <Route path="/playbook" element={<Playbook />} />
         <Route path="/jogo" element={<Jogo />} />
+        <Route path="/staff" element={<Staff />} />
         <Route path="/elenco" element={<Elenco />} />
         <Route path="/elenco/ajustar-status/:jogadorId" element={<AjustarStatusElenco />} />
         <Route path="/perfil" element={<Perfil />} />

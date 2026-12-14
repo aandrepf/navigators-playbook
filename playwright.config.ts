@@ -23,7 +23,7 @@ export default defineConfig({
   use: {
     baseURL: WEB_URL,
     locale: 'pt-BR',
-    timezoneId: 'America/Sao_Paulo',
+    timezoneId: 'Europe/Lisbon',
     trace: isCI ? 'on-first-retry' : 'retain-on-failure',
     screenshot: 'only-on-failure',
     video: isCI ? 'retain-on-failure' : 'off',
