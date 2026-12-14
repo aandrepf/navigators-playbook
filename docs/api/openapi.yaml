@@ -7,8 +7,12 @@ info:
     Cobre autenticação por código de e-mail, por Google (onboarding + vínculo
     de conta) e por Passkey/WebAuthn, sessão por cookie, cadastro com papel e
     posições, visualização do elenco (`GET /roster`), atualização de posições
-    do jogador (`PUT /me/positions`) e leitura da fila de cadastros de staff
-    pendentes.
+    do jogador (`PUT /me/positions`) e administração completa de staff (listagem
+    de ativos, fila de pendentes, aprovação, recusa, subpapéis, transferência de
+    head coach e revogação).
+
+    **Fuso horário**: timestamps são armazenados e retornados em UTC ISO 8601;
+    a validação de dia civil e a renderização utilizam o fuso `Europe/Lisbon`.
 
     **Regras de autorização** (decididas no servidor, nunca confiadas do cliente):
     - `jogador` entra com estado `ativo` após confirmar o e-mail, mesmo sem
@@ -18,8 +22,12 @@ info:
       aprovar; enquanto pendente lê apenas o próprio estado
       (`GET /auth/session`) e nada mais.
     - `admin` é uma permissão geral (nunca auto-cadastrada) que pode coexistir
-      com o vínculo de staff e administra a fila de pendentes.
-    - `GET /staff/pending` exige admin ou `head_coach` ativo.
+      com o vínculo de staff e administra o staff do time.
+    - `GET /staff` exige `admin` ou `staff` ativo (`requireActiveStaff`).
+    - `GET /staff/pending`, `POST /staff/{userId}/approve`,
+      `POST /staff/{userId}/reject`, `PUT /staff/{userId}/subroles`,
+      `POST /staff/{userId}/transfer-head-coach` e `POST /staff/{userId}/revoke`
+      exigem `admin` ou `head_coach` ativo (`requireHeadCoach`).
     - `GET /roster` e `PATCH /roster/{playerId}/status` exigem admin ou `staff` ativo.
     - `PUT /me/positions` e `PUT /me/unavailability` exigem sessão autenticada com papel `jogador`.
     - `PUT /me/phone` exige apenas sessão autenticada (qualquer papel, incluindo jogador, staff ativo, staff pendente e admin).
@@ -32,7 +40,7 @@ tags:
   - name: Auth
     description: Autenticação e sessão
   - name: Staff
-    description: Administração de staff (fila de aprovação)
+    description: Administração de staff (ativos, pendentes, aprovação, recusa, subpapéis, transferência de head coach e revogação)
   - name: Roster
     description: Elenco do time e posições do jogador
   - name: Profile
@@ -489,7 +497,7 @@ paths:
     get:
       tags: [Staff]
       summary: Lista cadastros de staff aguardando aprovação
-      description: Restrito a admin ou `head_coach` ativo. A aprovação/recusa é o próximo item.
+      description: Restrito a admin ou `head_coach` ativo.
       operationId: listPendingStaff
       security:
         - sessionCookie: []
@@ -509,6 +517,325 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '503':
+          description: Time ativo não configurado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /staff:
+    get:
+      tags: [Staff]
+      summary: Lista membros ativos do staff do time
+      description: |
+        Restrito a `admin` ou `staff` ativo (`requireActiveStaff`). Retorna os
+        membros com `role = 'staff'` e `approval_state = 'ativo'` do time ativo,
+        ordenados com `head_coach` primeiro e depois por
+        `LOWER(COALESCE(NULLIF(TRIM(name), ''), email)) ASC, email ASC`.
+      operationId: listStaff
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Membros ativos do staff
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [staff]
+                properties:
+                  staff:
+                    type: array
+                    items: { $ref: '#/components/schemas/StaffMember' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          description: Time ativo não configurado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /staff/{userId}/approve:
+    post:
+      tags: [Staff]
+      summary: Aprova um cadastro de staff pendente
+      description: |
+        Restrito a `admin` ou `head_coach` ativo (`requireHeadCoach`). Valida
+        `userId` UUID (`400`) e bloqueia autoaprovação (`403`, inclusive para
+        `isAdmin`). Em transação (`FOR UPDATE`), exige usuário do time ativo com
+        `role = 'staff'` e `approval_state = 'pendente'` (`404` se inexistente,
+        `409` se em outro papel/estado) e promove para `approval_state = 'ativo'`.
+      operationId: approveStaff
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Cadastro de staff aprovado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [member]
+                properties:
+                  member: { $ref: '#/components/schemas/StaffMember' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Usuário não encontrado no time ativo
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: Usuário não é staff pendente
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503':
+          description: Time ativo não configurado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /staff/{userId}/reject:
+    post:
+      tags: [Staff]
+      summary: Recusa um cadastro de staff pendente
+      description: |
+        Restrito a `admin` ou `head_coach` ativo (`requireHeadCoach`). Valida
+        `userId` UUID (`400`) e bloqueia autorecusa (`403`). Em transação
+        (`FOR UPDATE`), retorna `404` se inexistente no time ativo, `403` se
+        `isAdmin`, e `409` se não for `staff` `pendente`. Atualiza
+        `approval_state = 'recusado'` e limpa eventual `staff_role`.
+      operationId: rejectStaff
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Cadastro de staff recusado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user]
+                properties:
+                  user: { $ref: '#/components/schemas/User' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Usuário não encontrado no time ativo
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: Usuário não é staff pendente
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503':
+          description: Time ativo não configurado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /staff/{userId}/subroles:
+    put:
+      tags: [Staff]
+      summary: Define os subpapéis de um membro ativo do staff
+      description: |
+        Restrito a `admin` ou `head_coach` ativo (`requireHeadCoach`). Valida
+        `userId` UUID (`400`), subpapéis válidos sem duplicatas (`400`) e no
+        máximo 1 subpapel exclusivo (`head_coach`, `coordenador_ofensivo`,
+        `coordenador_defensivo`) no array (`400`). `coordenador_special_teams` é
+        aditivo e pode coexistir com qualquer subpapel exclusivo ou sozinho.
+        Em transação (`FOR UPDATE`), exige `role = 'staff'` e `approval_state =
+        'ativo'` (`404` se inexistente, `409` caso contrário), impede remover o
+        único `head_coach` ativo (`409`), impede adicionar `head_coach` se já
+        houver outro (`409`) e garante exclusividade de `coordenador_ofensivo` e
+        `coordenador_defensivo` por time (`409`).
+      operationId: updateStaffSubroles
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [subRoles]
+              properties:
+                subRoles:
+                  type: array
+                  uniqueItems: true
+                  items:
+                    type: string
+                    enum: [head_coach, coordenador_ofensivo, coordenador_defensivo, coordenador_special_teams]
+      responses:
+        '200':
+          description: Subpapéis atualizados
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [member]
+                properties:
+                  member: { $ref: '#/components/schemas/StaffMember' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Usuário não encontrado no time ativo
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: Transição inválida ou subpapel exclusivo ocupado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503':
+          description: Time ativo não configurado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /staff/{userId}/transfer-head-coach:
+    post:
+      tags: [Staff]
+      summary: Transfere atomicamente o cargo de head coach para outro membro ativo do staff
+      description: |
+        Restrito a `admin` ou `head_coach` ativo (`requireHeadCoach`). Valida
+        `userId` UUID (`400`). Em transação (`FOR UPDATE`), exige alvo com
+        `role = 'staff'` e `approval_state = 'ativo'` (`404` se inexistente,
+        `409` caso contrário), rejeita se o alvo já for `head_coach` (`409`),
+        remove `'head_coach'` do titular anterior (preservando eventual
+        `coordenador_special_teams`), remove eventual subpapel exclusivo anterior
+        do novo titular (preservando eventual `coordenador_special_teams`) e
+        atribui `'head_coach'` ao alvo.
+      operationId: transferHeadCoach
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Cargo de head coach transferido
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [headCoach, previousHeadCoach]
+                properties:
+                  headCoach: { $ref: '#/components/schemas/StaffMember' }
+                  previousHeadCoach:
+                    oneOf:
+                      - { $ref: '#/components/schemas/StaffMember' }
+                      - { type: 'null' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Usuário não encontrado no time ativo
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: Alvo não é staff ativo ou já é head coach
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503':
+          description: Time ativo não configurado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /staff/{userId}/revoke:
+    post:
+      tags: [Staff]
+      summary: Revoga o papel de staff e devolve o usuário a jogador ativo
+      description: |
+        Restrito a `admin` ou `head_coach` ativo (`requireHeadCoach`). Valida
+        `userId` UUID (`400`) e bloqueia auto-revogação (`403`). Em transação
+        (`FOR UPDATE`), retorna `404` se inexistente no time ativo, `403` se
+        `isAdmin`, `409` se não for `staff` `ativo` ou se for o único
+        `head_coach` ativo do time. Remove `staff_role`, atualiza `role =
+        'jogador'`, `approval_state = 'ativo'` e garante linha `disponivel` em
+        `player`, preservando conta, sessões, e-mail, telefone, `google_id` e
+        passkeys.
+      operationId: revokeStaff
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Papel de staff revogado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user]
+                properties:
+                  user: { $ref: '#/components/schemas/User' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Usuário não encontrado no time ativo
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: Alvo não é staff ativo ou é o único head coach ativo
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503':
+          description: Time ativo não configurado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 
   /roster:
     get:
@@ -596,7 +923,7 @@ paths:
           esperado, retorna `409 Conflict` sem alterar o registro.
         - `lesionado`: rejeita `unavailabilityType` não-nulo (`400`), aceita
           `expectedReturnAt` opcional (`YYYY-MM-DD` ou timestamp ISO 8601 válido
-          não anterior ao dia atual em `America/Sao_Paulo`) e limpa
+          não anterior ao dia atual em `Europe/Lisbon`) e limpa
           `unavailabilityType` e `unavailabilityReason`.
         - `disponivel` ou `reformado`: rejeita `expectedReturnAt` ou
           `unavailabilityType` não-nulos (`400`) e limpa `expectedReturnAt`,
@@ -946,6 +1273,23 @@ components:
         id: { type: string, format: uuid }
         email: { type: string, format: email }
         name: { type: [string, 'null'] }
+        createdAt: { type: string, format: date-time }
+
+    StaffMember:
+      type: object
+      required: [id, email, name, isAdmin, subRoles, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        name: { type: [string, 'null'] }
+        isAdmin:
+          type: boolean
+          description: Permissão administrativa geral, independente do papel esportivo.
+        subRoles:
+          type: array
+          items:
+            type: string
+            enum: [head_coach, coordenador_ofensivo, coordenador_defensivo, coordenador_special_teams]
         createdAt: { type: string, format: date-time }
 
     Passkey:
